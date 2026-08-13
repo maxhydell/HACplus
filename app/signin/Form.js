@@ -94,7 +94,7 @@ function Form() {
         router.push("/dashboard");
         if (data.studentName === "Demo User") {
           toast(
-            "You are using the Demo Account!\nGrades would be same accross marking periods.",
+            "You are using the Demo Account!\nGrades would be the same across marking periods.",
             {
               icon: "😀",
               style: {

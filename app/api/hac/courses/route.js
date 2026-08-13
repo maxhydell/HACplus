@@ -2225,7 +2225,6 @@ export async function POST(req, res) {
         },
       };
       periodNumber = 2;
-      await new Promise((r) => setTimeout(r, 2000));
       return Response.json({
         success: true,
         data,
@@ -2237,7 +2236,6 @@ export async function POST(req, res) {
       data = [...demoData[3].data];
       periodNumber = 3;
     }
-    await new Promise((r) => setTimeout(r, 2000));
     return Response.json({
       success: true,
       data,
