@@ -1,12 +1,13 @@
 "use client";
 
+import { Suspense } from "react";
+import { Inter } from "next/font/google";
+import { usePathname } from "next/navigation";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import ScrollToTop from "@/components/ScrollToTop";
-import { Inter } from "next/font/google";
-// video css disabled here
-// import "node_modules/react-modal-video/css/modal-video.css";
-import "@/node_modules/react-modal-video/css/modal-video.css";
+import Loader from "@/components/ui/Loader";
+import { Providers } from "./providers";
 import "../styles/index.css";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -31,8 +32,3 @@ export default function RootLayout({ children }) {
     </html>
   );
 }
-
-import { Providers } from "./providers";
-import { Suspense } from "react";
-import Loader from "@/components/ui/Loader";
-import { usePathname } from "next/navigation";
