@@ -2,9 +2,9 @@
 //
 // Credentials are accepted from three places, in order of preference:
 //
-//   1. `Authorization: Basic base64(username:password)`  -- preferred
+//   1. `Authorization: Basic base64(username:password)`  (preferred)
 //   2. A JSON POST body `{ "username": "...", "password": "..." }`
-//   3. `?username=...&password=...` query params         -- DEPRECATED
+//   3. `?username=...&password=...` query params         (DEPRECATED)
 //
 // (3) is the original v2 contract and still works so that already-shipped
 // mobile clients keep functioning, but it puts credentials in the request
@@ -56,7 +56,7 @@ export async function readCredentials(request) {
         };
       }
     } catch {
-      // Malformed header -- fall through to the other sources.
+      // Malformed header. Fall through to the other sources.
     }
   }
 

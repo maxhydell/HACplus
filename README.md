@@ -4,7 +4,7 @@
 
 # GradeMate
 
-**A faster, friendlier grade dashboard for Frisco ISD students — a modern front end over Home Access Center, with GPA projection, transcript view, and a public REST API.**
+**A faster, friendlier grade dashboard for Frisco ISD students: a modern front end over Home Access Center, with GPA projection, transcript view, and a public REST API.**
 
 [**Live Demo**](https://grademate.tanushchauhan.com/) · [API](#api) · [Run Locally](#run-locally)
 
@@ -23,7 +23,7 @@ Home Access Center (HAC) is the grade portal Frisco ISD students are stuck with.
 GradeMate logs into HAC on your behalf, scrapes your grades, and gives you:
 
 - **Per-course grades at a glance**, with assignment-level breakdowns and category weights
-- **GPA projection** — weighted and unweighted, computed against Frisco ISD's official course-weight catalog
+- **GPA projection**, weighted and unweighted, computed against Frisco ISD's official course-weight catalog
 - **Transcript view** across all marking periods
 - **Schedule and calendar** pulled from HAC
 - **A REST API** (`/api/hac/v2`) that backs both the web app and the GradeMate mobile app
@@ -34,9 +34,9 @@ GradeMate logs into HAC on your behalf, scrapes your grades, and gives you:
 
 There's no official HAC API, so GradeMate authenticates as a real user and parses the HTML.
 
-The **v1** API (`/api/hac/courses`) did this with Puppeteer — launching a headless Chrome instance per request to drive the login form. It worked, but a browser per request is heavy and slow.
+The **v1** API (`/api/hac/courses`) did this with Puppeteer, launching a headless Chrome instance per request to drive the login form. It worked, but a browser per request is heavy and slow.
 
-The **v2** API (`/api/hac/v2/*`) replaces that entirely. It holds an `axios` session with a `tough-cookie` jar, posts the login form directly with the extracted `__RequestVerificationToken`, and parses responses with `cheerio`. No browser process, no page rendering — just HTTP and HTML parsing.
+The **v2** API (`/api/hac/v2/*`) replaces that entirely. It holds an `axios` session with a `tough-cookie` jar, posts the login form directly with the extracted `__RequestVerificationToken`, and parses responses with `cheerio`. No browser process, no page rendering, just HTTP and HTML parsing.
 
 ```
 v1   request → launch headless Chrome → render login → scrape DOM → close browser
@@ -49,12 +49,12 @@ v2 also splits the single monolithic v1 endpoint into focused routes (`classes`,
 
 | Metric | Value |
 |---|---|
-| v2 endpoint response, local | **2–7 ms** |
-| v2 endpoint response, production | **115–236 ms** |
+| v2 endpoint response, local | **2-7 ms** |
+| v2 endpoint response, production | **115-236 ms** |
 | Cold `next build` | ~11 s |
 | First Load JS (dashboard) | 162 kB |
 
-<sub>Endpoint timings are measured against the demo account, which is served from fixture data — they reflect the routing and serialization path, not live HAC scraping. A like-for-like v1-vs-v2 benchmark on a real HAC account is still to be published.</sub>
+<sub>Endpoint timings are measured against the demo account, which is served from fixture data, so they reflect the routing and serialization path rather than live HAC scraping. A like-for-like v1-vs-v2 benchmark on a real HAC account is still to be published.</sub>
 
 ## API
 
@@ -75,7 +75,7 @@ curl -X POST https://grademate.tanushchauhan.com/api/hac/v2/classes \
   -H "Content-Type: application/json" \
   -d '{"username":"demo","password":"demo"}'
 
-# 3. Query parameters -- DEPRECATED
+# 3. Query parameters (DEPRECATED)
 curl "https://grademate.tanushchauhan.com/api/hac/v2/classes?username=demo&password=demo"
 ```
 
@@ -85,15 +85,15 @@ curl "https://grademate.tanushchauhan.com/api/hac/v2/classes?username=demo&passw
 
 | Endpoint | Extra params | Returns |
 |---|---|---|
-| `/` | — | Service status and supported auth methods |
-| `/classes` | — | Current courses, grades, assignments |
+| `/` | none | Service status and supported auth methods |
+| `/classes` | none | Current courses, grades, assignments |
 | `/otherclasses` | `mp` | Courses for a specific marking period |
-| `/transcript` | — | Full transcript |
-| `/schedule` | — | Class schedule |
-| `/gpa` | — | Weighted + unweighted GPA |
-| `/studentinfo` | — | Student profile |
+| `/transcript` | none | Full transcript |
+| `/schedule` | none | Class schedule |
+| `/gpa` | none | Weighted + unweighted GPA |
+| `/studentinfo` | none | Student profile |
 
-`mp` is the marking period, an integer `1`–`4`, sent as a query param or a JSON body field. Requests missing it return `400`.
+`mp` is the marking period, an integer from `1` to `4`, sent as a query param or a JSON body field. Requests missing it return `400`.
 
 The demo account for **v2** is `demo` / `demo` (note: this differs from the web app's demo login, which uses `Demo@8790`).
 
@@ -111,7 +111,7 @@ npm install
 
 > `npm install` also downloads a Chromium binary (~150 MB) into `~/.cache/puppeteer`, because the legacy v1 API still uses Puppeteer. This is expected and only needed for the v1 route.
 
-### 2. Set up environment variables — required
+### 2. Set up environment variables (required)
 
 **The app will build and start without this step, but nobody will be able to log in.** Sign-in fails with `Cannot read properties of undefined (reading 'keyByteLength')`.
 
@@ -119,8 +119,8 @@ GradeMate needs an RSA key pair to encrypt HAC credentials between the browser a
 
 | Variable | Purpose |
 |---|---|
-| `PUBKEY` | RSA public key — encrypts credentials client-side |
-| `PRIKEY` | RSA private key — decrypts them in the API route |
+| `PUBKEY` | RSA public key. Encrypts credentials in the browser |
+| `PRIKEY` | RSA private key. Decrypts them in the API route |
 
 Generate a pair and write your `.env` in one command:
 
@@ -133,7 +133,7 @@ require('fs').writeFileSync('.env',\
 
 > **Careful:** a PEM key is multi-line, but it must be stored on a **single line with literal `\n` escapes inside double quotes**, or it will not parse and login will fail with no useful error. The command above handles this. See `.env.example`.
 
-`.env` is gitignored — never commit it, it contains your private key.
+`.env` is gitignored. Never commit it: it contains your private key.
 
 ### 3. Run
 
