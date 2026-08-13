@@ -1,25 +1,23 @@
 import { load } from "cheerio";
 import getRequestSession from "../helpers/getsession";
+import { readCredentials, rejectLegacyQueryAuth, json } from "../helpers/auth";
 import demoAcc from "./demoAcc";
 
-export async function GET(req) {
-  // Extract the query parameters from the request URL
-  const { searchParams } = new URL(req.url);
-  const username = searchParams.get("username");
-  const password = searchParams.get("password");
+// Credentials are read per-request, so this can never be prerendered.
+export const dynamic = "force-dynamic";
+
+async function handler(request) {
+  const { username, password, source } = await readCredentials(request);
+
+  const rejected = rejectLegacyQueryAuth(source);
+  if (rejected) return rejected;
 
   if (!username || !password) {
-    return new Response(
-      JSON.stringify({ error: "Missing username or password" }),
-      { status: 400, headers: { "Content-Type": "application/json" } }
-    );
+    return json({ error: "Missing username or password" }, 400, source);
   }
 
   if (username == "demo" && password == "demo") {
-    return new Response(JSON.stringify(demoAcc), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return json(demoAcc, 200, source);
   }
 
   try {
@@ -27,13 +25,7 @@ export async function GET(req) {
     const session = await getRequestSession(username, password);
 
     if (session == "pass error") {
-      return new Response(
-        JSON.stringify({ error: "Incorrect username or password" }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        }
-      );
+      return json({ error: "Incorrect username or password" }, 400, source);
     }
 
     // Fetch the transcript page
@@ -69,14 +61,12 @@ export async function GET(req) {
     });
 
     // Return the response
-    return new Response(JSON.stringify({ schedule }), {
-      status: 200,
-    });
+    return json({ schedule }, 200, source);
   } catch (error) {
-    console.error("Failed to fetch transcript data:", error);
-    return new Response(
-      JSON.stringify({ error: "Failed to fetch transcript data" }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
-    );
+    console.error("Failed to fetch schedule data:", error);
+    return json({ error: "Failed to fetch schedule data" }, 500, source);
   }
 }
+
+export const GET = handler;
+export const POST = handler;

@@ -1,39 +1,34 @@
 import * as cheerio from "cheerio";
 import getRequestSession from "../helpers/getsession";
 import getCouseWeight from "../helpers/getCouseWeight";
+import { readCredentials, rejectLegacyQueryAuth, json } from "../helpers/auth";
 import demoAcc from "./demoAcc";
 
-export async function GET(request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const username = searchParams.get("username");
-    const password = searchParams.get("password");
+// Credentials are read per-request, so this can never be prerendered.
+// Declaring it here also keeps `next build` from attempting static generation
+// and logging a DYNAMIC_SERVER_USAGE stack trace.
+export const dynamic = "force-dynamic";
 
+async function handler(request) {
+  const { username, password, source } = await readCredentials(request);
+
+  const rejected = rejectLegacyQueryAuth(source);
+  if (rejected) return rejected;
+
+  try {
     if (!username || !password) {
-      return new Response(
-        JSON.stringify({ error: "Missing username or password" }),
-        { status: 400 }
-      );
+      return json({ error: "Missing username or password" }, 400, source);
     }
 
     if (username == "demo" && password == "demo") {
-      return new Response(JSON.stringify(demoAcc), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return json(demoAcc, 200, source);
     }
 
     // Function to simulate getRequestSession (you need to implement this)
     const session = await getRequestSession(username, password);
 
     if (session == "pass error") {
-      return new Response(
-        JSON.stringify({ error: "Incorrect username or password" }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        }
-      );
+      return json({ error: "Incorrect username or password" }, 400, source);
     }
 
     // Fetch the page content
@@ -177,15 +172,12 @@ export async function GET(request) {
       }
     }
     // --------------------------------
-    return new Response(JSON.stringify({ classes: courses, periodNumber }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return json({ classes: courses, periodNumber }, 200, source);
   } catch (error) {
     console.error("Error:", error);
-    return new Response(JSON.stringify({ error: "Something went wrong" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    return json({ error: "Something went wrong" }, 500, source);
   }
 }
+
+export const GET = handler;
+export const POST = handler;
