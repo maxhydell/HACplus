@@ -6,9 +6,8 @@ export async function GET() {
       preferred: "Authorization: Basic base64(username:password)",
       alternative: "POST with a JSON body { username, password }",
       deprecated:
-        "?username=...&password=... query parameters. Still accepted for " +
-        "existing clients, but credentials in a URL leak into logs and " +
-        "browser history. Migrate to one of the methods above.",
+        "?username=...&password=... query parameters. Deprecated and will " +
+        "be removed. Use one of the methods above.",
     },
   });
 }

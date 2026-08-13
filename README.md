@@ -79,7 +79,7 @@ curl -X POST https://grademate.tanushchauhan.com/api/hac/v2/classes \
 curl "https://grademate.tanushchauhan.com/api/hac/v2/classes?username=demo&password=demo"
 ```
 
-> **Method 3 is deprecated.** Credentials in a URL end up in server access logs, proxy and CDN logs, browser history, and `Referer` headers. It still works so that already-shipped clients keep running, and responses served that way carry a `Deprecation: true` header. Once your clients have migrated, set `ALLOW_LEGACY_QUERY_AUTH=false` to reject it outright.
+> **Method 3 is deprecated and will be removed.** Responses served that way carry a `Deprecation: true` header. Use method 1 or 2.
 
 ### Endpoints
 
