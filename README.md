@@ -168,12 +168,12 @@ Then open [http://localhost:3000](http://localhost:3000) and sign in with `demo`
 
 ## Credits
 
-The landing page started from the open-source [Startup Next.js template](https://github.com/NextJSTemplates/startup-nextjs). The HAC scraping layer, API, dashboard, and GPA engine are original work.
+The landing page started from the open-source [Startup Next.js template](https://github.com/NextJSTemplates/startup-nextjs). The HAC scraping layer, API, dashboard, and GPA engine are original work. Max Hydell
 
 ## Author
 
 [@tanushchauhan](https://www.github.com/tanushchauhan)
 
-## License
+## License 
 
 [MIT](LICENSE)
