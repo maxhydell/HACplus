@@ -43,7 +43,12 @@ test('keyboard focus is visible on every login control', () => {
   assert.match(html, /type="button" id="change-district"/);
   assert.match(html, /<select id="district-choice"/);
 });
-test('design uses no copied logo or external asset reference', () => {
-  assert.doesNotMatch(html, /<img|<svg|https?:\/\//i);
+test("design uses only the original HACplus Bridge mark", () => {
+  const bridgeMark = '<img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28">';
+  const withoutBridgeMark = html.replace(bridgeMark, "");
+
+  assert.match(html, new RegExp(bridgeMark.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.doesNotMatch(withoutBridgeMark, /<img|<svg/i);
+  assert.doesNotMatch(html, /https?:\/\//i);
   assert.doesNotMatch(css.slice(css.indexOf('/* HACplus signed-out screen')), /url\(/i);
 });
