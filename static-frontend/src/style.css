@@ -32,3 +32,9 @@
 .login-card button:focus-visible,.login-card select:focus-visible{outline:3px solid #b8d7f2;outline-offset:3px;box-shadow:0 0 0 5px #172230}
 @media(min-width:700px){.login-screen{padding:48px}.login-card{padding:40px}}
 @media(max-width:360px){.login-card{padding:22px 18px}}
+
+.hacplus-bridge-mark {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.45rem;
+}

@@ -16,7 +16,7 @@ let holdStartY = null;
 function renderLogin(message = '') {
   root.innerHTML = `<main class="login-screen">
     <section class="login-card" aria-labelledby="login-title">
-      <p class="login-kicker">HACPLUS <span aria-hidden="true">/</span> SCHOOL ACCESS</p>
+      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> HACPLUS <span aria-hidden="true">/</span> SCHOOL ACCESS</p>
       <h1 id="login-title">Your school, in one place.</h1>
       <p class="login-intro">Choose your district to continue to your authorized grade dashboard.</p>
       <div class="district-block">
