@@ -1,0 +1,10 @@
+{
+  "name": "Personal Grade Dashboard (Prototype)",
+  "version": "2.1.0",
+  "short_name": "Grade Demo",
+  "start_url": "/prototype",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#4a6cf7",
+  "description": "Synthetic-only grade dashboard prototype."
+}
