@@ -1,0 +1,75 @@
+name: Deploy HACplus private test to GitHub Pages
+
+on:
+  push:
+    branches: [hacplus-static-review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: static-frontend/package-lock.json
+
+      - name: Check required variables
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$SUPABASE_URL" || { echo "Missing repository variable VITE_SUPABASE_URL"; exit 1; }
+          test -n "$SUPABASE_ANON_KEY" || { echo "Missing repository variable VITE_SUPABASE_ANON_KEY"; exit 1; }
+
+      - name: Install
+        working-directory: static-frontend
+        run: npm ci
+
+      - name: Test HAC sync module
+        working-directory: static-frontend
+        run: node --test ../tests/static-frontend/hac-sync.test.mjs
+
+      # The private login only activates at this exact origin and path (see src/main.js privateModeActive),
+      # so these values are fixed here rather than read from variables.
+      - name: Build
+        working-directory: static-frontend
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_BASE_PATH: /HACplus/private-test/
+          VITE_PRIVATE_LOGIN_CONFIGURED: "true"
+          VITE_PRIVATE_APP_ORIGIN: https://maxhydell.github.io
+          VITE_PRIVATE_TEST_PATH: /HACplus/private-test/
+        run: npm run build
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/private-test
+          cp -R static-frontend/dist/. _site/private-test/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
