@@ -76,85 +76,45 @@ export function toSnapshot(result) {
   };
 }
 
-export function mountHacSync(container, { config, getClient, isCurrent, onResult }) {
+export function mountHacSync(container, { config, isCurrent, onResult }) {
   if (!container) return;
   container.innerHTML = `
-    <details class="hac-sync">
-      <summary class="hac-sync-summary">
-        <span><strong>Refresh from HAC</strong><small>Sign in again to check for updated grades.</small></span>
-        <span class="hac-grade-estimate-tag">SCHOOL LOGIN</span>
-      </summary>
-      <form class="hac-sync-body" id="hac-sync-form" method="post" novalidate>
-        <p class="hac-grade-muted">Use your St. Johns school S# and password. Your password is used once and never saved.</p>
-        <div class="hac-sync-grid">
-          <label>HAC username (S#)<input id="hac-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
-          <label>HAC school password<input id="hac-password" name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
-        </div>
-        <div class="hac-sync-actions">
-          <button id="hac-sync-go" class="hac-grade-button hac-grade-button-primary" type="submit">Refresh grades</button>
-        </div>
-        <p id="hac-sync-status" class="hac-sync-status" role="status" aria-live="polite"></p>
-      </form>
-    </details>`;
-
-  const form = container.querySelector('#hac-sync-form');
+    <div class="hac-sync-quiet">
+      <button class="hac-sync-quiet-button" id="hac-sync-go" type="button">Refresh from HAC</button>
+      <span id="hac-sync-status" role="status" aria-live="polite"></span>
+    </div>`;
+  const button = container.querySelector('#hac-sync-go');
   const status = container.querySelector('#hac-sync-status');
-  const buttons = [...container.querySelectorAll('button')];
-  let working = false; // one request at a time; there are no automatic retries
-
-  const setWorking = (on, message = '') => {
-    working = on;
-    buttons.forEach(b => { b.disabled = on; });
-    status.textContent = message;
-  };
-
-  async function call(body) {
-    let res;
-    try {
-      res = await fetch(`${config.supabaseUrl}${FUNCTION_PATH}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${config.supabaseAnonKey}`,
-          apikey: config.supabaseAnonKey
-        },
-        body: JSON.stringify({ ...body, student_login: true, recent_limit: 100 }),
-        cache: 'no-store',
-        credentials: 'omit'
-      });
-    } catch {
-      return { ok: false, error: { code: 'NETWORK' } };
-    }
-    try { return await res.json(); } catch { return { ok: false, error: { code: 'UPSTREAM_ERROR' } }; }
-  }
-
-  async function run(body, workingText) {
+  let working = false;
+  button.addEventListener('click', async () => {
     if (working) return;
-    setWorking(true, workingText);
-    const result = await call(body); // the password input was already cleared before this call
-    if (typeof isCurrent === 'function' && !isCurrent()) return; // signed out meanwhile: drop result
-    if (!result?.ok) {
-      setWorking(false, errorMessage(result?.error?.code, result?.error?.message));
-      return;
+    const token = localStorage.getItem('hacplus.student-session.v1');
+    if (!token) { status.textContent = 'Sign in with HAC to refresh your grades.'; return; }
+    working = true;
+    button.disabled = true;
+    button.textContent = 'Checking HAC…';
+    status.textContent = 'Checking for updated grades…';
+    try {
+      const response = await fetch(`${config.supabaseUrl}${FUNCTION_PATH}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey, Authorization: `Bearer ${config.supabaseAnonKey}` },
+        body: JSON.stringify({ refresh_saved: true, access_token: token }),
+        cache: 'no-store', credentials: 'omit'
+      });
+      const result = await response.json();
+      if (typeof isCurrent === 'function' && !isCurrent()) return;
+      if (!response.ok || !result?.ok) {
+        status.textContent = errorMessage(result?.error?.code, result?.error?.message);
+      } else {
+        onResult(toSnapshot(result));
+        status.textContent = 'Grades are up to date.';
+      }
+    } catch {
+      status.textContent = errorMessage('NETWORK');
+    } finally {
+      working = false;
+      button.disabled = false;
+      button.textContent = 'Refresh from HAC';
     }
-    if (result.diagnose) {
-      setWorking(false, describeDiagnose(result.diagnose));
-      return;
-    }
-    if (result.forgotten) {
-      setWorking(false, 'Saved HAC password removed.');
-      return;
-    }
-    onResult(toSnapshot(result));
-  }
-
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    const username = container.querySelector('#hac-username').value.trim();
-    const passwordInput = container.querySelector('#hac-password');
-    const password = passwordInput.value;
-    passwordInput.value = '';
-    if (!username || !password) { status.textContent = errorMessage('BAD_REQUEST'); return; }
-    run({ username, password }, 'Signing in to HAC and refreshing grades…');
   });
 }
