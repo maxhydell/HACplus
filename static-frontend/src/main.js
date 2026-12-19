@@ -100,8 +100,9 @@ function renderDashboard(snapshot, stale = false) {
     if (!grade || grade.provenance === 'missing' || grade.value == null) {
       return { value: '—', label: 'Grade omitted' };
     }
+    const n = Number(grade.value);
     return {
-      value: safe(grade.value) + '%',
+      value: Number.isFinite(n) ? n.toFixed(1) + '%' : safe(grade.value) + '%',
       label: provenanceLabel(grade)
     };
   };
@@ -598,11 +599,8 @@ function updateRefreshControl() {
   button.innerHTML = busy ? '<span class="spinner" aria-hidden="true"></span> Refreshing…' : 'Refresh';
 }
 async function refresh() {
-  if (busy || !supabase) return;
-  const panel = root.querySelector('.hac-sync');
-  const username = root.querySelector('#hac-username');
-  if (panel) panel.open = true;
-  username?.focus();
+  if (busy) return;
+  root.querySelector('#hac-sync-go')?.click();
 }
 
 function scheduleSessionTransition(sessionNow, reason) {
