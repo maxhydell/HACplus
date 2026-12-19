@@ -1042,3 +1042,15 @@ html[data-hac-theme="light"] .hac-app-dock{background:#ffffffd9;box-shadow:0 15p
  .hac-detail-assignment-copy b{font-size:13px}
  .hac-detail-score{min-width:60px;padding:6px 8px;font-size:13px}
 }
+
+
+/* Home screen course cards: match the full-width Courses list reference. */
+.hac-home-courses{margin-top:26px;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.hac-home-course-list{display:grid;gap:14px}
+.hac-home-course-card{box-sizing:border-box;min-height:112px;padding:22px 20px;border:1px solid var(--hac-line);border-radius:24px;background:var(--hac-panel);gap:14px}
+.hac-home-course-card>span:first-child{gap:8px}
+.hac-home-course-card b{font-size:clamp(16px,4.2vw,21px);font-weight:750;line-height:1.25}
+.hac-home-course-card small{font-size:14px}
+.hac-home-course-card .hac-app-grade{min-width:106px;min-height:62px;padding:10px 13px;border-radius:17px;font-size:21px}
+.hac-home-course-card>i{font-size:30px;margin-left:2px}
+@media(max-width:390px){.hac-home-course-card{min-height:96px;padding:17px 14px;border-radius:20px;gap:9px}.hac-home-course-card .hac-app-grade{min-width:82px;min-height:52px;font-size:17px}.hac-home-course-card b{font-size:15px}.hac-home-course-card small{font-size:12px}}
