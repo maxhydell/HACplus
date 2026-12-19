@@ -58,66 +58,418 @@ function renderLogin(message = '') {
   });
 }
 function renderDashboard(snapshot, stale = false) {
-  const focusedId = document.activeElement?.id || '';
-  const courses = snapshot.courses || [];
-  const averageValues = courses.map(c => metric(c.grade?.value) == null ? null : Number(metric(c.grade?.value))).filter(Number.isFinite);
-  const average = averageValues.length ? (averageValues.reduce((x,y)=>x+y,0)/averageValues.length).toFixed(1) : '—';
+  const activeElement = document.activeElement;
+  const focusedId = activeElement?.id || '';
+  const focusCourseIndex = activeElement?.matches('.hac-grade-course > summary')
+    ? activeElement.parentElement?.dataset.courseIndex
+    : null;
+  const focusWhatIfSummary = activeElement?.matches('.hac-grade-whatif > summary') ?? false;
+  const wasWhatIfOpen = root.querySelector('.hac-grade-whatif')?.open ?? false;
+  const openCourses = new Set(
+    [...root.querySelectorAll('.hac-grade-course[open]')]
+      .map(el => el.dataset.courseIndex)
+  );
+
+  const courses = Array.isArray(snapshot.courses) ? snapshot.courses : [];
+  const safe = value => safeText(value == null ? '' : String(value));
+  const numeric = value => {
+    const result = metric(value);
+    return result == null || result === '' || !Number.isFinite(Number(result))
+      ? null
+      : String(result);
+  };
+  const provenanceLabel = value => {
+    if (!value || value.provenance === 'missing' || value.value == null) return 'Omitted';
+    if (value.provenance === 'rounded') return 'Rounded as shown';
+    if (value.provenance === 'exact') return 'Exact';
+    return 'Not specified';
+  };
+  const gradeDisplay = grade => {
+    if (!grade || grade.provenance === 'missing' || grade.value == null) {
+      return { value: '—', label: 'Grade omitted' };
+    }
+    return {
+      value: safe(grade.value) + '%',
+      label: provenanceLabel(grade)
+    };
+  };
+  const scoreValue = value => {
+    if (value && typeof value === 'object') {
+      if (value.provenance === 'missing' || value.value == null) return 'Omitted';
+      return safe(value.value);
+    }
+    return numeric(value) ?? 'Omitted';
+  };
+  const scoreDisplay = score => {
+    if (!score || typeof score !== 'object') return 'Score omitted';
+    const earned = scoreValue(score.earned);
+    const possible = scoreValue(score.possible);
+    const earnedMissing = earned === 'Omitted';
+    const possibleMissing = possible === 'Omitted';
+    if (earnedMissing && possibleMissing) return 'Earned omitted · Possible omitted';
+    if (earnedMissing) return `Earned omitted · Possible ${possible}`;
+    if (possibleMissing) return `Earned ${earned} · Possible omitted`;
+    return `${earned} / ${possible}`;
+  };
+  const timeValue = snapshot.source_checked_at;
+  const parsedTime = typeof timeValue === 'string' ? Date.parse(timeValue) : NaN;
+  const validTime = Number.isFinite(parsedTime);
+  const timeMachine = validTime ? new Date(parsedTime).toISOString() : '';
+  const timeLabel = validTime
+    ? new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'short'
+      }).format(new Date(parsedTime))
+    : 'Unavailable';
+
+  const firstMeaningful = courses.findIndex(c =>
+    c && c.grade && c.grade.provenance !== 'missing' && c.grade.value != null
+  );
+  const firstOpen = firstMeaningful >= 0 ? firstMeaningful : 0;
+
+  const courseMarkup = courses.map((course, index) => {
+    const grade = gradeDisplay(course?.grade);
+    const assignments = Array.isArray(course?.assignments) ? course.assignments : [];
+    const isOpen = openCourses.has(String(index)) || (!root.querySelector('.hac-grade-course') && index === firstOpen);
+    const assignmentMarkup = assignments.map(assignment => `
+      <li class="hac-grade-assignment">
+        <div class="hac-grade-assignment-copy">
+          <span class="hac-grade-assignment-name">${safe(assignment?.name || 'Untitled assignment')}</span>
+          ${assignment?.category ? `<span class="hac-grade-category">${safe(assignment.category)}</span>` : ''}
+        </div>
+        <div class="hac-grade-score">
+          <span class="hac-grade-score-value">${scoreDisplay(assignment?.score)}</span>
+          ${assignment?.score?.earned && typeof assignment.score.earned === 'object'
+            ? `<span class="hac-grade-precision">${provenanceLabel(assignment.score.earned)}</span>` : ''}
+        </div>
+      </li>`).join('');
+
+    return `
+      <details class="hac-grade-course" data-course-index="${index}" ${isOpen ? 'open' : ''}>
+        <summary class="hac-grade-course-summary">
+          <span class="hac-grade-course-heading">
+            <span class="hac-grade-course-name">${safe(course?.name || 'Unnamed course')}</span>
+            <span class="hac-grade-course-meta">${assignments.length} ${assignments.length === 1 ? 'assignment' : 'assignments'}</span>
+          </span>
+          <span class="hac-grade-course-grade">
+            <strong>${grade.value}</strong>
+            <span>${safe(grade.label)}</span>
+          </span>
+          <span class="hac-grade-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="hac-grade-course-body">
+          <h3 class="hac-grade-assignment-heading">Assignments</h3>
+          ${assignments.length
+            ? `<ul class="hac-grade-assignment-list">${assignmentMarkup}</ul>`
+            : '<p class="hac-grade-empty">No assignments in this snapshot.</p>'}
+        </div>
+      </details>`;
+  }).join('');
+
   const first = courses[0];
-  const assignmentRows = courses.map(c => `<article class="course-card"><div class="course-head"><div><p class="eyebrow">COURSE</p><h2>${safeText(c.name)}</h2></div><strong class="grade">${metric(c.grade?.value) == null ? '—' : `${safeText(metric(c.grade.value))}%`}</strong></div><div class="assignment-list">${(c.assignments || []).map(a => `<div class="assignment-row"><span>${safeText(a.name)}</span><span>${a.score ? (a.score.earned && typeof a.score.earned === 'object' ? `${safeText(metric(a.score.earned) ?? 'Missing')} / ${safeText(metric(a.score.possible) ?? 'Missing')}` : `${safeText(a.score.earned)} / ${safeText(a.score.possible)}`) : 'Missing'}</span></div>`).join('')}</div></article>`).join('');
-  root.innerHTML = `<main class="dashboard-shell"><aside class="side"><div class="brand"><span class="mark small">G</span><b>GradeMate</b></div><p class="side-label">WORKSPACE</p><a class="nav active" href="#overview">Overview</a><a class="nav" href="#courses">Courses</a><div class="side-foot">Private owner view</div></aside><section class="main"><header class="topbar"><div><p class="eyebrow">PERSONAL GRADE DASHBOARD</p><h1>Your progress, at a glance.</h1></div><button id="signout" class="quiet">Sign out</button></header><div class="content"><div class="banner"><div><b>Protected snapshot</b><p>${stale ? 'Refresh failed; last successfully loaded snapshot retained.' : 'Read-only view of the latest authorized snapshot.'}</p></div><button id="refresh" ${busy ? 'disabled' : ''} aria-busy="${busy}">${busy ? '<span class="spinner" aria-hidden="true"></span> Refreshing…' : 'Refresh'}</button></div><p class="checked">Last source check: ${safeText(snapshot.source_checked_at || 'Unavailable')}</p><section class="stats"><article><span>Current average</span><strong>${average}${average === '—' ? '' : '%'}</strong><small>Across courses with numeric grades</small></article><article><span>Active courses</span><strong>${courses.length}</strong><small>Latest accepted snapshot</small></article><article><span>Snapshot</span><strong>${courses.length ? 'Available' : 'Empty'}</strong><small>Source timestamp preserved</small></article></section><div class="section-heading"><div><h2>Course grades</h2><p>Assignments and scores in the current snapshot</p></div></div><section id="courses" class="course-grid">${assignmentRows || '<p class="muted">No published courses.</p>'}</section><section class="whatif"><div class="section-heading"><div><h2>What-if estimate</h2><p>Explore a hypothetical score without changing saved grades.</p></div><span class="estimate-tag">ESTIMATE ONLY</span></div><p class="muted">Choose a course and enter a hypothetical score. This calculation is local to this page and is never saved.</p><div class="scenario-grid"><label>Course<select id="scenario-course">${courses.map((c,i)=>`<option value="${i}">${safeText(c.name)}</option>`).join('')}</select></label><label>Scenario action<select id="scenario-replace"><option value="">Add hypothetical assignment</option>${(first?.assignments || []).map(a=>`<option value="${safeText(a.id)}">Replace: ${safeText(a.name)}</option>`).join('')}</select></label><label>Assignment title<input id="scenario-title" maxlength="100" value="Hypothetical assignment"></label><label>Category<select id="scenario-category">${Object.keys(first?.weights || {}).map(k=>`<option>${safeText(k)}</option>`).join('')}</select></label><label>Points earned<input id="scenario-earned" type="number" min="0" step="any" value="18.5"></label><label>Points possible<input id="scenario-possible" type="number" min="0.01" step="any" value="20"></label></div><div class="scenario-actions"><button id="calculate-estimate" ${courses.length ? '' : 'disabled'}>Calculate estimate</button><span id="estimate-result" role="status" aria-live="polite"></span></div></section><p id="dashboard-status" class="status" role="status" aria-live="polite">${stale ? 'Refresh failed. Existing snapshot retained.' : ''}</p></div></section></main>`;
-  document.querySelector('#refresh')?.addEventListener('click', refresh);
-  document.querySelector('#signout')?.addEventListener('click', signOut);
-  document.querySelector('#scenario-course')?.addEventListener('change', (e) => {
-    const selected = courses[Number(e.target.value)];
-    const category = document.querySelector('#scenario-category');
-    const replace = document.querySelector('#scenario-replace');
-    category.innerHTML = Object.keys(selected?.weights || {}).map(k => `<option>${safeText(k)}</option>`).join('');
-    replace.innerHTML = `<option value="">Add hypothetical assignment</option>${(selected?.assignments || []).map(a=>`<option value="${safeText(a.id)}">Replace: ${safeText(a.name)}</option>`).join('')}`;
+  const scenarioOptions = courses.map((course, index) =>
+    `<option value="${index}">${safe(course?.name || 'Unnamed course')}</option>`
+  ).join('');
+  const firstWeights = first?.weights && typeof first.weights === 'object' ? first.weights : {};
+  const categoryOptions = Object.keys(firstWeights).map(key =>
+    `<option value="${safe(key)}">${safe(key)}</option>`
+  ).join('');
+  const replacementOptions = (first?.assignments || []).map(assignment =>
+    `<option value="${safe(assignment?.id || '')}">Replace: ${safe(assignment?.name || 'Untitled assignment')}</option>`
+  ).join('');
+
+  root.innerHTML = `
+    <main class="hac-grade-shell">
+      <header class="hac-grade-header">
+        <a class="hac-grade-brand" href="#overview" aria-label="HACplus dashboard">
+          <img src="${base}hacplus-bridge-mark.svg" alt="" width="30" height="30">
+          <span>HACplus</span>
+        </a>
+        <button id="signout" class="hac-grade-button hac-grade-button-quiet" type="button">Sign out</button>
+      </header>
+
+      <div class="hac-grade-content" id="overview">
+        <section class="hac-grade-hero" aria-labelledby="hac-grade-title">
+          <div class="hac-grade-hero-copy">
+            <p class="hac-grade-eyebrow">PRIVATE OWNER VIEW</p>
+            <h1 id="hac-grade-title">Your grades</h1>
+            <p class="hac-grade-intro">A clear view of your latest saved snapshot.</p>
+          </div>
+          <img class="hac-grade-signal" src="${base}hacplus-grades-signal.svg" alt="" width="54" height="54">
+        </section>
+
+        <section class="hac-grade-snapshot" aria-label="Snapshot status">
+          <div class="hac-grade-snapshot-copy">
+            <strong>Protected snapshot</strong>
+            <p>${stale ? 'Refresh failed. Your last successfully loaded snapshot is still shown.' : 'Read-only view of the latest authorized snapshot.'}</p>
+          </div>
+          <button id="refresh" class="hac-grade-button hac-grade-button-primary" type="button" ${busy ? 'disabled' : ''} aria-busy="${busy}">
+            ${busy ? '<span class="hac-grade-spinner" aria-hidden="true"></span> Refreshing…' : 'Refresh'}
+          </button>
+        </section>
+
+        <p class="hac-grade-checked">
+          <span>Last source check</span>
+          ${validTime
+            ? `<time datetime="${safe(timeMachine)}">${safe(timeLabel)}</time>`
+            : '<span>Unavailable</span>'}
+        </p>
+        <p class="hac-grade-refresh-note">Refresh reloads this saved snapshot, not HAC.</p>
+
+        <section class="hac-grade-course-section" id="courses" aria-labelledby="hac-grade-courses-title">
+          <div class="hac-grade-section-heading">
+            <div>
+              <p class="hac-grade-eyebrow">YOUR RECORDS</p>
+              <h2 id="hac-grade-courses-title">Courses</h2>
+              <p>Open a course to view its latest grade and assignments.</p>
+            </div>
+            <span class="hac-grade-course-count">${courses.length} ${courses.length === 1 ? 'course' : 'courses'}</span>
+          </div>
+          <div class="hac-grade-course-list">
+            ${courseMarkup || '<p class="hac-grade-empty">No published courses.</p>'}
+          </div>
+        </section>
+
+        <details class="hac-grade-whatif"${wasWhatIfOpen ? ' open' : ''}>
+          <summary class="hac-grade-whatif-summary">
+            <span>
+              <strong>What-if estimate</strong>
+              <small>Explore a hypothetical score without changing saved grades.</small>
+            </span>
+            <span class="hac-grade-estimate-tag">ESTIMATE ONLY</span>
+          </summary>
+          <div class="hac-grade-whatif-body">
+            <p class="hac-grade-muted">This calculation is local to this page and is never saved or sent anywhere.</p>
+            <div class="hac-grade-scenario-grid">
+              <label>Course
+                <select id="scenario-course">${scenarioOptions}</select>
+              </label>
+              <label>Scenario action
+                <select id="scenario-replace">
+                  <option value="">Add hypothetical assignment</option>
+                  ${replacementOptions}
+                </select>
+              </label>
+              <label>Assignment title
+                <input id="scenario-title" maxlength="100" value="Hypothetical assignment">
+              </label>
+              <label>Category
+                <select id="scenario-category" ${categoryOptions ? '' : 'disabled'}>${categoryOptions}</select>
+              </label>
+              <label>Points earned
+                <input id="scenario-earned" type="number" min="0" step="any" value="18.5">
+              </label>
+              <label>Points possible
+                <input id="scenario-possible" type="number" min="0.01" step="any" value="20">
+              </label>
+            </div>
+            <div class="hac-grade-scenario-actions">
+              <button id="calculate-estimate" class="hac-grade-button hac-grade-button-primary" type="button" ${courses.length ? '' : 'disabled'}>Calculate estimate</button>
+              <span id="estimate-result" role="status" aria-live="polite"></span>
+            </div>
+            ${courses.some(c => !c?.weights)
+              ? '<p class="hac-grade-weight-note">Some courses do not include category weights. Estimates for those courses are unavailable.</p>'
+              : ''}
+          </div>
+        </details>
+
+        <p id="dashboard-status" class="hac-grade-status" role="status" aria-live="polite">
+          ${stale ? 'Refresh failed. Existing snapshot retained.' : ''}
+        </p>
+        <footer class="hac-grade-footer">Private · Read-only · Snapshot values are displayed as supplied.</footer>
+      </div>
+    </main>`;
+
+  const refreshButton = root.querySelector('#refresh');
+  const signoutButton = root.querySelector('#signout');
+  refreshButton?.addEventListener('click', refresh);
+  signoutButton?.addEventListener('click', signOut);
+
+  root.querySelector('#scenario-course')?.addEventListener('change', e => {
+    const index = Number(e.target.value);
+    const selected = Number.isSafeInteger(index) && index >= 0 && index < courses.length
+      ? courses[index]
+      : null;
+    const category = root.querySelector('#scenario-category');
+    const replace = root.querySelector('#scenario-replace');
+    const weights = selected?.weights && typeof selected.weights === 'object' ? selected.weights : {};
+    category.innerHTML = Object.keys(weights).map(key =>
+      `<option value="${safe(key)}">${safe(key)}</option>`
+    ).join('');
+    category.disabled = !Object.keys(weights).length;
+    replace.innerHTML = `<option value="">Add hypothetical assignment</option>${
+      (selected?.assignments || []).map(assignment =>
+        `<option value="${safe(assignment?.id || '')}">Replace: ${safe(assignment?.name || 'Untitled assignment')}</option>`
+      ).join('')
+    }`;
   });
-  document.querySelector('#calculate-estimate')?.addEventListener('click', () => {
-    const course = courses[Number(document.querySelector('#scenario-course')?.value || 0)];
-    const earned = Number(document.querySelector('#scenario-earned')?.value), possible = Number(document.querySelector('#scenario-possible')?.value);
-    const category = document.querySelector('#scenario-category')?.value || '';
-    const title = document.querySelector('#scenario-title')?.value?.trim() || '';
-    const replacementId = document.querySelector('#scenario-replace')?.value || '';
-    const out = document.querySelector('#estimate-result');
+
+  root.querySelector('#calculate-estimate')?.addEventListener('click', () => {
+    const courseSelect = root.querySelector('#scenario-course');
+    const courseIndex = Number(courseSelect?.value || 0);
+    const course = Number.isSafeInteger(courseIndex) && courseIndex >= 0 && courseIndex < courses.length
+      ? courses[courseIndex]
+      : null;
+    const earned = Number(root.querySelector('#scenario-earned')?.value);
+    const possible = Number(root.querySelector('#scenario-possible')?.value);
+    const category = root.querySelector('#scenario-category')?.value || '';
+    const title = root.querySelector('#scenario-title')?.value?.trim() || '';
+    const replacementId = root.querySelector('#scenario-replace')?.value || '';
+    const out = root.querySelector('#estimate-result');
     const weights = course?.weights;
-    const totalWeight = weights && Object.values(weights).reduce((n,v)=>n+Number(v),0);
-    if (!course || !weights || Math.abs(totalWeight - 1) > 0.000001 || !Object.hasOwn(weights, category)) { out.textContent = 'Estimate unavailable: complete category weights are not configured.'; return; }
-    if (!title || !Number.isFinite(earned) || !Number.isFinite(possible) || possible <= 0 || earned < 0 || earned > possible) { out.textContent = 'Enter a title and valid points (earned must be between 0 and possible).'; return; }
-    const replacement = replacementId ? course.assignments.find(a=>a.id === replacementId) : null;
-    if (replacementId && !replacement) { out.textContent = 'The assignment selected for replacement was not found.'; return; }
+    const totalWeight = weights && Object.values(weights).reduce((n, v) => n + Number(v), 0);
+
+    if (!course || !weights || Math.abs(totalWeight - 1) > 0.000001 || !Object.hasOwn(weights, category)) {
+      out.textContent = 'Estimate unavailable: complete category weights are not configured.';
+      return;
+    }
+    if (!title || !Number.isFinite(earned) || !Number.isFinite(possible) || possible <= 0 || earned < 0 || earned > possible) {
+      out.textContent = 'Enter a title and valid points (earned must be between 0 and possible).';
+      return;
+    }
+
+    const replacement = replacementId ? course.assignments.find(a => a.id === replacementId) : null;
+    if (replacementId && !replacement) {
+      out.textContent = 'The assignment selected for replacement was not found.';
+      return;
+    }
+
     const buckets = {};
-    const val = v => { const raw = metric(v); return raw == null ? null : Number(raw); };
-    for (const a of course.assignments || []) {
-      const e = a.score && typeof a.score === 'object' ? val(a.score.earned) : val(a.earned);
-      const p = a.score && typeof a.score === 'object' ? val(a.score.possible) : val(a.possible);
+    const val = value => {
+      const raw = metric(value);
+      return raw == null ? null : Number(raw);
+    };
+
+    for (const assignment of course.assignments || []) {
+      const e = assignment.score && typeof assignment.score === 'object'
+        ? val(assignment.score.earned)
+        : val(assignment.earned);
+      const p = assignment.score && typeof assignment.score === 'object'
+        ? val(assignment.score.possible)
+        : val(assignment.possible);
+
       if (e !== null && p !== null && Number.isFinite(e) && Number.isFinite(p) && p > 0) {
-        const b = buckets[a.category] || (buckets[a.category] = { earned: 0, possible: 0 });
-        b.earned += e; b.possible += p;
+        const b = buckets[assignment.category] || (buckets[assignment.category] = { earned: 0, possible: 0 });
+        b.earned += e;
+        b.possible += p;
       }
     }
+
     if (replacement) {
-      const e = replacement.score && typeof replacement.score === 'object' ? val(replacement.score.earned) : val(replacement.earned);
-      const p = replacement.score && typeof replacement.score === 'object' ? val(replacement.score.possible) : val(replacement.possible);
+      const e = replacement.score && typeof replacement.score === 'object'
+        ? val(replacement.score.earned)
+        : val(replacement.earned);
+      const p = replacement.score && typeof replacement.score === 'object'
+        ? val(replacement.score.possible)
+        : val(replacement.possible);
+
       if (e !== null && p !== null && p > 0 && buckets[replacement.category]) {
-        buckets[replacement.category].earned -= e; buckets[replacement.category].possible -= p;
+        buckets[replacement.category].earned -= e;
+        buckets[replacement.category].possible -= p;
       }
     }
+
     const target = buckets[category] || (buckets[category] = { earned: 0, possible: 0 });
-    target.earned += earned; target.possible += possible;
+    target.earned += earned;
+    target.possible += possible;
+
     let estimate = 0;
     for (const [name, weight] of Object.entries(weights)) {
       const b = buckets[name];
-      if (!b || b.possible <= 0) { out.textContent = `Estimate unavailable: not enough recorded work in ${name}.`; return; }
+      if (!b || b.possible <= 0) {
+        out.textContent = `Estimate unavailable: not enough recorded work in ${name}.`;
+        return;
+      }
       estimate += (b.earned / b.possible) * 100 * Number(weight);
     }
-    out.textContent = `Estimated course grade: ~${estimate.toFixed(2)}%. ${replacement ? `Replaces ${replacement.name}` : `Adds ${title}`} (${earned} / ${possible}) in ${category}. Estimate only; original records are unchanged.`;
+
+    out.textContent = `Estimated course grade: ~${estimate.toFixed(2)}%. ${
+      replacement ? `Replaces ${replacement.name}` : `Adds ${title}`
+    } (${earned} / ${possible}) in ${category}. Estimate only; original records are unchanged.`;
   });
-  if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
+
+  if (focusCourseIndex !== null) {
+    root.querySelector(
+      `.hac-grade-course[data-course-index="${focusCourseIndex}"] > summary`
+    )?.focus({ preventScroll: true });
+  } else if (focusWhatIfSummary) {
+    root.querySelector('.hac-grade-whatif > summary')?.focus({ preventScroll: true });
+  } else if (focusedId) {
+    root.querySelector(`#${CSS.escape(focusedId)}`)?.focus({ preventScroll: true });
+  }
 }
+function renderPrivateLogin(message = '') {
+  root.innerHTML = `<main class="login-screen">
+    <section class="login-card" aria-labelledby="login-title">
+      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> HACPLUS <span aria-hidden="true">/</span> PRIVATE TEST</p>
+      <h1 id="login-title">Private test access.</h1>
+      <p class="login-intro">Use your separate HACplus password; never enter school credentials here.</p>
+      <form id="private-login-form" method="post" novalidate>
+        <div class="private-field">
+          <label for="private-email">Private HACplus email</label>
+          <input id="private-email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required />
+        </div>
+        <div class="private-field">
+          <label for="private-password">HACplus password (not your school password)</label>
+          <input id="private-password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button id="private-signin" class="hacplus-continue" type="submit" ${!supabase || busy ? 'disabled' : ''}>Sign in to private test</button>
+      </form>
+      <p class="status login-status" id="private-login-status" role="status" aria-live="polite">${safeText(message || (supabase ? 'Private test access only.' : 'Private test sign-in is not configured.'))}</p>
+      <p class="login-security">Use your separate HACplus password; never enter school credentials here.</p>
+      <p class="login-foot">Private test · Read-only grades</p>
+    </section>
+  </main>`;
+  const form = document.querySelector('#private-login-form');
+  form?.addEventListener('submit', signInPrivate);
+}
+async function signInPrivate(event) {
+  event.preventDefault();
+  if (!supabase || busy || !privateModeActive()) return;
+  const emailInput = document.querySelector('#private-email');
+  const passwordInput = document.querySelector('#private-password');
+  const email = emailInput?.value.trim() || '';
+  const password = passwordInput?.value || '';
+  // Remove the password from the DOM before awaiting any network operation.
+  if (passwordInput) passwordInput.value = '';
+  if (!email || !password) {
+    const status = document.querySelector('#private-login-status');
+    if (status) status.textContent = 'Enter your private HACplus email and password.';
+    return;
+  }
+  busy = true;
+  const button = document.querySelector('#private-signin');
+  if (button) button.disabled = true;
+  const status = document.querySelector('#private-login-status');
+  if (status) status.textContent = 'Signing in to the private test account…';
+  try {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+  } catch {
+    // Deliberately identical for unknown email and incorrect password.
+    busy = false;
+    const currentStatus = document.querySelector('#private-login-status');
+    if (currentStatus) currentStatus.textContent = 'Sign-in failed. Check your private HACplus account details and try again.';
+    const currentButton = document.querySelector('#private-signin');
+    if (currentButton) currentButton.disabled = false;
+  }
+}
+function privateModeActive() {
+  return config.privateLoginConfigured === true &&
+    config.privateTestPath === '/HACplus/private-test/' &&
+    config.basePath === '/HACplus/private-test/' &&
+    location.pathname === '/HACplus/private-test/' &&
+    location.origin === config.privateAppOrigin &&
+    location.protocol === 'https:' &&
+    Boolean(config.supabaseUrl.startsWith('https://') && config.supabaseAnonKey && config.privateAppOrigin);
+}
+
 async function signIn() {
-  if (!supabase || busy) return;
+  if (!supabase || busy || privateModeActive()) return;
   busy = true; renderLogin('Redirecting to Microsoft…');
   try {
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'azure', options: {
@@ -132,9 +484,11 @@ let activeUserId = null;
 let lastError = '';
 function stillCurrent(epoch, userId) { return epoch === authEpoch && activeUserId === userId; }
 async function signOut() {
+  const passwordField = document.querySelector('#private-password');
+  if (passwordField) passwordField.value = '';
   authEpoch += 1; // invalidate all outstanding reads before changing the auth state
   activeUserId = null; currentSnapshot = null; busy = false; inFlight = null;
-  renderLogin('You have signed out.');
+  if (privateModeActive()) renderPrivateLogin('You have signed out.'); else renderLogin('You have signed out.');
   if (supabase) await supabase.auth.signOut().catch(() => undefined);
 }
 async function loadLatest(epoch = authEpoch, expectedUserId = null) {
@@ -143,7 +497,7 @@ async function loadLatest(epoch = authEpoch, expectedUserId = null) {
   if (authError || !user || (expectedUserId && user.id !== expectedUserId)) {
     authEpoch += 1; activeUserId = null; currentSnapshot = null; busy = false;
     await supabase.auth.signOut().catch(() => undefined);
-    renderLogin('Microsoft sign-in could not be verified.'); return;
+    if (privateModeActive()) renderPrivateLogin('Account sign-in could not be verified.'); else renderLogin('Microsoft sign-in could not be verified.'); return;
   }
   activeUserId = user.id;
   const userId = user.id;
@@ -152,7 +506,7 @@ async function loadLatest(epoch = authEpoch, expectedUserId = null) {
   if (ownerError || isOwner !== true) {
     authEpoch += 1; activeUserId = null; currentSnapshot = null; busy = false;
     await supabase.auth.signOut().catch(() => undefined);
-    renderLogin('This Microsoft account is not authorized for this dashboard.'); return;
+    if (privateModeActive()) renderPrivateLogin('This account is not authorized for this dashboard.'); else renderLogin('This Microsoft account is not authorized for this dashboard.'); return;
   }
   const { data: head, error: headError } = await supabase.from('protected_snapshot_head')
     .select('snapshot_id,source_checked_at,source_sequence').eq('owner_id', userId).maybeSingle();
@@ -214,7 +568,7 @@ function scheduleSessionTransition(sessionNow, reason) {
   queueMicrotask(() => {
     if (reason === 'SIGNED_OUT' || !sessionNow) {
       authEpoch += 1; activeUserId = null; currentSnapshot = null; busy = false; inFlight = null;
-      renderLogin(); return;
+      if (privateModeActive()) renderPrivateLogin(); else renderLogin(); return;
     }
     if (epoch !== authEpoch || !sessionNow.user?.id) return;
     const key = `${sessionNow.user.id}:${sessionNow.access_token || ''}`;
@@ -224,7 +578,7 @@ function scheduleSessionTransition(sessionNow, reason) {
       .catch(async () => {
         if (requestEpoch !== authEpoch) return;
         authEpoch += 1; activeUserId = null; currentSnapshot = null;
-        renderLogin('This account could not be authorized or its snapshot could not be loaded.');
+        if (privateModeActive()) renderPrivateLogin('This account could not be authorized or its snapshot could not be loaded.'); else renderLogin('This account could not be authorized or its snapshot could not be loaded.');
         await supabase.auth.signOut().catch(() => undefined);
       })
       .finally(() => { if (inFlight?.key === key) inFlight = null; });
@@ -243,26 +597,52 @@ document.addEventListener('touchend', endPull, { passive: true });
 document.addEventListener('touchcancel', endPull, { passive: true });
 
 async function boot() {
-  if (!configReady()) { renderLogin('School sign-in is not configured. Contact the dashboard administrator.'); return; }
+  const privateMode = privateModeActive();
+  const privateModeRequested = location.pathname === '/HACplus/private-test/' || config.privateLoginConfigured === true;
+  if (privateModeRequested && !privateMode) {
+    if (location.pathname === '/HACplus/private-test/') {
+      renderPrivateLogin('Private test configuration is unavailable. Use your separate HACplus password; never enter school credentials here.');
+    } else {
+      renderLogin('Private test mode is available only at its exact HTTPS test path and configured origin.');
+    }
+    return;
+  }
+  if (!privateMode && !configReady()) { renderLogin('School sign-in is not configured. Contact the dashboard administrator.'); return; }
   supabase = createClient(config.supabaseUrl, config.supabaseAnonKey, {
-    auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+    auth: { ...(privateMode ? { storageKey: 'hacplus-private-test-auth-v1' } : {}), flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: !privateMode,
       // Keep the SDK's PKCE code-verifier key intact. Strip only Microsoft provider tokens.
       storage: { getItem: (k) => window.localStorage.getItem(k), removeItem: (k) => window.localStorage.removeItem(k),
         setItem: (k, v) => { try { const parsed = JSON.parse(v); if (parsed && typeof parsed === 'object') { delete parsed.provider_token; delete parsed.provider_refresh_token; } window.localStorage.setItem(k, JSON.stringify(parsed)); } catch { window.localStorage.setItem(k, v); } } } },
-    global: { headers: { 'cache-control': 'no-store' }, fetch: (url, options = {}) => fetch(url, { ...options, cache: 'no-store', headers: { ...(options.headers || {}), 'cache-control': 'no-store' } }) }
+    global: {
+      headers: { 'cache-control': 'no-store' },
+      fetch: (url, options = {}) => {
+        const headers = new Headers(
+          url instanceof Request ? url.headers : undefined
+        );
+        new Headers(options.headers).forEach((value, key) => {
+          headers.set(key, value);
+        });
+        headers.set('cache-control', 'no-store');
+        return fetch(url, {
+          ...options,
+          cache: 'no-store',
+          headers
+        });
+      }
+    }
   });
-  renderLogin();
+  if (privateMode) renderPrivateLogin(); else renderLogin();
   // Register the synchronous listener before boot lookup to avoid missing a sign-in.
   supabase.auth.onAuthStateChange((event, sessionNow) => {
     if (event === 'SIGNED_OUT') {
       // Invalidate pending requests synchronously, before any promise can restore DOM.
       authEpoch += 1; activeUserId = null; currentSnapshot = null; busy = false; inFlight = null;
-      renderLogin(); return;
+      if (privateMode) renderPrivateLogin(); else renderLogin(); return;
     }
     if (event === 'SIGNED_IN') {
       // A newly signed-in identity supersedes all work for the previous identity.
       authEpoch += 1; activeUserId = null; currentSnapshot = null; busy = false; inFlight = null;
-      renderLogin('Verifying your Microsoft account…');
+      if (privateMode) renderPrivateLogin('Verifying your private HACplus account…'); else renderLogin('Verifying your Microsoft account…');
       scheduleSessionTransition(sessionNow, event);
     }
   });
