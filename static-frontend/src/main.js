@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { config, configReady } from './config.js';
 import { mountHacSync, toSnapshot } from './hacSync.js';
 import './style.css';
+import { mountAcademicWorkspace } from './academicWorkspace.js';
 
 const root = document.querySelector('#app');
 const base = config.basePath;
@@ -440,6 +441,8 @@ function renderDashboard(snapshot, stale = false) {
       replacement ? `Replaces ${replacement.name}` : `Adds ${title}`
     } (${earned} / ${possible}) in ${category}. Estimate only; original records are unchanged.`;
   });
+
+  mountAcademicWorkspace(root, snapshot);
 
   if (focusCourseIndex !== null) {
     root.querySelector(
