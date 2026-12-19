@@ -499,7 +499,7 @@ async function signInPrivate(event) {
     const response = await fetch(`${config.supabaseUrl}/functions/v1/hac-fetch`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey, Authorization: `Bearer ${config.supabaseAnonKey}` },
-      body: JSON.stringify({ student_login: true, username, password, access_token: studentAccessToken(), recent_limit: 100 }),
+      body: JSON.stringify({ student_login: true, username, password, access_token: studentAccessToken(), recent_limit: 500 }),
       cache: 'no-store', credentials: 'omit'
     });
     let result;
