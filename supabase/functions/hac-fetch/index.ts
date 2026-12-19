@@ -45,22 +45,49 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
-  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return fail("BAD_REQUEST", "Body must be JSON."); }
+
+  // Verify the student's S# and password directly with HAC. Never persist the password.
+  if (body.student_login === true) {
+    const username = str(body.username);
+    const password = str(body.password, 256);
+    if (!username || !password || !/^S?\\d{5,12}$/i.test(username)) {
+      return fail("BAD_REQUEST", "Enter a valid St. Johns HAC S# and password.");
+    }
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(username.toUpperCase()));
+    const rateKey = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    const { data: allowed, error: rateError } = await admin.rpc("hac_check_student_login_rate", { p_key: rateKey });
+    if (rateError || allowed !== true) return fail("RATE_LIMITED", "Too many sign-in attempts. Wait 15 minutes.");
+    const session = new HacSession();
+    try {
+      await signIn(session, username, password);
+      const limit = typeof body.recent_limit === "number" && body.recent_limit > 0
+        ? Math.min(Math.floor(body.recent_limit), 100) : 100;
+      const grades = await fetchGrades(session, limit);
+      return reply({ ok: true, fetched_at: new Date().toISOString(), ...grades });
+    } catch (e) {
+      if (e instanceof HacError) {
+        console.error("hac-fetch student login failed:", e.code);
+        return fail(e.code, e.message);
+      }
+      console.error("hac-fetch student login failed: unexpected");
+      return fail("UPSTREAM_ERROR", "Unexpected error talking to HAC.");
+    } finally {
+      await signOut(session);
+    }
+  }
+
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
   const { data: auth } = await admin.auth.getUser(jwt);
   const user = auth?.user;
   if (!user) return fail("UNAUTHORIZED", "Sign in to HACplus first.");
-
-  // Owner-only: ask the database the same question the dashboard asks, using the caller's own
-  // session. (The allowlist table itself is locked down, so it is never read directly here.)
   const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     auth: { persistSession: false },
     global: { headers: { Authorization: `Bearer ${jwt}` } },
   });
   const { data: isOwner } = await asUser.rpc("bridge_is_owner", { candidate: user.id });
   if (isOwner !== true) return fail("FORBIDDEN", "This account is not allowed to use HAC sign-in.");
-
-  let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return fail("BAD_REQUEST", "Body must be JSON."); }
 
   if (body.forget_password === true) {
     await admin.rpc("hac_delete_password", { p_user: user.id });
