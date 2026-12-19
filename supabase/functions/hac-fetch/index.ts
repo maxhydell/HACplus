@@ -30,6 +30,36 @@ const STATUS: Record<string, number> = {
 const str = (v: unknown, max = 128) =>
   typeof v === "string" && v.length > 0 && v.length <= max ? v : null;
 
+
+const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+async function sha256(value: string) {
+  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
+}
+async function studentId(username: string) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(username.toUpperCase())));
+  const b = bytes.slice(0, 16);
+  b[6] = (b[6] & 0x0f) | 0x50;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = hex(b);
+  return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+}
+async function publishSnapshot(admin: ReturnType<typeof createClient>, owner: string, payload: unknown, checkedAt: string) {
+  const snapshotId = crypto.randomUUID();
+  const json = JSON.stringify(payload);
+  const digest = await sha256(json);
+  const { error: insertError } = await admin.from("protected_snapshots").insert({
+    snapshot_id: snapshotId, owner_id: owner, source_checked_at: checkedAt,
+    payload, payload_sha256: digest
+  });
+  if (insertError) throw insertError;
+  const { data: current } = await admin.from("protected_snapshot_head")
+    .select("source_sequence").eq("owner_id", owner).maybeSingle();
+  const sequence = Number(current?.source_sequence || 0) + 1;
+  const { error: headError } = await admin.from("protected_snapshot_head").upsert({
+    owner_id: owner, snapshot_id: snapshotId, source_checked_at: checkedAt, source_sequence: sequence
+  }, { onConflict: "owner_id" });
+  if (headError) throw headError;
+}
 Deno.serve(async (req) => {
   const CORS = corsFor(req);
   const reply = (body: unknown, status = 200) =>
@@ -49,24 +79,88 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return fail("BAD_REQUEST", "Body must be JSON."); }
 
-  // Verify the student's S# and password directly with HAC. Never persist the password.
+
+  // Background job: the cron secret is stored in Vault and never exposed to the browser.
+  if (body.background_sync === true) {
+    const supplied = req.headers.get("x-hac-cron-secret") ?? "";
+    const { data: expected } = await admin.rpc("hac_get_cron_secret");
+    if (!expected || supplied.length < 32 || supplied !== expected) return fail("UNAUTHORIZED", "Invalid scheduled job authorization.");
+    const { data: rows, error: listError } = await admin.from("hac_credentials")
+      .select("user_id,username,status").eq("status", "ok");
+    if (listError) return fail("UPSTREAM_ERROR", "Could not load scheduled accounts.");
+    let synced = 0, failed = 0;
+    for (const row of rows ?? []) {
+      const { data: saved } = await admin.rpc("hac_read_password", { p_user: row.user_id });
+      const credential = Array.isArray(saved) ? saved[0] : null;
+      if (!credential || credential.status !== "ok") { failed++; continue; }
+      const session = new HacSession();
+      try {
+        await signIn(session, credential.username, credential.password);
+        const grades = await fetchGrades(session, 100);
+        const checkedAt = new Date().toISOString();
+        await publishSnapshot(admin, row.user_id, { ...grades, fetched_at: checkedAt }, checkedAt);
+        synced++;
+      } catch (e) {
+        failed++;
+        if (e instanceof HacError && (e.code === "INVALID_CREDENTIALS" || e.code === "ACCOUNT_LOCKED")) {
+          await admin.rpc("hac_set_status", { p_user: row.user_id, p_status: e.code === "INVALID_CREDENTIALS" ? "invalid" : "locked" });
+        }
+        console.error("hac-fetch hourly sync failed:", e instanceof HacError ? e.code : "unexpected");
+      } finally { await signOut(session); }
+    }
+    return reply({ ok: true, synced, failed, checked_at: new Date().toISOString() });
+  }
+
+  // Student access token allows the same student to reopen the cached dashboard without
+  // retaining a Supabase user account. Only the SHA-256 token hash is stored.
+  if (body.cached_snapshot === true || body.forget_student === true) {
+    const token = str(body.access_token, 256);
+    if (!token || token.length < 40) return fail("UNAUTHORIZED", "Student session is missing.");
+    const tokenHash = await sha256(token);
+    if (body.forget_student === true) {
+      await admin.rpc("hac_disable_student", { p_token_hash: tokenHash });
+      return reply({ ok: true, forgotten: true });
+    }
+    const { data: access } = await admin.rpc("hac_resolve_student_access", { p_token_hash: tokenHash });
+    const row = Array.isArray(access) ? access[0] : null;
+    if (!row) return fail("UNAUTHORIZED", "Student session expired. Sign in again.");
+    const { data: head } = await admin.from("protected_snapshot_head")
+      .select("snapshot_id,source_checked_at").eq("owner_id", row.student_id).maybeSingle();
+    if (!head) return reply({ ok: true, cached: false, username: row.username });
+    const { data: snap } = await admin.from("protected_snapshots")
+      .select("payload,source_checked_at").eq("snapshot_id", head.snapshot_id).eq("owner_id", row.student_id).maybeSingle();
+    if (!snap) return reply({ ok: true, cached: false, username: row.username });
+    return reply({ ok: true, cached: true, username: row.username, fetched_at: snap.source_checked_at, ...snap.payload });
+  }
+
+  // Verify credentials directly with HAC, then save them in Supabase Vault for hourly checks.
   if (body.student_login === true) {
     const username = str(body.username);
     const password = str(body.password, 256);
-    if (!username || !password || !/^S?\d{5,12}$/i.test(username)) {
+    const accessToken = str(body.access_token, 256);
+    if (!username || !password || !accessToken || accessToken.length < 40 || !/^S?\d{5,12}$/i.test(username)) {
       return fail("BAD_REQUEST", "Enter a valid St. Johns HAC S# and password.");
     }
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(username.toUpperCase()));
-    const rateKey = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-    const { data: allowed, error: rateError } = await admin.rpc("hac_check_student_login_rate", { p_key: rateKey });
+    const digest = await sha256(username.toUpperCase());
+    const { data: allowed, error: rateError } = await admin.rpc("hac_check_student_login_rate", { p_key: digest });
     if (rateError || allowed !== true) return fail("RATE_LIMITED", "Too many sign-in attempts. Wait 15 minutes.");
     const session = new HacSession();
     try {
       await signIn(session, username, password);
-      const limit = typeof body.recent_limit === "number" && body.recent_limit > 0
-        ? Math.min(Math.floor(body.recent_limit), 100) : 100;
-      const grades = await fetchGrades(session, limit);
-      return reply({ ok: true, fetched_at: new Date().toISOString(), ...grades });
+      const grades = await fetchGrades(session, 100);
+      const owner = await studentId(username);
+      const tokenHash = await sha256(accessToken);
+      const { error: accessError } = await admin.rpc("hac_upsert_student_access", {
+        p_student_id: owner, p_username: username, p_token_hash: tokenHash
+      });
+      if (accessError) throw accessError;
+      const { error: saveError } = await admin.rpc("hac_save_password", {
+        p_user: owner, p_username: username, p_password: password
+      });
+      if (saveError) throw saveError;
+      const checkedAt = new Date().toISOString();
+      await publishSnapshot(admin, owner, { ...grades, fetched_at: checkedAt }, checkedAt);
+      return reply({ ok: true, fetched_at: checkedAt, saved_password: true, ...grades });
     } catch (e) {
       if (e instanceof HacError) {
         console.error("hac-fetch student login failed:", e.code);
@@ -74,9 +168,7 @@ Deno.serve(async (req) => {
       }
       console.error("hac-fetch student login failed: unexpected");
       return fail("UPSTREAM_ERROR", "Unexpected error talking to HAC.");
-    } finally {
-      await signOut(session);
-    }
+    } finally { await signOut(session); }
   }
 
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
