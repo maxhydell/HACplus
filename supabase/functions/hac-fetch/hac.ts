@@ -215,7 +215,7 @@ export type Course = {
 
 export async function fetchGrades(s: HacSession, recentLimit = 500) {
   const gradesPage = await s.fetch(COURSE_GRADES);
-  if (/\\/Account\\/LogOn/i.test(new URL(page.url).pathname)) {
+  if (/\\/Account\\/LogOn/i.test(new URL(gradesPage.url).pathname)) {
     throw new HacError("SESSION_EXPIRED", "HAC session was not accepted.");
   }
   if (gradesPage.status !== 200) throw new HacError("UPSTREAM_ERROR", `Grades page returned HTTP ${gradesPage.status}.`);
@@ -272,7 +272,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       activeHeaders = cells.map(c => normalize(c.text));
       // The HAC Classwork page may place the course heading in a preceding row.
       if (!activeCourse) activeCourse = "Unassigned course";
-      if (!coursesByName.has(activeCourse)) {
+      if (!coursesByName.has(courseKey(activeCourse))) {
         coursesByName.set(activeCourse, { name: activeCourse, average: measure(""), assignments: [], weights: {} });
       }
       console.info("[HACplus assignments] classwork table", { course: activeCourse, headers: activeHeaders });
@@ -319,7 +319,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       assignmentCount: sorted.length,
       assignments: sorted.slice(0, Math.max(1, recentLimit)),
     };
-  }).filter(c => c.assignmentCount > 0 || /^\\d{5,}\\s*-/.test(c.name));
+  });
 
   if (courses.length === 0) warnings.push("NO_COURSES_FOUND");
   const totalAssignments = courses.reduce((n, c) => n + c.assignmentCount, 0);
