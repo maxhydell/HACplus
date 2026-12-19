@@ -111,6 +111,35 @@ Deno.serve(async (req) => {
     return reply({ ok: true, synced, failed, checked_at: new Date().toISOString() });
   }
 
+
+  if (body.refresh_saved === true) {
+    const token = str(body.access_token, 256);
+    if (!token || token.length < 40) return fail("UNAUTHORIZED", "Student session is missing.");
+    const tokenHash = await sha256(token);
+    const { data: access } = await admin.rpc("hac_resolve_student_access", { p_token_hash: tokenHash });
+    const row = Array.isArray(access) ? access[0] : null;
+    if (!row) return fail("UNAUTHORIZED", "Student session expired. Sign in again.");
+    const { data: saved } = await admin.rpc("hac_read_password", { p_user: row.student_id });
+    const credential = Array.isArray(saved) ? saved[0] : null;
+    if (!credential || credential.status !== "ok") return fail("CREDENTIALS_NEED_UPDATE", "Your HAC password needs to be updated.");
+    const session = new HacSession();
+    try {
+      await signIn(session, credential.username, credential.password);
+      const grades = await fetchGrades(session, 100);
+      const checkedAt = new Date().toISOString();
+      await publishSnapshot(admin, row.student_id, { ...grades, fetched_at: checkedAt }, checkedAt);
+      return reply({ ok: true, fetched_at: checkedAt, ...grades });
+    } catch (e) {
+      if (e instanceof HacError) {
+        if (e.code === "INVALID_CREDENTIALS" || e.code === "ACCOUNT_LOCKED") {
+          await admin.rpc("hac_set_status", { p_user: row.student_id, p_status: e.code === "INVALID_CREDENTIALS" ? "invalid" : "locked" });
+        }
+        return fail(e.code, e.message);
+      }
+      return fail("UPSTREAM_ERROR", "Unexpected error talking to HAC.");
+    } finally { await signOut(session); }
+  }
+
   // Student access token allows the same student to reopen the cached dashboard without
   // retaining a Supabase user account. Only the SHA-256 token hash is stored.
   if (body.cached_snapshot === true || body.forget_student === true) {
