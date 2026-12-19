@@ -73,6 +73,7 @@ export function toSnapshot(result) {
   }));
   return {
     courses,
+    student_name: typeof result?.student_name === 'string' ? result.student_name : '',
     source_checked_at: typeof result?.fetched_at === 'string' ? result.fetched_at : '',
     live: true,
     savedPassword: result?.saved_password === true,
