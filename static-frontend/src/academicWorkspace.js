@@ -3,10 +3,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}};
 const save=x=>localStorage.setItem(KEY,JSON.stringify(x));
 const val=v=>v&&typeof v==='object'?(v.provenance==='missing'||v.kind==='blank'?null:v.value??v.raw??null):v;
-const gradeOf=c=>{const v=val(c?.grade??c?.average);return Number.isFinite(Number(v))?Number(v):null};
+const gradeOf=c=>{const v=val(c?.grade??c?.average);return v===null||v===''||!Number.isFinite(Number(v))?null:Number(v)};
+const detectedLevel=name=>{const n=String(name||'');if(/\\bAP\\b|Advanced Placement|AICE|Dual Enrollment/i.test(n))return 'ap';if(/\\bHon(?:ors)?\\b|Honors/i.test(n))return 'honors';return 'regular'};
 export function mountAcademicWorkspace(root,snapshot){
  const shell=root.querySelector('.hac-grade-content'); if(!shell)return;
  const courses=Array.isArray(snapshot?.courses)?snapshot.courses:[];
+ console.info('[HACplus assignments] dashboard snapshot', { courses: courses.length, perCourse: courses.map(c=>({ name:c.name, assignmentCount:c.assignmentCount, assignmentsArray:Array.isArray(c.assignments)?c.assignments.length:null })), totalAssignments:courses.reduce((n,c)=>n+(Array.isArray(c.assignments)?c.assignments.length:0),0), warnings:snapshot?.warnings||[] });
  const manual=read();
  const assignments=courses.flatMap(c=>(c.assignments||[]).map(a=>({...a,course:c.name,source:'HAC',dateDueText:a.dateDue?.raw??a.dateDue??'',dateDueISO:a.dateDue?.iso??a.dateDue??'',dateAssignedText:a.dateAssigned?.raw??a.dateAssigned??'',earned:val(a.score),possible:val(a.totalPoints),percent:val(a.percentage)}))).concat(manual.map(a=>({...a,source:'Manual',dateDueText:a.dateDue||'',dateDueISO:a.dateDue||'',earned:a.earned??null,possible:a.possible??null,percent:null})));
  const today=new Date(); today.setHours(0,0,0,0);
