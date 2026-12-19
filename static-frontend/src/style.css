@@ -1108,9 +1108,9 @@ html[data-hac-theme="light"]{
 html[data-hac-theme] body{background:var(--hac-page-bg);color:var(--hac-text);transition:background-color .22s ease,color .22s ease}
 html[data-hac-theme] #app{background:var(--hac-page-bg);color:var(--hac-text);min-height:100svh}
 html[data-hac-theme] .hac-grade-shell{
-  --hac-bg:var(--hac-page-bg);--hac-panel:var(--hac-panel);--hac-panel-raised:var(--hac-panel-raised);
-  --hac-line:var(--hac-line);--hac-text:var(--hac-text);--hac-muted:var(--hac-muted);
-  --hac-subtle:var(--hac-subtle);--hac-mint:var(--hac-mint);--hac-blue:var(--hac-blue);
+  --hac-bg:inherit;--hac-panel:inherit;--hac-panel-raised:inherit;
+  --hac-line:inherit;--hac-text:inherit;--hac-muted:inherit;
+  --hac-subtle:inherit;--hac-mint:inherit;--hac-blue:inherit;
   background:radial-gradient(ellipse at 50% -18%,var(--hac-page-glow) 0%,var(--hac-page-bg) 70%)!important;
   color:var(--hac-text);
   transition:background .22s ease,color .22s ease;
