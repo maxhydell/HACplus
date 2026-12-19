@@ -219,16 +219,18 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
     throw new HacError("SESSION_EXPIRED", "HAC session was not accepted.");
   }
   if (gradesPage.status !== 200) throw new HacError("UPSTREAM_ERROR", `Grades page returned HTTP ${gradesPage.status}.`);
-  const gradeRoot = parse(gradesPage.html);
+  // Assignments.aspx is the legacy Classwork iframe. Its HTML contains the
+  // actual course tables; /Classes/Classwork is only the outer shell.
+  const root = parse(gradesPage.html);
   const page = await s.fetch(GRADES);
   if (/\/Account\/LogOn/i.test(new URL(page.url).pathname)) throw new HacError("SESSION_EXPIRED", "HAC session expired before Classwork loaded.");
   if (page.status !== 200) throw new HacError("UPSTREAM_ERROR", `Classwork page returned HTTP ${page.status}.`);
 
-  const root = parse(page.html);
+  const shellRoot = parse(page.html);
   const warnings: string[] = [];
   const coursesByName = new Map<string, { name: string; average: Measure; assignments: Assignment[]; weights: Record<string, number> }>();
   const courseKey = (name: string) => clean(name).match(/^(\d{5,})/)?.[1] ?? clean(name).toLowerCase();
-  for (const div of gradeRoot.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]")) {
+  for (const div of root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]")) {
     const name = clean(div.querySelector("a.sg-header-heading")?.text ?? div.querySelector(".sg-header-heading")?.text);
     if (!name) continue;
     const average = measure(div.querySelector("span[id*='lblOverallAverage']")?.text ?? "");
@@ -251,8 +253,9 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   const columns = (headers: string[], ...aliases: string[]) => headers.findIndex(h => aliases.some(a => h === a || h.includes(a)));
   const rows = root.querySelectorAll("tr");
   console.info("[HACplus assignments] classwork page", {
-    status: page.status, finalPath: new URL(page.url).pathname, htmlLength: page.html.length,
-    tables: root.querySelectorAll("table").length, rows: rows.length,
+    status: gradesPage.status, finalPath: new URL(gradesPage.url).pathname, htmlLength: gradesPage.html.length,
+    iframeTables: root.querySelectorAll("table").length, iframeRows: rows.length,
+    shellStatus: page.status, shellPath: new URL(page.url).pathname, shellTables: shellRoot.querySelectorAll("table").length,
     links: root.querySelectorAll("a").length,
     courseHeadingLinks: root.querySelectorAll("a").map(a => clean(a.text)).filter(t => !!courseHeading(t)).slice(0, 20)
   });
