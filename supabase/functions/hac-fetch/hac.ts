@@ -215,7 +215,7 @@ export type Course = {
 
 export async function fetchGrades(s: HacSession, recentLimit = 500) {
   const gradesPage = await s.fetch(COURSE_GRADES);
-  if (/\\/Account\\/LogOn/i.test(new URL(gradesPage.url).pathname)) {
+  if (/\/Account\/LogOn/i.test(new URL(gradesPage.url).pathname)) {
     throw new HacError("SESSION_EXPIRED", "HAC session was not accepted.");
   }
   if (gradesPage.status !== 200) throw new HacError("UPSTREAM_ERROR", `Grades page returned HTTP ${gradesPage.status}.`);
