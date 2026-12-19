@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   if (body.student_login === true) {
     const username = str(body.username);
     const password = str(body.password, 256);
-    if (!username || !password || !/^S?\\d{5,12}$/i.test(username)) {
+    if (!username || !password || !/^S?\d{5,12}$/i.test(username)) {
       return fail("BAD_REQUEST", "Enter a valid St. Johns HAC S# and password.");
     }
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(username.toUpperCase()));
