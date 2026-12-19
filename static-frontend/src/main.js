@@ -436,7 +436,7 @@ function renderDashboard(snapshot, stale = false) {
       estimate += (b.earned / b.possible) * 100 * Number(weight);
     }
 
-    out.textContent = `Estimated course grade: ~${estimate.toFixed(2)}%. ${
+    out.textContent = `Estimated course grade: ~${estimate.toFixed(1)}%. ${
       replacement ? `Replaces ${replacement.name}` : `Adds ${title}`
     } (${earned} / ${possible}) in ${category}. Estimate only; original records are unchanged.`;
   });
