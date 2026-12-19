@@ -112,6 +112,10 @@ export async function signIn(s: HacSession, username: string, password: string):
   // anti-forgery token, and any future server-issued hidden values).
   form.set("LogOnDetails.UserName", username);
   form.set("LogOnDetails.Password", password);
+  // These CSS-hidden controls are still successful form controls in the browser.
+  // Submit them empty; they are not the real credential fields.
+  form.set("tempUN", "");
+  form.set("tempPW", "");
   // The district form uses this submit control. Its value is currently empty.
   const submit = loginForm.querySelector('button[name="login"], input[name="login"]');
   if (submit) form.set("login", submit.getAttribute("value") ?? "");
