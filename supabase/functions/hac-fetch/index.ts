@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     if (listError) return fail("UPSTREAM_ERROR", "Could not load scheduled accounts.");
     let synced = 0, failed = 0;
     for (const row of rows ?? []) {
-      const { data: saved } = await admin.rpc("hac_read_password", { p_user: row.student_id });
+      const { data: saved } = await admin.rpc("hac_student_read_password", { p_user: row.student_id });
       const credential = Array.isArray(saved) ? saved[0] : null;
       if (!credential || credential.status !== "ok") { failed++; continue; }
       const session = new HacSession();
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
       } catch (e) {
         failed++;
         if (e instanceof HacError && (e.code === "INVALID_CREDENTIALS" || e.code === "ACCOUNT_LOCKED")) {
-          await admin.rpc("hac_set_status", { p_user: row.student_id, p_status: e.code === "INVALID_CREDENTIALS" ? "invalid" : "locked" });
+          await admin.rpc("hac_student_set_status", { p_user: row.student_id, p_status: e.code === "INVALID_CREDENTIALS" ? "invalid" : "locked" });
         }
         console.error("hac-fetch hourly sync failed:", e instanceof HacError ? e.code : "unexpected");
       } finally { await signOut(session); }
@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
     const { data: access } = await admin.rpc("hac_resolve_student_access", { p_token_hash: tokenHash });
     const row = Array.isArray(access) ? access[0] : null;
     if (!row) return fail("UNAUTHORIZED", "Student session expired. Sign in again.");
-    const { data: saved } = await admin.rpc("hac_read_password", { p_user: row.student_id });
+    const { data: saved } = await admin.rpc("hac_student_read_password", { p_user: row.student_id });
     const credential = Array.isArray(saved) ? saved[0] : null;
     if (!credential || credential.status !== "ok") return fail("CREDENTIALS_NEED_UPDATE", "Your HAC password needs to be updated.");
     const session = new HacSession();
@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
     } catch (e) {
       if (e instanceof HacError) {
         if (e.code === "INVALID_CREDENTIALS" || e.code === "ACCOUNT_LOCKED") {
-          await admin.rpc("hac_set_status", { p_user: row.student_id, p_status: e.code === "INVALID_CREDENTIALS" ? "invalid" : "locked" });
+          await admin.rpc("hac_student_set_status", { p_user: row.student_id, p_status: e.code === "INVALID_CREDENTIALS" ? "invalid" : "locked" });
         }
         return fail(e.code, e.message);
       }
@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
         p_student_id: owner, p_username: username, p_token_hash: tokenHash
       });
       if (accessError) throw accessError;
-      const { error: saveError } = await admin.rpc("hac_save_password", {
+      const { error: saveError } = await admin.rpc("hac_student_save_password", {
         p_user: owner, p_username: username, p_password: password
       });
       if (saveError) throw saveError;
