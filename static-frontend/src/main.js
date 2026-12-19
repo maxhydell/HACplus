@@ -28,7 +28,7 @@ function studentAccessToken() {
 function renderLogin(message = '') {
   root.innerHTML = `<main class="login-screen">
     <section class="login-card" aria-labelledby="login-title">
-      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> HACPLUS <span aria-hidden="true">/</span> SCHOOL ACCESS</p>
+      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> <span class="hac-brand-word">HAC<span class="hac-brand-plus">+</span></span> <span aria-hidden="true">/</span> SCHOOL ACCESS</p>
       <h1 id="login-title">Your school, in one place.</h1>
       <p class="login-intro">Choose your district to continue to your authorized grade dashboard.</p>
       <div class="district-block">
@@ -220,7 +220,7 @@ function renderDashboard(snapshot, stale = false) {
       <header class="hac-grade-header">
         <a class="hac-grade-brand" href="#overview" aria-label="HACplus dashboard">
           <img src="${base}hacplus-bridge-mark.svg" alt="" width="30" height="30">
-          <span>HACplus</span>
+          <span class="hac-brand-word">HAC<span class="hac-brand-plus">+</span></span>
         </a>
         <button id="signout" class="hac-grade-button hac-grade-button-quiet" type="button">Sign out</button>
       </header>
@@ -457,7 +457,7 @@ function renderDashboard(snapshot, stale = false) {
 function renderPrivateLogin(message = '') {
   root.innerHTML = `<main class="login-screen">
     <section class="login-card" aria-labelledby="login-title">
-      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> HACPLUS <span aria-hidden="true">/</span> SCHOOL ACCESS</p>
+      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> <span class="hac-brand-word">HAC<span class="hac-brand-plus">+</span></span> <span aria-hidden="true">/</span> SCHOOL ACCESS</p>
       <h1 id="login-title">Sign in with HAC.</h1>
       <p class="login-intro">Use your St. Johns County school credentials. Your S# is your HAC username.</p>
       <form id="private-login-form" method="post" novalidate>
@@ -476,7 +476,7 @@ function renderHacLoading(message = 'Connecting securely to Home Access Centerâ€
   root.innerHTML = `<main class="hac-loading-screen" aria-busy="true" aria-live="polite">
     <section class="hac-loading-layout" aria-label="Loading your grade dashboard">
       <header class="hac-loading-header">
-        <span class="hac-loading-brand"><img src="${base}hacplus-bridge-mark.svg" alt="" width="30" height="30"><strong>HACplus</strong></span>
+        <span class="hac-loading-brand"><img src="${base}hacplus-bridge-mark.svg" alt="" width="30" height="30"><strong class="hac-brand-word">HAC<span class="hac-brand-plus">+</span></strong></span>
         <span class="hac-loading-secure"><span class="hac-loading-secure-dot"></span> SECURE SCHOOL CONNECTION</span>
       </header>
       <div class="hac-loading-intro">
