@@ -26,6 +26,10 @@ export function mountAcademicWorkspace(root,snapshot){
  nav.innerHTML='<button data-tab="home" class="active" aria-label="Home"><span>⌂</span><small>Home</small></button><button data-tab="courses" aria-label="Courses"><span>▤</span><small>Courses</small></button><button data-tab="calendar" aria-label="Calendar"><span>▦</span><small>Calendar</small></button><button data-tab="settings" aria-label="Settings"><span>⚙</span><small>Settings</small></button>';
  const panel=document.createElement('section');panel.className='hac-app-view';panel.id='hac-app-view';
  shell.prepend(panel);shell.append(nav);
+ const gpaPoints=n=>n>=90?4:n>=80?3:n>=70?2:n>=60?1:0;
+ const counted=courses.filter(c=>gradeOf(c)!=null);
+ const unweightedGpa=counted.length?counted.reduce((sum,c)=>sum+gpaPoints(gradeOf(c)),0)/counted.length:null;
+ const weightedGpa=counted.length?counted.reduce((sum,c)=>sum+gpaPoints(gradeOf(c))+(levelOf(c.name)==='ap'?1:levelOf(c.name)==='honors'?.5:0),0)/counted.length:null;
  const gradeColor=n=>prefs.colors[gradeBand(n)]||prefs.colors.a;
  const gradePill=n=>n==null?'<span class="hac-app-grade na">—</span>':'<span class="hac-app-grade" style="--grade-color:'+gradeColor(n)+'">'+n.toFixed(1)+'%</span>';
  const heading=(eyebrow,title,sub='')=>'<header class="hac-app-heading"><span>'+esc(eyebrow)+'</span><h1>'+title+'</h1>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</header>';
@@ -39,7 +43,7 @@ export function mountAcademicWorkspace(root,snapshot){
    const track=panel.querySelector('.hac-recent-track');if(track&&visible.length>2&&!matchMedia('(prefers-reduced-motion: reduce)').matches){track.classList.add('auto-scroll');}
   }
   if(tab==='courses'&&courseIndex==null){
-   panel.innerHTML=heading('YOUR CLASSES','Courses','Choose a course to view its current grade and every assignment.')+'<div class="hac-app-course-list">'+courses.map((c,i)=>'<button class="hac-app-course" data-course="'+i+'"><span><b>'+esc(c.name.replace(/^\s*\d+\s*-\s*\d+\s*/,''))+'</b><small>'+(c.assignments?.length||0)+' assignments</small></span>'+gradePill(gradeOf(c))+'<i>›</i></button>').join('')+'</div>';
+   panel.innerHTML=heading('YOUR CLASSES','Courses','Choose a course to view its current grade and every assignment.')+'<section class="hac-gpa-summary"><div><small>UNWEIGHTED GPA</small><b>'+(unweightedGpa==null?'—':unweightedGpa.toFixed(2))+'</b></div><div><small>WEIGHTED GPA</small><b>'+(weightedGpa==null?'—':weightedGpa.toFixed(2))+'</b></div><p>Estimated on a 4.0 scale. AP courses receive +1.0 and Honors +0.5 based on course names. Each course currently counts as 1 credit.</p></section><div class="hac-app-course-list">'+courses.map((c,i)=>'<button class="hac-app-course" data-course="'+i+'"><span><b>'+esc(c.name.replace(/^\s*\d+\s*-\s*\d+\s*/,''))+'</b><small>'+(c.assignments?.length||0)+' assignments</small></span>'+gradePill(gradeOf(c))+'<i>›</i></button>').join('')+'</div>';
   }
   if(tab==='courses'&&courseIndex!=null){
    const c=courses[courseIndex];if(!c)return show('courses');
