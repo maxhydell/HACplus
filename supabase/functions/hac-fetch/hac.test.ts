@@ -62,7 +62,7 @@ Deno.test("St. Johns HAC login submits the real fields, preserves hidden fields,
 
   if (fields.get("LogOnDetails.UserName") !== "fixture-user") throw new Error("Real username field was not populated");
   if (fields.get("LogOnDetails.Password") !== "fixture-password") throw new Error("Real password field was not populated");
-  if (fields.get("tempUN") !== null || fields.get("tempPW") !== null) throw new Error("Decoy fields must not be submitted");
+  if (fields.get("tempUN") !== "" || fields.get("tempPW") !== "") throw new Error("Decoy fields must be submitted empty, never populated with credentials");
   if (fields.get("__RequestVerificationToken") !== "fixture-token") throw new Error("Anti-forgery token was not preserved");
   if (fields.get("Database") !== "10" || fields.get("VerificationOption") !== "UsernamePassword") {
     throw new Error("District login settings were not preserved");
