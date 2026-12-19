@@ -47,6 +47,7 @@ export function mountAcademicWorkspace(root,snapshot){
  const assignmentCard=a=>'<article class="hac-app-assignment"><div><b>'+esc(a.name||'Untitled assignment')+'</b><small>'+esc(a.course)+' · '+esc(a.category||'Assignment')+' · '+esc(dateValue(a)||'No date')+' · '+(a.source||'HAC')+'</small></div><strong>'+esc(gradeScore(a))+'</strong></article>';
  const markSeen=items=>{const ids=items.map(a=>a.id||stableId(a));write(SEEN_KEY,[...new Set([...seen,...ids])].slice(-1500));};
  const show=(tab,courseIndex=null)=>{
+  if(tab!=='courses'||courseIndex==null)selectedCourseIndex=null;
   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   if(tab==='home'){
    const visible=newGraded;
@@ -81,8 +82,7 @@ export function mountAcademicWorkspace(root,snapshot){
   if(b.classList.contains('hac-course-delete')){if(e.detail===0){const row=b.closest('.hac-course-row');const course=courses[Number(row?.dataset.courseRow)];if(course&&confirm('Delete '+displayCourseName(course.name)+' from your Courses list?')){hiddenCourses.add(course.name);write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('courses');}}return;}
   if(b.dataset.tab)show(b.dataset.tab);
   if(b.dataset.open)show(b.dataset.open);
-  if(b.dataset.course!=null)show('courses',Number(b.dataset.course));
-  if(b.dataset.course!=null&&Date.now()<suppressCourseClickUntil)return;
+  if(b.dataset.course!=null){if(Date.now()<suppressCourseClickUntil)return;show('courses',Number(b.dataset.course));}
   if(b.dataset.restoreCourse){hiddenCourses.delete(b.dataset.restoreCourse);write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('settings');}
   if(b.hasAttribute('data-back')){selectedCourseIndex=null;show('courses');}
   if(b.dataset.quarter){selectedQuarter=Math.max(1,Math.min(4,selectedQuarter+Number(b.dataset.quarter)));show('courses',selectedCourseIndex);}
