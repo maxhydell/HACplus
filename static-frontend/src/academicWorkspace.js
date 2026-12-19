@@ -25,7 +25,9 @@ export function mountAcademicWorkspace(root,snapshot){
  const nav=document.createElement('nav');nav.className='hac-app-dock';nav.setAttribute('aria-label','Main navigation');
  nav.innerHTML='<button data-tab="home" class="active" aria-label="Home"><span>⌂</span><small>Home</small></button><button data-tab="courses" aria-label="Courses"><span>▤</span><small>Courses</small></button><button data-tab="calendar" aria-label="Calendar"><span>▦</span><small>Calendar</small></button><button data-tab="settings" aria-label="Settings"><span>⚙</span><small>Settings</small></button>';
  const panel=document.createElement('section');panel.className='hac-app-view';panel.id='hac-app-view';
- shell.prepend(panel);shell.append(nav);
+ const syncMount=shell.querySelector('#hac-sync-mount');
+ shell.replaceChildren(panel,nav);
+ if(syncMount)panel.append(syncMount);
  const gpaPoints=n=>n>=90?4:n>=80?3:n>=70?2:n>=60?1:0;
  const counted=courses.filter(c=>gradeOf(c)!=null);
  const unweightedGpa=counted.length?counted.reduce((sum,c)=>sum+gpaPoints(gradeOf(c)),0)/counted.length:null;
@@ -56,8 +58,9 @@ export function mountAcademicWorkspace(root,snapshot){
    const syncMount=shell.querySelector('#hac-sync-mount');
    panel.innerHTML=heading('PERSONALIZE','Settings','Make HAC+ feel the way you want.')+'<section class="hac-settings-group"><h2>App theme</h2><div class="hac-theme-grid">'+[['midnight','Midnight'],['aurora','Aurora'],['slate','Slate'],['light','Light']].map(([v,l])=>'<button data-theme="'+v+'" class="'+(prefs.theme===v?'selected':'')+'"><i class="theme-swatch '+v+'"></i>'+l+'</button>').join('')+'</div></section><section class="hac-settings-group"><h2>Grade colors</h2>'+[['a','A · 90–100'],['b','B · 80–89'],['c','C · 70–79'],['d','D · 60–69'],['f','F · Below 60']].map(([k,l])=>'<label class="hac-color-setting">'+l+'<input type="color" data-color="'+k+'" value="'+esc(prefs.colors[k])+'"></label>').join('')+'</section><section class="hac-settings-group"><h2>Recently graded</h2><p>Assignments appear once when first graded. Reset to show the current graded assignments again.</p><button class="hac-app-secondary" data-reset-seen>Reset recently graded</button></section><section class="hac-settings-group"><h2>Manual assignments</h2><p>Personal entries are kept separate from official HAC records.</p><button class="hac-app-primary" data-add-manual>Add manual assignment</button></section><section class="hac-settings-group"><h2>HAC connection</h2><div id="hac-sync-slot"></div></section>';
   }
-  const syncMount=shell.querySelector('#hac-sync-mount');if(syncMount&&tab==='settings')panel.querySelector('#hac-sync-slot')?.append(syncMount);
+  if(syncMount){const slot=panel.querySelector('#hac-sync-slot');if(tab==='settings'&&slot)slot.append(syncMount);else panel.append(syncMount);}
  };
+ nav.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)show(b.dataset.tab);});
  panel.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab)show(b.dataset.tab);
