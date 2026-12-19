@@ -85,12 +85,12 @@ Deno.serve(async (req) => {
     const supplied = req.headers.get("x-hac-cron-secret") ?? "";
     const { data: expected } = await admin.rpc("hac_get_cron_secret");
     if (!expected || supplied.length < 32 || supplied !== expected) return fail("UNAUTHORIZED", "Invalid scheduled job authorization.");
-    const { data: rows, error: listError } = await admin.from("hac_credentials")
-      .select("user_id,username,status").eq("status", "ok");
+    const { data: rows, error: listError } = await admin.from("hac_student_access")
+      .select("student_id,username").eq("enabled", true);
     if (listError) return fail("UPSTREAM_ERROR", "Could not load scheduled accounts.");
     let synced = 0, failed = 0;
     for (const row of rows ?? []) {
-      const { data: saved } = await admin.rpc("hac_read_password", { p_user: row.user_id });
+      const { data: saved } = await admin.rpc("hac_read_password", { p_user: row.student_id });
       const credential = Array.isArray(saved) ? saved[0] : null;
       if (!credential || credential.status !== "ok") { failed++; continue; }
       const session = new HacSession();
@@ -98,12 +98,12 @@ Deno.serve(async (req) => {
         await signIn(session, credential.username, credential.password);
         const grades = await fetchGrades(session, 100);
         const checkedAt = new Date().toISOString();
-        await publishSnapshot(admin, row.user_id, { ...grades, fetched_at: checkedAt }, checkedAt);
+        await publishSnapshot(admin, row.student_id, { ...grades, fetched_at: checkedAt }, checkedAt);
         synced++;
       } catch (e) {
         failed++;
         if (e instanceof HacError && (e.code === "INVALID_CREDENTIALS" || e.code === "ACCOUNT_LOCKED")) {
-          await admin.rpc("hac_set_status", { p_user: row.user_id, p_status: e.code === "INVALID_CREDENTIALS" ? "invalid" : "locked" });
+          await admin.rpc("hac_set_status", { p_user: row.student_id, p_status: e.code === "INVALID_CREDENTIALS" ? "invalid" : "locked" });
         }
         console.error("hac-fetch hourly sync failed:", e instanceof HacError ? e.code : "unexpected");
       } finally { await signOut(session); }
