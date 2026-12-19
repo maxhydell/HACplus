@@ -220,7 +220,12 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
 
   const root = parse(page.html);
   const warnings: string[] = [];
-  const courses: Course[] = root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]").map((div) => {
+  const candidateContainers = root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]");
+  console.info("[HACplus assignments] grades page", { status: page.status, finalPath: new URL(page.url).pathname, htmlLength: page.html.length, candidateCourseContainers: candidateContainers.length, tables: root.querySelectorAll("table").length });
+  if (candidateContainers.length === 0) {
+    console.info("[HACplus assignments] page structure sample", root.querySelectorAll("div").filter(d => /assignment|course|class/i.test((d.getAttribute("class") ?? "") + " " + (d.getAttribute("id") ?? ""))).slice(0, 30).map(d => ({ tag: d.tagName, id: d.getAttribute("id") ?? "", className: d.getAttribute("class") ?? "", tables: d.querySelectorAll("table").length })));
+  }
+  const courses: Course[] = candidateContainers.map((div) => {
     const name = clean(div.querySelector("a.sg-header-heading")?.text ?? div.querySelector(".sg-header-heading")?.text);
     const average = measure(div.querySelector("span[id*='lblOverallAverage']")?.text ?? "");
 
@@ -230,7 +235,8 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
       const headerCells = table.querySelectorAll("th, thead td");
       const headers = headerCells.map((th) => clean(th.text).toLowerCase().replace(/\\s+/g, " ").replace(/[:*]/g, ""));
       const findCol = (...names: string[]) => headers.findIndex(h => names.includes(h));
-      const nameIdx = findCol("assignment", "assignment name", "name", "activity");
+      const nameIdx = findCol("assignment", "assignment name", "name", "activity", "title");
+      if (headers.length) console.info("[HACplus assignments] table headers", { course: name, headers, dataRows: table.querySelectorAll("tr").filter(row => row.querySelectorAll("td").length > 0).length });
       const col = (h: string) => findCol(h);
       const categoryIdx = headers.findIndex(h => h === "category" || h.includes("category"));
       const weightIdx = headers.findIndex(h => h === "weight" || h.includes("weight"));
@@ -249,7 +255,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
         }
         continue;
       }
-      for (const row of table.querySelectorAll("tr.sg-asp-table-data-row")) {
+      for (const row of table.querySelectorAll("tr").filter(row => row.querySelectorAll("td").length > 0)) {
         const tds = row.querySelectorAll("td");
         const cell = (i: number) => (i >= 0 && tds[i] ? clean(tds[i].text) : "");
         const nameCell = tds[nameIdx];
@@ -276,6 +282,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
     const weightTotal = Object.values(weights).reduce((sum, value) => sum + value, 0);
     const validWeights = Object.keys(weights).length > 0 && Math.abs(weightTotal - 1) <= 0.02;
     if (Object.keys(weights).length > 0 && !validWeights) warnings.push("INCOMPLETE_CATEGORY_WEIGHTS");
+    console.info("[HACplus assignments] parsed course", { course: name, average: average.raw, assignmentsFound: all.length, tables: div.querySelectorAll("table").length });
     return {
       name, average, assignmentCount: all.length,
       assignments: sorted.slice(0, Math.max(1, recentLimit)),
@@ -284,5 +291,6 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
   });
 
   if (courses.length === 0) warnings.push("NO_COURSES_FOUND");
+  console.info("[HACplus assignments] parse summary", { courses: courses.length, totalAssignments: courses.reduce((n, c) => n + c.assignmentCount, 0), warnings });
   return { courses, warnings };
 }
