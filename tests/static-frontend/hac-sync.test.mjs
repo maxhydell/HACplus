@@ -62,8 +62,8 @@ test('every typed error code has a plain message and unknown codes are safe', ()
 });
 
 test('refresh stores only a random access token; HAC passwords are never stored in the browser', () => {
-  assert.match(src, /localStorage\\.getItem\\('hacplus\\.student-session\\.v1'\\)/);
-  assert.doesNotMatch(src, /localStorage\\.setItem\\([^,]*(?:password|credential)/i);
+  assert.match(src, /localStorage\.getItem\\('hacplus\.student-session\.v1'\\)/);
+  assert.doesNotMatch(src, /localStorage\.setItem\\([^,]*(?:password|credential)/i);
   assert.doesNotMatch(src, /type="password"|name="password"/i);
   assert.match(src, /credentials: 'omit'/);
 });
