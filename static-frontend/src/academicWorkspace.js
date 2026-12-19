@@ -70,6 +70,7 @@ export function mountAcademicWorkspace(root,snapshot){
    const syncMount=shell.querySelector('#hac-sync-mount');
    panel.innerHTML=heading('PERSONALIZE','Settings','Make HAC+ feel the way you want.')+'<section class="hac-settings-group"><h2>App theme</h2><div class="hac-theme-grid">'+[['midnight','Midnight'],['aurora','Aurora'],['slate','Slate'],['light','Light']].map(([v,l])=>'<button data-theme="'+v+'" class="'+(prefs.theme===v?'selected':'')+'"><i class="theme-swatch '+v+'"></i>'+l+'</button>').join('')+'</div></section><section class="hac-settings-group"><h2>Grade colors</h2>'+[['a','A · 90–100'],['b','B · 80–89'],['c','C · 70–79'],['d','D · 60–69'],['f','F · Below 60']].map(([k,l])=>'<label class="hac-color-setting">'+l+'<input type="color" data-color="'+k+'" value="'+esc(prefs.colors[k])+'"></label>').join('')+'</section><section class="hac-settings-group"><h2>Recently graded</h2><p>Assignments appear once when first graded. Reset to show the current graded assignments again.</p><button class="hac-app-secondary" data-reset-seen>Reset recently graded</button></section><section class="hac-settings-group"><h2>Manual assignments</h2><p>Personal entries are kept separate from official HAC records.</p><button class="hac-app-primary" data-add-manual>Add manual assignment</button></section><section class="hac-settings-group"><h2>Hidden courses</h2><div id="hac-hidden-course-list"></div></section><section class="hac-settings-group"><h2>HAC connection</h2><div id="hac-sync-slot"></div></section>';
   }
+  if(tab==='courses'&&courseIndex!=null)updatePrediction();
   const hiddenList=panel.querySelector('#hac-hidden-course-list');if(hiddenList)hiddenList.innerHTML=hiddenCourses.size?[...hiddenCourses].map(n=>'<div class="hac-hidden-course"><span>'+esc(displayCourseName(n))+'</span><button data-restore-course="'+esc(n)+'">Restore</button></div>').join(''):'<p>No courses removed.</p>';
   if(syncMount){const slot=panel.querySelector('#hac-sync-slot');if(tab==='settings'&&slot)slot.append(syncMount);else panel.append(syncMount);}
  };
@@ -107,9 +108,9 @@ export function mountAcademicWorkspace(root,snapshot){
  };
  panel.addEventListener('pointerdown',e=>{
   const deleteButton=e.target.closest('.hac-course-delete');
-  if(deleteButton){e.preventDefault();beginDeleteHold(deleteButton);return;}
+  if(deleteButton){e.preventDefault();try{deleteButton.setPointerCapture(e.pointerId);}catch{}beginDeleteHold(deleteButton);return;}
   const courseButton=e.target.closest('.hac-app-course');
-  if(courseButton){const row=courseButton.closest('.hac-course-row');if(row)courseSwipe={row,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,moved:false};}
+  if(courseButton){const row=courseButton.closest('.hac-course-row');if(row){try{courseButton.setPointerCapture(e.pointerId);}catch{}courseSwipe={row,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,moved:false};}}
  });
  panel.addEventListener('pointermove',e=>{
   if(!courseSwipe||courseSwipe.pointerId!==e.pointerId)return;
