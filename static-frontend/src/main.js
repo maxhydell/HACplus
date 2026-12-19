@@ -167,7 +167,7 @@ function renderDashboard(snapshot, stale = false) {
       <details class="hac-grade-course" data-course-index="${index}" ${isOpen ? 'open' : ''}>
         <summary class="hac-grade-course-summary">
           <span class="hac-grade-course-heading">
-            <span class="hac-grade-course-name">${safe(String(course?.name || 'Unnamed course').replace(/^\\s*\\d+\\s*-\\s*\\d+\\s*/, '').trim())}</span>
+            <span class="hac-grade-course-name">${safe(String(course?.name || 'Unnamed course').replace(/^\s*\d+\s*-\s*\d+\s*/, '').trim())}</span>
             <span class="hac-grade-course-meta">${assignments.length} ${assignments.length === 1 ? 'assignment' : 'assignments'}</span>
           </span>
           <span class="hac-grade-course-grade">
