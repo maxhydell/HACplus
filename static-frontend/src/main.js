@@ -463,7 +463,7 @@ function renderPrivateLogin(message = '') {
         <button id="private-signin" class="hacplus-continue" type="submit" ${!supabase || busy ? 'disabled' : ''}>Sign in to HACplus</button>
       </form>
       <p class="status login-status" id="private-login-status" role="status" aria-live="polite">${safeText(message || (supabase ? 'Sign in directly with Home Access Center.' : 'HACplus connection is not configured.'))}</p>
-      <p class="login-security">Your school password is used for this sign-in only. It is not saved by HACplus.</p>
+      <p class="login-security">Your password is encrypted in Supabase Vault so HACplus can refresh your grades hourly. Choose “Forget this account” to remove it.</p>
       <p class="login-foot">St. Johns County · Live read-only grades</p>
     </section>
   </main>`;
