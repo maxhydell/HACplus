@@ -790,3 +790,17 @@
 .hac-grade-recent-score{color:#dce6ef;font-size:13px;font-weight:750;text-align:right;font-variant-numeric:tabular-nums}
 .hac-grade-assignment-date{display:block}
 @media(max-width:420px){.hac-grade-recent-item{padding:12px;gap:8px}.hac-grade-recent-score{font-size:12px}}
+
+
+/* Subtle bottom-of-dashboard HAC refresh action. */
+.hac-sync-quiet { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-top:18px; min-height:34px; }
+.hac-sync-quiet-button { appearance:none; border:0; background:transparent; color:var(--hac-muted); padding:8px 2px; font:600 11px/1.4 inherit; letter-spacing:.02em; cursor:pointer; text-decoration:underline; text-decoration-color:#526175; text-underline-offset:4px; }
+.hac-sync-quiet-button:hover { color:var(--hac-text); text-decoration-color:var(--hac-mint); }
+.hac-sync-quiet-button:disabled { opacity:.55; cursor:wait; }
+.hac-sync-quiet #hac-sync-status { color:var(--hac-muted); font-size:11px; text-align:right; }
+.hac-loading-screen { min-height:100svh; display:grid; place-items:center; padding:28px 18px; background:radial-gradient(ellipse at 50% 0%,#1d2b3c 0%,#0c1521 72%); color:var(--hac-text); }
+.hac-loading-card { width:min(100%,650px); padding:clamp(28px,6vw,48px); border:1px solid #354456; border-radius:26px; background:rgb(23 34 48 / 96%); box-shadow:0 24px 80px rgb(0 0 0 / 22%); }
+.hac-loading-title { margin:34px 0 8px; font-size:clamp(28px,5vw,42px); letter-spacing:-.04em; }
+.hac-loading-copy { color:var(--hac-muted); line-height:1.65; }
+.hac-loading-indicator { display:flex; align-items:center; gap:13px; margin-top:30px; color:#dce6ef; font-size:13px; }
+.hac-loading-indicator::before { content:""; width:18px; height:18px; flex:0 0 auto; border:2px solid #536477; border-top-color:var(--hac-mint); border-radius:50%; animation:hac-grade-spin .8s linear infinite; }
