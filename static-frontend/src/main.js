@@ -507,6 +507,48 @@ function renderHacLoading(message = 'Connecting securely to Home Access Center�
           <div class="hac-skeleton hac-skeleton-row"></div>
         </div>
       </div>
+      <section class="hac-loading-preview" aria-label="HACplus app preview">
+        <div class="hac-loading-preview-heading"><span>YOUR SCHOOL, AT A GLANCE</span><span class="hac-preview-live"><i></i> PREVIEW</span></div>
+        <div class="hac-loading-phones" aria-hidden="true">
+          <div class="hac-preview-phone hac-preview-phone-back">
+            <div class="hac-preview-notch"></div>
+            <div class="hac-preview-screen">
+              <div class="hac-preview-top"><b>HAC<span>plus</span></b><i>•••</i></div>
+              <small>GOOD AFTERNOON</small><strong class="hac-preview-welcome">Your school<br>at a glance.</strong>
+              <div class="hac-preview-gpa"><small>OVERALL GPA</small><b>3.86</b><span>↑ On track</span></div>
+              <div class="hac-preview-mini-title">COURSES</div>
+              <div class="hac-preview-course"><i></i><span>AP Calculus AB</span><b>92.7%</b></div>
+              <div class="hac-preview-course"><i></i><span>AP Statistics</span><b>97.1%</b></div>
+              <div class="hac-preview-course"><i></i><span>Environmental Sci.</span><b>88.8%</b></div>
+            </div>
+          </div>
+          <div class="hac-preview-phone hac-preview-phone-main">
+            <div class="hac-preview-notch"></div>
+            <div class="hac-preview-screen">
+              <div class="hac-preview-top"><b>HAC<span>plus</span></b><i>•••</i></div>
+              <small>COURSE DETAILS</small><strong class="hac-preview-page-title">AP Calculus AB</strong>
+              <div class="hac-preview-grade"><b>92.7%</b><span>Current grade</span></div>
+              <div class="hac-preview-mini-title">ASSIGNMENTS <span>VIEW ALL</span></div>
+              <div class="hac-preview-assignment"><i class="graded"></i><span><b>Limits Quiz</b><small>Quiz · Dec 18</small></span><strong>18/20</strong></div>
+              <div class="hac-preview-assignment"><i class="graded"></i><span><b>Derivative Practice</b><small>Classwork · Dec 17</small></span><strong>24/25</strong></div>
+              <div class="hac-preview-assignment"><i class="upcoming"></i><span><b>Applications Review</b><small>Homework · Due soon</small></span><strong>—</strong></div>
+              <div class="hac-preview-tabs"><i>⌂</i><i>▤</i><i>◷</i><i>⚙</i></div>
+            </div>
+          </div>
+          <div class="hac-preview-phone hac-preview-phone-front">
+            <div class="hac-preview-notch"></div>
+            <div class="hac-preview-screen">
+              <div class="hac-preview-top"><b>HAC<span>plus</span></b><i>•••</i></div>
+              <small>RECENT ACTIVITY</small><strong class="hac-preview-page-title">Recently graded</strong>
+              <div class="hac-preview-activity"><span class="hac-preview-check">✓</span><span><b>Statistics Test</b><small>AP Statistics</small></span><strong>96%</strong></div>
+              <div class="hac-preview-activity"><span class="hac-preview-check">✓</span><span><b>Lab Report</b><small>Environmental Sci.</small></span><strong>94%</strong></div>
+              <div class="hac-preview-activity"><span class="hac-preview-check">✓</span><span><b>Marketing Project</b><small>International Marketing</small></span><strong>98%</strong></div>
+              <div class="hac-preview-mini-title">UP NEXT</div>
+              <div class="hac-preview-next"><b>Chapter 6 Review</b><small>Due tomorrow</small></div>
+            </div>
+          </div>
+        </div>
+      </section>
       <p class="hac-loading-status"><span class="hac-loading-spinner" aria-hidden="true"></span><span>${safeText(message)}</span></p>
     </section>
   </main>`;
