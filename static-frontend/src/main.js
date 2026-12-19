@@ -519,6 +519,7 @@ async function signInPrivate(event) {
     }
     localStorage.setItem(STUDENT_TOKEN_KEY, studentAccessToken());
     currentSnapshot = toSnapshot(result);
+    localStorage.setItem('hacplus.snapshot.v1', JSON.stringify(currentSnapshot));
     busy = false;
     renderDashboard(currentSnapshot);
   } catch (error) {
@@ -647,7 +648,16 @@ async function boot() {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
   const token = localStorage.getItem(STUDENT_TOKEN_KEY);
+  let showedCache = false;
   if (token) {
+    try {
+      const local = JSON.parse(localStorage.getItem('hacplus.snapshot.v1') || 'null');
+      if (local && Array.isArray(local.courses)) {
+        currentSnapshot = local;
+        renderDashboard(local);
+        showedCache = true;
+      }
+    } catch { localStorage.removeItem('hacplus.snapshot.v1'); }
     try {
       const response = await fetch(`${config.supabaseUrl}/functions/v1/hac-fetch`, {
         method: 'POST',
@@ -658,11 +668,16 @@ async function boot() {
       const data = await response.json();
       if (data?.ok && data.cached) {
         currentSnapshot = toSnapshot(data);
+        localStorage.setItem('hacplus.snapshot.v1', JSON.stringify(currentSnapshot));
         renderDashboard(currentSnapshot);
         return;
       }
-      if (!data?.ok) localStorage.removeItem(STUDENT_TOKEN_KEY);
-    } catch { /* show sign-in if cached data cannot be safely retrieved */ }
+      if (!data?.ok) {
+        localStorage.removeItem(STUDENT_TOKEN_KEY);
+        localStorage.removeItem('hacplus.snapshot.v1');
+      }
+    } catch { if (!showedCache) renderPrivateLogin('Could not load your saved grades. Check your connection and sign in again.'); }
+    if (showedCache) return;
   }
   renderPrivateLogin();
 }
