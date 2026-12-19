@@ -487,29 +487,6 @@ function renderHacLoading(message = 'Connecting securely to Home Access Centerâ€
       <div class="hac-loading-progress" role="progressbar" aria-label="Connecting to Home Access Center">
         <span></span>
       </div>
-      <div class="hac-loading-grid" aria-hidden="true">
-        <div class="hac-loading-card hac-loading-card-wide">
-          <div class="hac-skeleton hac-skeleton-label"></div>
-          <div class="hac-skeleton hac-skeleton-heading"></div>
-          <div class="hac-skeleton hac-skeleton-line"></div>
-        </div>
-        <div class="hac-loading-card">
-          <div class="hac-skeleton hac-skeleton-label"></div>
-          <div class="hac-skeleton hac-skeleton-number"></div>
-          <div class="hac-skeleton hac-skeleton-line short"></div>
-        </div>
-        <div class="hac-loading-card">
-          <div class="hac-skeleton hac-skeleton-label"></div>
-          <div class="hac-skeleton hac-skeleton-number"></div>
-          <div class="hac-skeleton hac-skeleton-line short"></div>
-        </div>
-        <div class="hac-loading-card hac-loading-card-wide">
-          <div class="hac-skeleton hac-skeleton-label"></div>
-          <div class="hac-skeleton hac-skeleton-row"></div>
-          <div class="hac-skeleton hac-skeleton-row"></div>
-          <div class="hac-skeleton hac-skeleton-row"></div>
-        </div>
-      </div>
       <section class="hac-loading-preview" aria-label="HACplus app preview">
         <div class="hac-loading-preview-heading"><span>YOUR SCHOOL, AT A GLANCE</span><span class="hac-preview-live"><i></i> PREVIEW</span></div>
         <div class="hac-loading-phones" aria-hidden="true">
