@@ -238,11 +238,11 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   }
   console.info("[HACplus assignments] existing course grades", { courses: coursesByName.size, names: [...coursesByName.values()].map(c => c.name) });
   let activeCourse = "";
-  let activeHeaders: string[] = [];
-  const normalize = (v: string) => clean(v).toLowerCase().replace(/\s+/g, " ").replace(/[:*]/g, "");
+  const normalize = (v: string) => clean(v).toLowerCase().replace(/\\s+/g, " ").replace(/[:*]/g, "");
   const courseHeading = (text: string) => {
     const t = clean(text);
-    return /^\d{5,}\s*-\s*\d+\s+.+/.test(t) ? t : "";
+    const m = t.match(/^(\\d{5,}\\s*-\\s*\\d+\\s+.+?)(?:\\s*\\(Last Updated:.*)?$/i);
+    return m?.[1] ?? "";
   };
   const headerRow = (cells: HTMLElement[]) => {
     const h = cells.map(c => normalize(c.text));
@@ -251,62 +251,81 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       h.some(x => x === "score" || x.includes("score"));
   };
   const columns = (headers: string[], ...aliases: string[]) => headers.findIndex(h => aliases.some(a => h === a || h.includes(a)));
+  const allElements = root.querySelectorAll("*");
+  const tables = root.querySelectorAll("table");
   const rows = root.querySelectorAll("tr");
   console.info("[HACplus assignments] classwork page", {
     status: gradesPage.status, finalPath: new URL(gradesPage.url).pathname, htmlLength: gradesPage.html.length,
-    iframeTables: root.querySelectorAll("table").length, iframeRows: rows.length,
+    iframeTables: tables.length, iframeRows: rows.length,
     shellStatus: page.status, shellPath: new URL(page.url).pathname, shellTables: shellRoot.querySelectorAll("table").length,
     links: root.querySelectorAll("a").length,
-    courseHeadingLinks: root.querySelectorAll("a").map(a => clean(a.text)).filter(t => !!courseHeading(t)).slice(0, 20)
   });
 
-  for (const row of rows) {
-    const cells = row.querySelectorAll("th,td");
-    if (!cells.length) continue;
-    const text = clean(row.text);
-    const heading = courseHeading(text) || cells.map(c => courseHeading(c.text)).find(Boolean) || "";
-    if (heading) {
-      activeCourse = heading;
-      if (!coursesByName.has(courseKey(activeCourse))) {
-        coursesByName.set(courseKey(activeCourse), { name: activeCourse, average: measure(""), assignments: [], weights: {} });
+  // The legacy iframe uses course heading elements followed by one or more
+  // nested tables. Walk the actual document order so every assignment table
+  // inherits the nearest preceding course heading. Never create a catch-all
+  // "Unassigned course" bucket: unidentified rows are excluded and diagnosed.
+  let elementIndex = 0;
+  for (const table of tables) {
+    const tableIndex = allElements.indexOf(table);
+    for (; elementIndex < tableIndex; elementIndex++) {
+      const el = allElements[elementIndex];
+      const text = clean(el.text);
+      const heading = text.length <= 180 && !el.querySelector("table") ? courseHeading(text) : "";
+      if (heading) {
+        activeCourse = heading;
+        if (!coursesByName.has(courseKey(activeCourse))) {
+          coursesByName.set(courseKey(activeCourse), { name: activeCourse, average: measure(""), assignments: [], weights: {} });
+        }
       }
     }
-    if (headerRow(cells)) {
-      activeHeaders = cells.map(c => normalize(c.text));
-      // The HAC Classwork page may place the course heading in a preceding row.
-      if (!activeCourse) activeCourse = "Unassigned course";
-      if (!coursesByName.has(courseKey(activeCourse))) {
-        coursesByName.set(courseKey(activeCourse), { name: activeCourse, average: measure(""), assignments: [], weights: {} });
-      }
-      console.info("[HACplus assignments] classwork table", { course: activeCourse, headers: activeHeaders });
+    if (!activeCourse) {
+      console.warn("[HACplus assignments] skipped table without a recognized course heading", { tableIndex });
       continue;
     }
-    if (!activeHeaders.length || cells.length < activeHeaders.length) continue;
-    const cell = (aliases: string[]) => {
-      const i = columns(activeHeaders, ...aliases);
-      return i >= 0 ? clean(cells[i]?.text) : "";
-    };
-    const nameIndex = columns(activeHeaders, "assignment", "assignment name", "activity", "title");
-    if (nameIndex < 0) continue;
-    const nameCell = cells[nameIndex];
-    const name = clean(nameCell?.querySelector("a")?.text ?? nameCell?.text);
-    if (!name || /^(assignment|total|average)$/i.test(name)) continue;
-    const due = cell(["date due", "due date"]);
-    const assigned = cell(["date assigned", "assigned date"]);
-    const course = coursesByName.get(courseKey(activeCourse || "Unassigned course"));
-    if (!course) continue;
-    course.assignments.push({
-      name,
-      category: cell(["category"]),
-      dateDue: { raw: due, iso: isoDate(due) },
-      dateAssigned: { raw: assigned, iso: isoDate(assigned) },
-      score: measure(cell(["score"])),
-      totalPoints: measure(cell(["total points", "points possible"])),
-      percentage: measure(cell(["percentage", "percent"])),
-      weightedScore: measure(cell(["weighted score"])),
-      weight: measure(cell(["weight"])),
-    });
+    const tableRows = table.querySelectorAll("tr");
+    let activeHeaders: string[] = [];
+    for (const row of tableRows) {
+      const cells = row.querySelectorAll("th,td");
+      if (!cells.length) continue;
+      if (headerRow(cells)) {
+        activeHeaders = cells.map(cell => normalize(cell.text));
+        console.info("[HACplus assignments] classwork table", { course: activeCourse, headers: activeHeaders });
+        continue;
+      }
+      if (!activeHeaders.length || cells.length < activeHeaders.length) continue;
+      const cell = (aliases: string[]) => {
+        const i = columns(activeHeaders, ...aliases);
+        return i >= 0 ? clean(cells[i]?.text) : "";
+      };
+      const nameIndex = columns(activeHeaders, "assignment", "assignment name", "activity", "title");
+      if (nameIndex < 0) continue;
+      const nameCell = cells[nameIndex];
+      const name = clean(nameCell?.querySelector("a")?.text ?? nameCell?.text);
+      if (!name || /^(assignment|total|average)$/i.test(name)) continue;
+      const due = cell(["date due", "due date"]);
+      const assigned = cell(["date assigned", "assigned date"]);
+      const course = coursesByName.get(courseKey(activeCourse));
+      if (!course) continue;
+      course.assignments.push({
+        name,
+        category: cell(["category"]),
+        dateDue: { raw: due, iso: isoDate(due) },
+        dateAssigned: { raw: assigned, iso: isoDate(assigned) },
+        score: measure(cell(["score"])),
+        totalPoints: measure(cell(["total points", "points possible"])),
+        percentage: measure(cell(["percentage", "percent"])),
+        weightedScore: measure(cell(["weighted score"])),
+        weight: measure(cell(["weight"])),
+      });
+    }
   }
+  const unassignedTables = tables.length - tables.filter(table => {
+    const index = allElements.indexOf(table);
+    return allElements.slice(0, index).some(el => courseHeading(clean(el.text)) && !el.querySelector("table"));
+  }).length;
+  if (unassignedTables) warnings.push("SOME_CLASSWORK_TABLES_HAD_NO_RECOGNIZED_COURSE_HEADING");
+  console.info("[HACplus assignments] parsed course groups", [...coursesByName.values()].map(c => ({ course: c.name, assignmentsFound: c.assignments.length })));
 
   const courses: Course[] = [...coursesByName.values()].map(course => {
     const sorted = course.assignments
