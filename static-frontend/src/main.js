@@ -469,13 +469,45 @@ function renderPrivateLogin(message = '') {
   </main>`;
   root.querySelector('#private-login-form')?.addEventListener('submit', signInPrivate);
 }
-function renderHacLoading(message = 'Securely signing in to Home Access Center…') {
-  root.innerHTML = `<main class="hac-loading-screen">
-    <section class="hac-loading-card">
-      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> HACPLUS <span aria-hidden="true">/</span> SCHOOL ACCESS</p>
-      <h1 class="hac-loading-title">Getting your grades.</h1>
-      <p class="hac-loading-copy">We're securely connecting to St. Johns County Home Access Center. This usually takes a few seconds.</p>
-      <div class="hac-loading-indicator" role="status" aria-live="polite">${safeText(message)}</div>
+function renderHacLoading(message = 'Connecting securely to Home Access Center…') {
+  root.innerHTML = `<main class="hac-loading-screen" aria-busy="true" aria-live="polite">
+    <section class="hac-loading-layout" aria-label="Loading your grade dashboard">
+      <header class="hac-loading-header">
+        <span class="hac-loading-brand"><img src="${base}hacplus-bridge-mark.svg" alt="" width="30" height="30"><strong>HACplus</strong></span>
+        <span class="hac-loading-secure"><span class="hac-loading-secure-dot"></span> SECURE SCHOOL CONNECTION</span>
+      </header>
+      <div class="hac-loading-intro">
+        <span class="hac-loading-eyebrow">YOUR SCHOOL RECORDS</span>
+        <h1>Getting your grades<span class="hac-loading-ellipsis" aria-hidden="true">...</span></h1>
+        <p>We're connecting to St. Johns County Home Access Center and preparing your dashboard.</p>
+      </div>
+      <div class="hac-loading-progress" role="progressbar" aria-label="Connecting to Home Access Center">
+        <span></span>
+      </div>
+      <div class="hac-loading-grid" aria-hidden="true">
+        <div class="hac-loading-card hac-loading-card-wide">
+          <div class="hac-skeleton hac-skeleton-label"></div>
+          <div class="hac-skeleton hac-skeleton-heading"></div>
+          <div class="hac-skeleton hac-skeleton-line"></div>
+        </div>
+        <div class="hac-loading-card">
+          <div class="hac-skeleton hac-skeleton-label"></div>
+          <div class="hac-skeleton hac-skeleton-number"></div>
+          <div class="hac-skeleton hac-skeleton-line short"></div>
+        </div>
+        <div class="hac-loading-card">
+          <div class="hac-skeleton hac-skeleton-label"></div>
+          <div class="hac-skeleton hac-skeleton-number"></div>
+          <div class="hac-skeleton hac-skeleton-line short"></div>
+        </div>
+        <div class="hac-loading-card hac-loading-card-wide">
+          <div class="hac-skeleton hac-skeleton-label"></div>
+          <div class="hac-skeleton hac-skeleton-row"></div>
+          <div class="hac-skeleton hac-skeleton-row"></div>
+          <div class="hac-skeleton hac-skeleton-row"></div>
+        </div>
+      </div>
+      <p class="hac-loading-status"><span class="hac-loading-spinner" aria-hidden="true"></span><span>${safeText(message)}</span></p>
     </section>
   </main>`;
 }
