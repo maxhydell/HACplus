@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { config, configReady } from './config.js';
-import { mountHacSync } from './hacSync.js';
+import { toSnapshot } from './hacSync.js';
 import './style.css';
 
 const root = document.querySelector('#app');
@@ -318,13 +318,7 @@ function renderDashboard(snapshot, stale = false) {
       </div>
     </main>`;
 
-  const syncEpoch = authEpoch, syncUserId = activeUserId;
-  mountHacSync(root.querySelector('#hac-sync-mount'), {
-    config,
-    getClient: () => supabase,
-    isCurrent: () => stillCurrent(syncEpoch, syncUserId),
-    onResult: liveSnapshot => { currentSnapshot = liveSnapshot; renderDashboard(liveSnapshot); }
-  });
+  mountStudentRefresh(root.querySelector('#hac-sync-mount'));
 
   const refreshButton = root.querySelector('#refresh');
   const signoutButton = root.querySelector('#signout');
@@ -447,69 +441,102 @@ function renderDashboard(snapshot, stale = false) {
 function renderPrivateLogin(message = '') {
   root.innerHTML = `<main class="login-screen">
     <section class="login-card" aria-labelledby="login-title">
-      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> HACPLUS <span aria-hidden="true">/</span> PRIVATE TEST</p>
-      <h1 id="login-title">Private test access.</h1>
-      <p class="login-intro">Use your separate HACplus password; never enter school credentials here.</p>
+      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> HACPLUS <span aria-hidden="true">/</span> SCHOOL ACCESS</p>
+      <h1 id="login-title">Sign in with HAC.</h1>
+      <p class="login-intro">Use your St. Johns school credentials. Your S# is your HAC username.</p>
       <form id="private-login-form" method="post" novalidate>
         <div class="private-field">
-          <label for="private-email">Private HACplus email</label>
-          <input id="private-email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required />
+          <label for="private-email">HAC username (S#)</label>
+          <input id="private-email" name="username" type="text" autocomplete="username" inputmode="text" autocapitalize="none" spellcheck="false" maxlength="128" required />
         </div>
         <div class="private-field">
-          <label for="private-password">HACplus password (not your school password)</label>
-          <input id="private-password" name="password" type="password" autocomplete="current-password" required />
+          <label for="private-password">HAC school password</label>
+          <input id="private-password" name="password" type="password" autocomplete="current-password" maxlength="256" required />
         </div>
-        <button id="private-signin" class="hacplus-continue" type="submit" ${!supabase || busy ? 'disabled' : ''}>Sign in to private test</button>
+        <button id="private-signin" class="hacplus-continue" type="submit" ${busy ? 'disabled' : ''}>Sign in to HACplus</button>
       </form>
-      <p class="status login-status" id="private-login-status" role="status" aria-live="polite">${safeText(message || (supabase ? 'Private test access only.' : 'Private test sign-in is not configured.'))}</p>
-      <p class="login-security">Use your separate HACplus password; never enter school credentials here.</p>
-      <p class="login-foot">Private test · Read-only grades</p>
+      <p class="status login-status" id="private-login-status" role="status" aria-live="polite">${safeText(message || 'Your credentials are checked directly with Home Access Center. They are not saved.')}</p>
+      <p class="login-security">Your school password is used only to sign in to HAC and is not stored by HACplus.</p>
+      <p class="login-foot">St. Johns County · Live read-only grades</p>
     </section>
   </main>`;
-  const form = document.querySelector('#private-login-form');
-  form?.addEventListener('submit', signInPrivate);
+  root.querySelector('#private-login-form')?.addEventListener('submit', signInPrivate);
+}
+async function fetchStudentGrades(username, password, statusNode) {
+  if (!supabase || busy) return;
+  busy = true;
+  if (statusNode) statusNode.textContent = 'Signing in to Home Access Center and loading your grades…';
+  const button = root.querySelector('#private-signin, #student-refresh-submit');
+  if (button) button.disabled = true;
+  try {
+    const { data, error } = await supabase.functions.invoke('hac-fetch', {
+      body: { student_login: true, username, password, recent_limit: 100 }
+    });
+    if (error) throw error;
+    if (!data?.ok) {
+      const code = data?.error?.code || 'UPSTREAM_ERROR';
+      const messages = {
+        INVALID_CREDENTIALS: 'HAC did not accept that S# or password. Check your credentials and try again.',
+        ACCOUNT_LOCKED: 'HAC reports that this account is locked. Unlock it through your school before trying again.',
+        CAPTCHA_REQUIRED: 'HAC is requesting a CAPTCHA. Sign in on the school HAC website first, then try again later.',
+        RATE_LIMITED: 'Too many sign-in attempts. Wait 15 minutes before trying again.',
+        UPSTREAM_ERROR: 'Could not reach Home Access Center. Try again in a moment.',
+        UNEXPECTED_LOGIN_PAGE: 'The HAC sign-in page changed. Nothing was saved; the site needs an update.'
+      };
+      throw new Error(messages[code] || 'HAC sign-in failed. Check your credentials and try again.');
+    }
+    currentSnapshot = toSnapshot({ ...data, fetched_at: data.fetched_at || new Date().toISOString() });
+    busy = false;
+    renderDashboard(currentSnapshot);
+  } catch (error) {
+    busy = false;
+    const currentStatus = root.querySelector('#private-login-status, #student-refresh-status');
+    if (currentStatus) currentStatus.textContent = error.message || 'Could not sign in to HAC. Try again.';
+    const currentButton = root.querySelector('#private-signin, #student-refresh-submit');
+    if (currentButton) currentButton.disabled = false;
+  }
 }
 async function signInPrivate(event) {
   event.preventDefault();
   if (!supabase || busy || !privateModeActive()) return;
-  const emailInput = document.querySelector('#private-email');
-  const passwordInput = document.querySelector('#private-password');
-  const email = emailInput?.value.trim() || '';
+  const usernameInput = root.querySelector('#private-email');
+  const passwordInput = root.querySelector('#private-password');
+  const username = usernameInput?.value.trim() || '';
   const password = passwordInput?.value || '';
-  // Remove the password from the DOM before awaiting any network operation.
   if (passwordInput) passwordInput.value = '';
-  if (!email || !password) {
-    const status = document.querySelector('#private-login-status');
-    if (status) status.textContent = 'Enter your private HACplus email and password.';
+  if (!username || !password) {
+    const status = root.querySelector('#private-login-status');
+    if (status) status.textContent = 'Enter your HAC S# and school password.';
     return;
   }
-  busy = true;
-  const button = document.querySelector('#private-signin');
-  if (button) button.disabled = true;
-  const status = document.querySelector('#private-login-status');
-  if (status) status.textContent = 'Signing in to the private test account…';
-  try {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-  } catch {
-    // Deliberately identical for unknown email and incorrect password.
-    busy = false;
-    const currentStatus = document.querySelector('#private-login-status');
-    if (currentStatus) currentStatus.textContent = 'Sign-in failed. Check your private HACplus account details and try again.';
-    const currentButton = document.querySelector('#private-signin');
-    if (currentButton) currentButton.disabled = false;
-  }
+  await fetchStudentGrades(username, password, root.querySelector('#private-login-status'));
 }
-function privateModeActive() {
-  return config.privateLoginConfigured === true &&
-    config.privateTestPath === '/HACplus/private-test/' &&
-    config.basePath === '/HACplus/private-test/' &&
-    location.pathname === '/HACplus/private-test/' &&
-    location.origin === config.privateAppOrigin &&
-    location.protocol === 'https:' &&
-    Boolean(config.supabaseUrl.startsWith('https://') && config.supabaseAnonKey && config.privateAppOrigin);
+function mountStudentRefresh(container) {
+  if (!container) return;
+  container.innerHTML = `<details class="hac-sync">
+    <summary class="hac-sync-summary"><span><strong>Refresh from HAC</strong><small>Sign in again to check for updated grades.</small></span><span class="hac-grade-estimate-tag">SCHOOL LOGIN</span></summary>
+    <form class="hac-sync-body" id="student-refresh-form" method="post" novalidate>
+      <div class="hac-sync-grid">
+        <label>HAC username (S#)<input id="student-refresh-username" type="text" autocomplete="username" maxlength="128" required></label>
+        <label>HAC school password<input id="student-refresh-password" type="password" autocomplete="current-password" maxlength="256" required></label>
+      </div>
+      <div class="hac-sync-actions"><button id="student-refresh-submit" class="hac-grade-button hac-grade-button-primary" type="submit">Check HAC for new grades</button></div>
+      <p id="student-refresh-status" class="hac-grade-status" role="status" aria-live="polite"></p>
+    </form>
+  </details>`;
+  container.querySelector('#student-refresh-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const username = container.querySelector('#student-refresh-username')?.value.trim() || '';
+    const passwordInput = container.querySelector('#student-refresh-password');
+    const password = passwordInput?.value || '';
+    if (passwordInput) passwordInput.value = '';
+    if (!username || !password) {
+      container.querySelector('#student-refresh-status').textContent = 'Enter your HAC S# and school password.';
+      return;
+    }
+    await fetchStudentGrades(username, password, container.querySelector('#student-refresh-status'));
+  });
 }
-
 async function signIn() {
   if (!supabase || busy || privateModeActive()) return;
   busy = true; renderLogin('Redirecting to Microsoft…');
@@ -573,21 +600,10 @@ function updateRefreshControl() {
   button.innerHTML = busy ? '<span class="spinner" aria-hidden="true"></span> Refreshing…' : 'Refresh';
 }
 async function refresh() {
-  if (busy || !supabase || !activeUserId) return;
+  if (busy || !supabase) return;
   const panel = root.querySelector('.hac-sync');
-  const savedButton = root.querySelector('#hac-sync-saved');
-  const username = root.querySelector('#hac-username');
-  const password = root.querySelector('#hac-password');
-  const status = root.querySelector('#hac-sync-status');
   if (panel) panel.open = true;
-  if (savedButton) {
-    savedButton.click();
-    const dashboardStatus = root.querySelector('#dashboard-status');
-    if (dashboardStatus) dashboardStatus.textContent = 'Checking HAC for updated grades. Your previous grades remain visible.';
-  } else {
-    if (status) status.textContent = 'Enter your HAC S# and password, then select Sync from HAC.';
-    username?.focus();
-  }
+  root.querySelector('#student-refresh-username')?.focus();
 }
 
 function scheduleSessionTransition(sessionNow, reason) {
@@ -660,7 +676,11 @@ async function boot() {
       }
     }
   });
-  if (privateMode) renderPrivateLogin(); else renderLogin();
+  if (privateMode) {
+    renderPrivateLogin();
+    return; // HAC S# authentication is performed directly against the HAC Edge Function.
+  }
+  renderLogin();
   // Register the synchronous listener before boot lookup to avoid missing a sign-in.
   supabase.auth.onAuthStateChange((event, sessionNow) => {
     if (event === 'SIGNED_OUT') {
