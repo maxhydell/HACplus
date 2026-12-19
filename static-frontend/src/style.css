@@ -970,11 +970,11 @@ html[data-hac-theme="light"] .hac-app-dock{background:#ffffffd9;box-shadow:0 15p
 /* Compact swipe-to-hold course removal */
 .hac-course-row{position:relative;display:flex;align-items:center;min-width:0;overflow:hidden;border-radius:16px;isolation:isolate}
 .hac-course-row .hac-app-course{position:relative;z-index:2;flex:1;min-width:0;transition:transform .2s ease;touch-action:pan-y}
-.hac-course-row.is-revealed .hac-app-course{transform:translateX(58px)}
-.hac-course-delete-wrap{position:absolute;z-index:1;left:5px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;width:50px;opacity:0;pointer-events:none;transition:opacity .18s ease}
+.hac-course-row.is-revealed .hac-app-course{transform:translateX(66px)}
+.hac-course-delete-wrap{position:absolute;z-index:1;left:5px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;width:58px;opacity:0;pointer-events:none;transition:opacity .18s ease}
 .hac-course-row.is-revealed .hac-course-delete-wrap{opacity:1;pointer-events:auto}
 .hac-course-delete{display:grid;justify-items:center;align-content:center;gap:3px;width:48px;padding:0;border:0;background:transparent;color:#ef4444;touch-action:none}
-.hac-delete-ring{--hold-progress:0;display:block;width:34px;height:34px;border-radius:50%;background:conic-gradient(#ef4444 calc(var(--hold-progress)*1turn),color-mix(in srgb,#ef4444 17%,transparent) 0);position:relative}
+.hac-delete-ring{display:block;width:34px;height:34px;border-radius:50%;background:conic-gradient(#ef4444 calc(var(--hold-progress)*1turn),color-mix(in srgb,#ef4444 17%,transparent) 0);position:relative}
 .hac-delete-ring:after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--hac-panel-raised);box-shadow:inset 0 0 0 1px color-mix(in srgb,#ef4444 40%,transparent)}
 .hac-course-delete small{color:#ef7777;font-size:8px;font-weight:750;white-space:nowrap}
 .hac-course-delete.is-holding .hac-delete-ring{filter:drop-shadow(0 0 5px #ef444477)}
@@ -998,3 +998,5 @@ html[data-hac-theme="light"] .hac-app-dock{background:#ffffffd9;box-shadow:0 15p
 .hac-predict-result strong{color:var(--hac-app-a);font-size:25px;line-height:1.1;font-variant-numeric:tabular-nums}
 .hac-predict-result small{color:var(--hac-muted);font-size:10px}
 @media(max-width:390px){.hac-quarter-control{grid-template-columns:44px minmax(0,1fr) 44px;padding:7px}.hac-quarter-control button{width:42px;height:42px;min-width:42px;min-height:42px}.hac-predict-fields{grid-template-columns:minmax(0,1fr)}.hac-predict-heading .hac-grade-estimate-tag{font-size:8px}}
+
+@media(prefers-reduced-motion:reduce){.hac-refresh-spinner{animation:none}.hac-course-row .hac-app-course,.hac-course-delete-wrap{transition:none}}
