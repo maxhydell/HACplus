@@ -185,7 +185,7 @@ function renderDashboard(snapshot, stale = false) {
       </details>`;
   }).join('');
 
-  const recentAssignments = courses.flatMap(course => (course?.assignments || []).map(assignment => ({ course: course?.name || 'Unnamed course', ...assignment })))
+  const recentAssignments = courses.flatMap(course => (course?.assignments || []).map(assignment => ({ course: String(course?.name || 'Unnamed course').replace(/^\\s*\\d+\\s*-\\s*\\d+\\s*/, '').trim(), ...assignment })))
     .filter(assignment => assignment.dateDue || assignment.dateAssigned)
     .sort((a, b) => String(b.dateDue || b.dateAssigned || '').localeCompare(String(a.dateDue || a.dateAssigned || '')))
     .slice(0, 12);
@@ -555,11 +555,13 @@ function stillCurrent(epoch, userId) { return epoch === authEpoch && activeUserI
 async function signOut() {
   const passwordField = document.querySelector('#private-password');
   if (passwordField) passwordField.value = '';
-  authEpoch += 1; // invalidate all outstanding reads before changing the auth state
+  localStorage.removeItem(STUDENT_TOKEN_KEY);
+  localStorage.removeItem('hacplus.snapshot.v1');
+  authEpoch += 1;
   activeUserId = null; currentSnapshot = null; busy = false; inFlight = null;
-  renderPrivateLogin('You have signed out.');
-  if (supabase) await supabase.auth.signOut().catch(() => undefined);
+  renderPrivateLogin('Signed out on this device. Hourly checks continue until you choose “Forget this account”.');
 }
+
 async function loadLatest(epoch = authEpoch, expectedUserId = null) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (epoch !== authEpoch) return;
