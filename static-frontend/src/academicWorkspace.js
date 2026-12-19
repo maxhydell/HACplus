@@ -18,7 +18,7 @@ export function mountAcademicWorkspace(root,snapshot){
  const manual=read(MANUAL_KEY,[]);
  const hiddenCourses=new Set(read(HIDDEN_COURSES_KEY,[]));
  const visibleCourses=courses.filter(c=>!hiddenCourses.has(c.name));
- const displayCourseName=name=>String(name||'').replace(/^\\s*\\d{5,}\\s*-\\s*\\d+\\s*/,'').trim();
+ const displayCourseName=name=>String(name||'').replace(/^\s*\d{5,}\s*-\s*\d+\s*/,'').trim();
  const prefs=read(PREF_KEY,{theme:'midnight',colors:{a:'#14b8a6',b:'#60a5fa',c:'#f59e0b',d:'#f97316',f:'#ef4444'}});
  const all=courses.flatMap(c=>(c.assignments||[]).map(a=>({...a,course:c.name,source:'HAC',dateDueText:a.dateDue?.raw??a.dateDue??'',dateDueISO:a.dateDue?.iso??a.dateDue??'',earned:val(a.score?.earned),possible:val(a.score?.possible),percent:val(a.percentage)}))).concat(manual.map(a=>({...a,source:'Manual',dateDueText:a.dateDue||'',dateDueISO:a.dateDue||'',course:a.course||'Manual'})));
  const seen=new Set(read(SEEN_KEY,[]));
