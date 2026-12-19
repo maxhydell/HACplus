@@ -81,11 +81,27 @@ export function mountHacSync(container, { config, isCurrent, onResult }) {
   container.innerHTML = `
     <div class="hac-sync-quiet">
       <button class="hac-sync-quiet-button" id="hac-sync-go" type="button">Refresh from HAC</button>
-      <span id="hac-sync-status" role="status" aria-live="polite"></span>
+      <span id="hac-sync-status" role="status" aria-live="polite"></span><button class="hac-sync-forget" id="hac-forget" type="button">Forget this account</button>
     </div>`;
   const button = container.querySelector('#hac-sync-go');
   const status = container.querySelector('#hac-sync-status');
   let working = false;
+  container.querySelector('#hac-forget').addEventListener('click', async () => {
+    if (!confirm('Forget this HAC account on this device and delete its saved password? Hourly updates will stop.')) return;
+    const token = localStorage.getItem('hacplus.student-session.v1');
+    try {
+      await fetch(`${config.supabaseUrl}${FUNCTION_PATH}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey, Authorization: `Bearer ${config.supabaseAnonKey}` },
+        body: JSON.stringify({ forget_student: true, access_token: token }),
+        cache: 'no-store', credentials: 'omit'
+      });
+    } finally {
+      localStorage.removeItem('hacplus.student-session.v1');
+      localStorage.removeItem('hacplus.snapshot.v1');
+      location.reload();
+    }
+  });
   button.addEventListener('click', async () => {
     if (working) return;
     const token = localStorage.getItem('hacplus.student-session.v1');
