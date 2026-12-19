@@ -14,8 +14,9 @@ test('HAC password is sent only to the Edge Function and never written to browse
 });
 test('student access tokens are hashed server-side and credentials use Supabase Vault', () => {
   assert.match(edge, /hac_upsert_student_access/);
-  assert.match(edge, /hac_save_password/);
-  assert.match(edge, /hac_read_password/);
+  assert.match(edge, /hac_student_save_password/);
+  assert.match(edge, /hac_student_read_password/);
+  assert.match(edge, /hac_student_set_status/);
   assert.match(edge, /sha256\(accessToken\)/);
 });
 test('hourly background sync is secret-gated and only runs for opted-in student sessions', () => {
