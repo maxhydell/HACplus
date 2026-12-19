@@ -14,7 +14,8 @@ const HOST = "homeaccesscenter.stjohns.k12.fl.us"; // the address HAC itself use
 const ALT_HOST = "homeaccess.stjohns.k12.fl.us"; // older address; redirects to it are also allowed
 const LOGIN = `https://${HOST}/HomeAccess/Account/LogOn`;
 const LOGOFF = `https://${HOST}/HomeAccess/Account/LogOff`;
-const GRADES = `https://${HOST}/HomeAccess/Content/Student/Assignments.aspx`;
+const GRADES = `https://${HOST}/HomeAccess/Classes/Classwork`;
+
 const UA = "Mozilla/5.0 (compatible; HACplus/1.0)";
 const MAX_REDIRECTS = 6; // a cap on redirect hops, not a retry
 
@@ -211,86 +212,107 @@ export type Course = {
   weights?: Record<string, number>;
 };
 
-export async function fetchGrades(s: HacSession, recentLimit = 20) {
+export async function fetchGrades(s: HacSession, recentLimit = 500) {
   const page = await s.fetch(GRADES);
-  if (/\/Account\/LogOn/i.test(new URL(page.url).pathname)) {
+  if (/\\/Account\\/LogOn/i.test(new URL(page.url).pathname)) {
     throw new HacError("SESSION_EXPIRED", "HAC session was not accepted.");
   }
-  if (page.status !== 200) throw new HacError("UPSTREAM_ERROR", `Grades page returned HTTP ${page.status}.`);
+  if (page.status !== 200) throw new HacError("UPSTREAM_ERROR", `Classwork page returned HTTP ${page.status}.`);
 
   const root = parse(page.html);
   const warnings: string[] = [];
-  const candidateContainers = root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]");
-  console.info("[HACplus assignments] grades page", { status: page.status, finalPath: new URL(page.url).pathname, htmlLength: page.html.length, candidateCourseContainers: candidateContainers.length, tables: root.querySelectorAll("table").length });
-  if (candidateContainers.length === 0) {
-    console.info("[HACplus assignments] page structure sample", root.querySelectorAll("div").filter(d => /assignment|course|class/i.test((d.getAttribute("class") ?? "") + " " + (d.getAttribute("id") ?? ""))).slice(0, 30).map(d => ({ tag: d.tagName, id: d.getAttribute("id") ?? "", className: d.getAttribute("class") ?? "", tables: d.querySelectorAll("table").length })));
-  }
-  const courses: Course[] = candidateContainers.map((div) => {
-    const name = clean(div.querySelector("a.sg-header-heading")?.text ?? div.querySelector(".sg-header-heading")?.text);
-    const average = measure(div.querySelector("span[id*='lblOverallAverage']")?.text ?? "");
-
-    const all: Assignment[] = [];
-    const weights: Record<string, number> = {};
-    for (const table of div.querySelectorAll("table")) {
-      const headerCells = table.querySelectorAll("th, thead td");
-      const headers = headerCells.map((th) => clean(th.text).toLowerCase().replace(/\\s+/g, " ").replace(/[:*]/g, ""));
-      const findCol = (...names: string[]) => headers.findIndex(h => names.includes(h));
-      const nameIdx = findCol("assignment", "assignment name", "name", "activity", "title");
-      if (headers.length) console.info("[HACplus assignments] table headers", { course: name, headers, dataRows: table.querySelectorAll("tr").filter(row => row.querySelectorAll("td").length > 0).length });
-      const col = (h: string) => findCol(h);
-      const categoryIdx = headers.findIndex(h => h === "category" || h.includes("category"));
-      const weightIdx = headers.findIndex(h => h === "weight" || h.includes("weight"));
-      if (nameIdx < 0) {
-        // HAC's category summary table exposes the explicit weighting used by the course.
-        if (categoryIdx >= 0 && weightIdx >= 0) {
-          for (const row of table.querySelectorAll("tr").filter(row => row.querySelectorAll("td").length > 0)) {
-            const tds = row.querySelectorAll("td");
-            const category = clean(tds[categoryIdx]?.text);
-            const rawWeight = measure(tds[weightIdx]?.text ?? "");
-            if (category && rawWeight.kind === "numeric" && rawWeight.value !== null) {
-              const normalized = rawWeight.value > 1 ? rawWeight.value / 100 : rawWeight.value;
-              if (normalized >= 0 && normalized <= 1) weights[category] = normalized;
-            }
-          }
-        }
-        continue;
-      }
-      for (const row of table.querySelectorAll("tr").filter(row => row.querySelectorAll("td").length > 0)) {
-        const tds = row.querySelectorAll("td");
-        const cell = (i: number) => (i >= 0 && tds[i] ? clean(tds[i].text) : "");
-        const nameCell = tds[nameIdx];
-        const due = cell(findCol("date due", "due date", "due"));
-        const assigned = cell(findCol("date assigned", "assigned date", "assigned"));
-        all.push({
-          name: clean(nameCell?.querySelector("a")?.text ?? nameCell?.text),
-          category: cell(findCol("category", "assignment category")),
-          dateDue: { raw: due, iso: isoDate(due) },
-          dateAssigned: { raw: assigned, iso: isoDate(assigned) },
-          score: measure(cell(findCol("score", "points earned", "earned"))),
-          totalPoints: measure(cell(findCol("total points", "points possible", "possible"))),
-          percentage: measure(cell(findCol("percentage", "percent", "%"))),
-          weightedScore: measure(cell(findCol("weighted score", "weighted points"))),
-          weight: measure(cell(col("weight"))),
-        });
-      }
-    }
-    // Newest due date first; undated rows last. Stable otherwise.
-    const sorted = all
-      .map((a, i) => ({ a, i }))
-      .sort((x, y) => (y.a.dateDue.iso ?? "").localeCompare(x.a.dateDue.iso ?? "") || x.i - y.i)
-      .map((x) => x.a);
-    const weightTotal = Object.values(weights).reduce((sum, value) => sum + value, 0);
-    const validWeights = Object.keys(weights).length > 0 && Math.abs(weightTotal - 1) <= 0.02;
-    if (Object.keys(weights).length > 0 && !validWeights) warnings.push("INCOMPLETE_CATEGORY_WEIGHTS");
-    console.info("[HACplus assignments] parsed course", { course: name, average: average.raw, assignmentsFound: all.length, tables: div.querySelectorAll("table").length });
-    return {
-      name, average, assignmentCount: all.length,
-      assignments: sorted.slice(0, Math.max(1, recentLimit)),
-      ...(validWeights ? { weights } : {}),
-    };
+  const coursesByName = new Map<string, { name: string; average: Measure; assignments: Assignment[]; weights: Record<string, number> }>();
+  let activeCourse = "";
+  let activeHeaders: string[] = [];
+  const normalize = (v: string) => clean(v).toLowerCase().replace(/\\s+/g, " ").replace(/[:*]/g, "");
+  const courseHeading = (text: string) => {
+    const t = clean(text);
+    return /^\\d{5,}\\s*-\\s*\\d+\\s+.+/.test(t) ? t : "";
+  };
+  const headerRow = (cells: HTMLElement[]) => {
+    const h = cells.map(c => normalize(c.text));
+    return h.some(x => /date due|due date/.test(x)) &&
+      h.some(x => x === "assignment" || x.includes("assignment")) &&
+      h.some(x => x === "score" || x.includes("score"));
+  };
+  const columns = (headers: string[], ...aliases: string[]) => headers.findIndex(h => aliases.some(a => h === a || h.includes(a)));
+  const rows = root.querySelectorAll("tr");
+  console.info("[HACplus assignments] classwork page", {
+    status: page.status, finalPath: new URL(page.url).pathname, htmlLength: page.html.length,
+    tables: root.querySelectorAll("table").length, rows: rows.length,
+    links: root.querySelectorAll("a").length,
+    courseHeadingLinks: root.querySelectorAll("a").map(a => clean(a.text)).filter(t => !!courseHeading(t)).slice(0, 20)
   });
 
+  for (const row of rows) {
+    const cells = row.querySelectorAll("th,td");
+    if (!cells.length) continue;
+    const text = clean(row.text);
+    const heading = courseHeading(text) || cells.map(c => courseHeading(c.text)).find(Boolean) || "";
+    if (heading) {
+      activeCourse = heading;
+      if (!coursesByName.has(activeCourse)) {
+        coursesByName.set(activeCourse, { name: activeCourse, average: measure(""), assignments: [], weights: {} });
+      }
+    }
+    if (headerRow(cells)) {
+      activeHeaders = cells.map(c => normalize(c.text));
+      // The HAC Classwork page may place the course heading in a preceding row.
+      if (!activeCourse) activeCourse = "Unassigned course";
+      if (!coursesByName.has(activeCourse)) {
+        coursesByName.set(activeCourse, { name: activeCourse, average: measure(""), assignments: [], weights: {} });
+      }
+      console.info("[HACplus assignments] classwork table", { course: activeCourse, headers: activeHeaders });
+      continue;
+    }
+    if (!activeHeaders.length || cells.length < activeHeaders.length) continue;
+    const cell = (aliases: string[]) => {
+      const i = columns(activeHeaders, ...aliases);
+      return i >= 0 ? clean(cells[i]?.text) : "";
+    };
+    const nameIndex = columns(activeHeaders, "assignment", "assignment name", "activity", "title");
+    if (nameIndex < 0) continue;
+    const nameCell = cells[nameIndex];
+    const name = clean(nameCell?.querySelector("a")?.text ?? nameCell?.text);
+    if (!name || /^(assignment|total|average)$/i.test(name)) continue;
+    const due = cell(["date due", "due date"]);
+    const assigned = cell(["date assigned", "assigned date"]);
+    const course = coursesByName.get(activeCourse || "Unassigned course");
+    if (!course) continue;
+    course.assignments.push({
+      name,
+      category: cell(["category"]),
+      dateDue: { raw: due, iso: isoDate(due) },
+      dateAssigned: { raw: assigned, iso: isoDate(assigned) },
+      score: measure(cell(["score"])),
+      totalPoints: measure(cell(["total points", "points possible"])),
+      percentage: measure(cell(["percentage", "percent"])),
+      weightedScore: measure(cell(["weighted score"])),
+      weight: measure(cell(["weight"])),
+    });
+  }
+
+  const courses: Course[] = [...coursesByName.values()].map(course => {
+    const sorted = course.assignments
+      .map((a, i) => ({ a, i }))
+      .sort((x, y) => (y.a.dateDue.iso ?? "").localeCompare(x.a.dateDue.iso ?? "") || x.i - y.i)
+      .map(x => x.a);
+    console.info("[HACplus assignments] parsed classwork course", {
+      course: course.name, assignmentsFound: sorted.length
+    });
+    return {
+      name: course.name,
+      average: course.average,
+      assignmentCount: sorted.length,
+      assignments: sorted.slice(0, Math.max(1, recentLimit)),
+    };
+  }).filter(c => c.assignmentCount > 0 || /^\\d{5,}\\s*-/.test(c.name));
+
   if (courses.length === 0) warnings.push("NO_COURSES_FOUND");
-  console.info("[HACplus assignments] parse summary", { courses: courses.length, totalAssignments: courses.reduce((n, c) => n + c.assignmentCount, 0), warnings });
+  const totalAssignments = courses.reduce((n, c) => n + c.assignmentCount, 0);
+  if (totalAssignments === 0) warnings.push("NO_ASSIGNMENTS_FOUND_ON_CLASSWORK");
+  console.info("[HACplus assignments] classwork parse summary", {
+    courses: courses.length, totalAssignments, warnings
+  });
   return { courses, warnings };
 }
