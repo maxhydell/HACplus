@@ -318,6 +318,7 @@ function renderDashboard(snapshot, stale = false) {
           </div>
         </details>
 
+        <div id="hac-sync-mount"></div>
         <p id="dashboard-status" class="hac-grade-status" role="status" aria-live="polite">
           ${stale ? 'Refresh failed. Existing snapshot retained.' : ''}
         </p>
@@ -325,11 +326,9 @@ function renderDashboard(snapshot, stale = false) {
       </div>
     </main>`;
 
-  const syncEpoch = authEpoch, syncUserId = activeUserId;
   mountHacSync(root.querySelector('#hac-sync-mount'), {
     config,
-    getClient: () => supabase,
-    isCurrent: () => stillCurrent(syncEpoch, syncUserId),
+    isCurrent: () => true,
     onResult: liveSnapshot => { currentSnapshot = liveSnapshot; renderDashboard(liveSnapshot); }
   });
 
