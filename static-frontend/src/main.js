@@ -14,6 +14,14 @@ let currentSnapshot = null;
 let holdTimer = null;
 let holdStartY = null;
 
+function privateModeActive() {
+  const expectedPath = config.privateTestPath || '/HACplus/private-test/';
+  return config.privateLoginConfigured === true &&
+    location.protocol === 'https:' &&
+    location.pathname === expectedPath &&
+    (!config.privateAppOrigin || location.origin === config.privateAppOrigin);
+}
+
 function renderLogin(message = '') {
   root.innerHTML = `<main class="login-screen">
     <section class="login-card" aria-labelledby="login-title">
