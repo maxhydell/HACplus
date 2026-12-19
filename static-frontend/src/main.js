@@ -468,6 +468,16 @@ function renderPrivateLogin(message = '') {
   </main>`;
   root.querySelector('#private-login-form')?.addEventListener('submit', signInPrivate);
 }
+function renderHacLoading(message = 'Securely signing in to Home Access Center…') {
+  root.innerHTML = `<main class="hac-loading-screen">
+    <section class="hac-loading-card">
+      <p class="login-kicker"><img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28"> HACPLUS <span aria-hidden="true">/</span> SCHOOL ACCESS</p>
+      <h1 class="hac-loading-title">Getting your grades.</h1>
+      <p class="hac-loading-copy">We're securely connecting to St. Johns County Home Access Center. This usually takes a few seconds.</p>
+      <div class="hac-loading-indicator" role="status" aria-live="polite">${safeText(message)}</div>
+    </section>
+  </main>`;
+}
 async function signInPrivate(event) {
   event.preventDefault();
   if (!supabase || busy) return;
@@ -483,7 +493,7 @@ async function signInPrivate(event) {
   const button = root.querySelector('#private-signin');
   const status = root.querySelector('#private-login-status');
   if (button) button.disabled = true;
-  if (status) status.textContent = 'Connecting to Home Access Center…';
+  renderHacLoading();
   try {
     const response = await fetch(`${config.supabaseUrl}/functions/v1/hac-fetch`, {
       method: 'POST',
@@ -512,10 +522,7 @@ async function signInPrivate(event) {
     renderDashboard(currentSnapshot);
   } catch (error) {
     busy = false;
-    const currentStatus = root.querySelector('#private-login-status');
-    if (currentStatus) currentStatus.textContent = error?.message || 'Could not connect to HACplus. Try again.';
-    const currentButton = root.querySelector('#private-signin');
-    if (currentButton) currentButton.disabled = false;
+    renderPrivateLogin(error?.message || 'Could not connect to HACplus. Try again.');
   }
 }
 function privateModeActive() {
