@@ -33,7 +33,7 @@ export function mountAcademicWorkspace(root,snapshot){
  const gradeColor=n=>prefs.colors[gradeBand(n)]||prefs.colors.a;
  const gradePill=n=>n==null?'<span class="hac-app-grade na">—</span>':'<span class="hac-app-grade" style="--grade-color:'+gradeColor(n)+'">'+n.toFixed(1)+'%</span>';
  const heading=(eyebrow,title,sub='')=>'<header class="hac-app-heading"><span>'+esc(eyebrow)+'</span><h1>'+title+'</h1>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</header>';
- const assignmentCard=a=>'<article class="hac-app-assignment"><div><b>'+esc(a.name||'Untitled assignment')+'</b><small>'+esc(a.course)+' · '+esc(a.category||'Assignment')+' · '+esc(dateValue(a)||'No date')+'</small></div><strong>'+esc(gradeScore(a))+'</strong></article>';
+ const assignmentCard=a=>'<article class="hac-app-assignment"><div><b>'+esc(a.name||'Untitled assignment')+'</b><small>'+esc(a.course)+' · '+esc(a.category||'Assignment')+' · '+esc(dateValue(a)||'No date')+' · '+(a.source||'HAC')+'</small></div><strong>'+esc(gradeScore(a))+'</strong></article>';
  const markSeen=items=>{const ids=items.map(stableId);write(SEEN_KEY,[...new Set([...seen,...ids])].slice(-1500));};
  const show=(tab,courseIndex=null)=>{
   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
@@ -47,7 +47,7 @@ export function mountAcademicWorkspace(root,snapshot){
   }
   if(tab==='courses'&&courseIndex!=null){
    const c=courses[courseIndex];if(!c)return show('courses');
-   panel.innerHTML='<button class="hac-app-back" data-back>‹ All courses</button>'+heading('COURSE DETAILS',esc(c.name.replace(/^\s*\d+\s*-\s*\d+\s*/,'')),(c.assignments?.length||0)+' assignments')+'<div class="hac-app-course-grade">'+gradePill(gradeOf(c))+'<span>Current grade</span></div><h2 class="hac-app-subheading">All assignments</h2>'+(c.assignments?.length?c.assignments.map(a=>assignmentCard({...a,course:c.name})).join(''):'<p class="hac-app-empty">No assignments were returned for this course.</p>');
+   panel.innerHTML='<button class="hac-app-back" data-back>‹ All courses</button>'+heading('COURSE DETAILS',esc(c.name.replace(/^\s*\d+\s*-\s*\d+\s*/,'')),all.filter(a=>a.course===c.name).length+' assignments')+'<div class="hac-app-course-grade">'+gradePill(gradeOf(c))+'<span>Current grade</span></div><h2 class="hac-app-subheading">All assignments</h2>'+(all.some(a=>a.course===c.name)?all.filter(a=>a.course===c.name).map(a=>assignmentCard(a)).join(''):'<p class="hac-app-empty">No assignments were returned for this course.</p>');
   }
   if(tab==='calendar'){
    panel.innerHTML=heading('YOUR WORK','Upcoming assignments','Due dates and ungraded work.')+(upcoming.length?upcoming.sort((a,b)=>String(dateValue(a)).localeCompare(String(dateValue(b)))).map(assignmentCard).join(''):'<p class="hac-app-empty">No upcoming ungraded assignments found.</p>');
