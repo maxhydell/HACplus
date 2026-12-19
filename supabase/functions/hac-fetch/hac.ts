@@ -200,12 +200,15 @@ export type Assignment = {
   score: Measure;
   totalPoints: Measure;
   percentage: Measure; // as displayed by HAC, never computed here
+  weightedScore?: Measure;
+  weight?: Measure;
 };
 export type Course = {
   name: string;
   average: Measure;
   assignmentCount: number;
   assignments: Assignment[];
+  weights?: Record<string, number>;
 };
 
 export async function fetchGrades(s: HacSession, recentLimit = 20) {
@@ -222,11 +225,28 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
     const average = measure(div.querySelector("span[id*='lblOverallAverage']")?.text ?? "");
 
     const all: Assignment[] = [];
+    const weights: Record<string, number> = {};
     for (const table of div.querySelectorAll("table")) {
       const headers = table.querySelectorAll("th").map((th) => clean(th.text).toLowerCase());
       const nameIdx = headers.indexOf("assignment");
-      if (nameIdx < 0) continue; // skips the category summary table; weights are not parsed
       const col = (h: string) => headers.indexOf(h);
+      const categoryIdx = headers.findIndex(h => h === "category" || h.includes("category"));
+      const weightIdx = headers.findIndex(h => h === "weight" || h.includes("weight"));
+      if (nameIdx < 0) {
+        // HAC's category summary table exposes the explicit weighting used by the course.
+        if (categoryIdx >= 0 && weightIdx >= 0) {
+          for (const row of table.querySelectorAll("tr.sg-asp-table-data-row")) {
+            const tds = row.querySelectorAll("td");
+            const category = clean(tds[categoryIdx]?.text);
+            const rawWeight = measure(tds[weightIdx]?.text ?? "");
+            if (category && rawWeight.kind === "numeric" && rawWeight.value !== null) {
+              const normalized = rawWeight.value > 1 ? rawWeight.value / 100 : rawWeight.value;
+              if (normalized >= 0 && normalized <= 1) weights[category] = normalized;
+            }
+          }
+        }
+        continue;
+      }
       for (const row of table.querySelectorAll("tr.sg-asp-table-data-row")) {
         const tds = row.querySelectorAll("td");
         const cell = (i: number) => (i >= 0 && tds[i] ? clean(tds[i].text) : "");
@@ -241,6 +261,8 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
           score: measure(cell(col("score"))),
           totalPoints: measure(cell(col("total points"))),
           percentage: measure(cell(col("percentage"))),
+          weightedScore: measure(cell(col("weighted score"))),
+          weight: measure(cell(col("weight"))),
         });
       }
     }
@@ -249,7 +271,14 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
       .map((a, i) => ({ a, i }))
       .sort((x, y) => (y.a.dateDue.iso ?? "").localeCompare(x.a.dateDue.iso ?? "") || x.i - y.i)
       .map((x) => x.a);
-    return { name, average, assignmentCount: all.length, assignments: sorted.slice(0, recentLimit) };
+    const weightTotal = Object.values(weights).reduce((sum, value) => sum + value, 0);
+    const validWeights = Object.keys(weights).length > 0 && Math.abs(weightTotal - 1) <= 0.02;
+    if (Object.keys(weights).length > 0 && !validWeights) warnings.push("INCOMPLETE_CATEGORY_WEIGHTS");
+    return {
+      name, average, assignmentCount: all.length,
+      assignments: sorted.slice(0, Math.max(1, recentLimit)),
+      ...(validWeights ? { weights } : {}),
+    };
   });
 
   if (courses.length === 0) warnings.push("NO_COURSES_FOUND");
