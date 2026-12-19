@@ -934,3 +934,6 @@ html[data-hac-theme="slate"]{--hac-app-a:#8eb8d8;--hac-panel:#202a36;--hac-panel
 html[data-hac-theme="light"]{--hac-app-a:#2563eb;--hac-panel:#ffffff;--hac-panel-raised:#f0f4fa;--hac-line:#d6deea;--hac-text:#172333;--hac-muted:#66758a}
 html[data-hac-theme="light"] .hac-app-dock{background:#ffffffd9;box-shadow:0 15px 45px #1c2c4525}
 @media(prefers-reduced-motion:reduce){.hac-recent-track.auto-scroll{animation:none}}
+
+
+.hac-gpa-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px;padding:15px;border:1px solid var(--hac-line);border-radius:15px;background:var(--hac-panel)}.hac-gpa-summary>div{display:grid;gap:5px}.hac-gpa-summary small{color:var(--hac-muted);font-size:9px;font-weight:850;letter-spacing:.1em}.hac-gpa-summary b{color:var(--hac-text);font-size:25px;font-variant-numeric:tabular-nums}.hac-gpa-summary p{grid-column:1/-1;margin:0;color:var(--hac-muted);font-size:10px;line-height:1.5}
