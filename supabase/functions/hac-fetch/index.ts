@@ -170,9 +170,8 @@ Deno.serve(async (req) => {
     if (!username || !password || !accessToken || accessToken.length < 40 || !/^S?\d{5,12}$/i.test(username)) {
       return fail("BAD_REQUEST", "Enter a valid St. Johns HAC S# and password.");
     }
-    const digest = await sha256(username.toUpperCase());
-    const { data: allowed, error: rateError } = await admin.rpc("hac_check_student_login_rate", { p_key: digest });
-    if (rateError || allowed !== true) return fail("RATE_LIMITED", "Too many sign-in attempts. Wait 15 minutes.");
+    // Do not lock a student out based on a username-only counter.
+    // HAC itself remains the authority for invalid credentials and account lockouts.
     const session = new HacSession();
     try {
       await signIn(session, username, password);
