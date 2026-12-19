@@ -873,3 +873,39 @@
 @keyframes hac-phone-float-right{0%,100%{transform:rotate(7deg) translateY(10px)}50%{transform:rotate(5deg) translateY(3px)}}
 @media(max-width:560px){.hac-loading-preview{padding:14px 10px 4px}.hac-loading-phones{gap:7px;min-height:230px;padding:18px 0 0}.hac-preview-phone{flex-basis:30%;width:30%;height:210px;padding:5px;border-radius:19px}.hac-preview-phone-main{flex-basis:34%;width:34%;height:232px}.hac-preview-screen{padding:17px 6px 7px;border-radius:14px}.hac-preview-welcome{font-size:13px}.hac-preview-page-title{font-size:11px}.hac-preview-gpa{padding:6px;margin:8px 0}.hac-preview-gpa b{font-size:16px}.hac-preview-course{font-size:6px}.hac-preview-assignment{gap:3px;padding:6px 0}.hac-preview-assignment b,.hac-preview-activity b{font-size:6px}.hac-preview-activity{gap:3px;padding:8px 0}}
 @media(prefers-reduced-motion:reduce){.hac-preview-phone,.hac-preview-phone-main,.hac-preview-phone-back,.hac-preview-phone-front{animation:none!important}}
+
+/* Academic workspace navigation and pages */
+.hac-workspace-nav{display:flex;gap:7px;overflow-x:auto;padding:4px 0 15px;margin:0 0 14px;scrollbar-width:thin}
+.hac-workspace-nav button{flex:0 0 auto;min-height:38px;padding:8px 13px;border:1px solid #354456;border-radius:9px;background:#172230;color:#b2bdca;font-size:12px;font-weight:750}
+.hac-workspace-nav button.active{background:#e8edf2;color:#172333;border-color:#e8edf2}
+.hac-workspace-panel{margin:0 0 22px;padding:20px;border:1px solid #354456;border-radius:15px;background:#142131}
+.hac-workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.hac-workspace-heading h2{margin:0;color:#f4f6fa;font-size:22px;letter-spacing:-.03em}
+.hac-workspace-heading p:not(.hac-grade-eyebrow){margin:5px 0 0;color:#aebccc;font-size:12px}
+.hac-workspace-panel h3{margin:18px 0 8px;font-size:14px}
+.hac-workspace-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:16px 0}
+.hac-workspace-stats article{display:grid;gap:4px;padding:13px;border:1px solid #354456;border-radius:10px;background:#1a2a3c}
+.hac-workspace-stats small,.hac-workspace-row small{color:#91a2b5;font-size:10px}
+.hac-workspace-stats b{font-size:23px}
+.hac-workspace-list{display:grid}
+.hac-workspace-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #2c3e52}
+.hac-workspace-row>div{display:grid;gap:4px;min-width:0}
+.hac-workspace-row strong{font-size:12px}
+.hac-workspace-row>b{flex:0 0 auto;color:#c6dff5;font-size:12px}
+.hac-source-hac{color:#8edbc4;font-weight:800}.hac-source-manual{color:#e8bd79;font-weight:800}
+.hac-workspace-note,.hac-workspace-empty{margin:14px 0 0;padding:13px;border:1px solid #354456;border-radius:10px;background:#1a2a3c;color:#aebccc;font-size:11px;line-height:1.6}
+.hac-gpa-table{display:grid;gap:0;overflow-x:auto}
+.hac-gpa-head,.hac-gpa-row{display:grid;grid-template-columns:minmax(140px,1fr) 70px 85px minmax(145px,1fr);align-items:center;gap:8px;min-width:500px;padding:9px 0;border-bottom:1px solid #2c3e52;font-size:11px}
+.hac-gpa-head{color:#91a2b5;font-weight:800}
+.hac-gpa-row input,.hac-gpa-row select,.hac-manual-editor input,.hac-manual-editor select{width:100%;min-width:0;min-height:38px;padding:7px 9px;border:1px solid #526175;border-radius:8px;background:#1a2a3c;color:#f4f6fa;font:inherit}
+.hac-gpa-result{margin:15px 0;font-size:14px;font-weight:800;color:#b8d7f2}
+.hac-manual-editor{margin:0 0 16px;padding:16px;border:1px solid #65798c;border-radius:12px;background:#1a2a3c}
+.hac-manual-editor h3{margin:0 0 12px}
+.hac-manual-editor form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hac-manual-editor label{display:grid;gap:6px;color:#b2bdca;font-size:11px}
+.hac-manual-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.hac-manual-actions button{font-size:11px}
+.hac-workspace-settings{display:grid;gap:10px}
+.hac-workspace-settings article{padding:14px;border:1px solid #354456;border-radius:10px;background:#1a2a3c}
+.hac-workspace-settings p{color:#aebccc;font-size:11px}
+@media(max-width:560px){.hac-workspace-panel{padding:14px}.hac-workspace-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hac-workspace-heading{align-items:flex-start;flex-direction:column}.hac-manual-editor form{grid-template-columns:1fr}.hac-manual-actions{grid-column:auto}}
