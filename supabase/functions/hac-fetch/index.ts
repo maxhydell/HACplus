@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
     const session = new HacSession();
     try {
       await signIn(session, username, password);
-      const grades = await fetchGrades(session, 100);
+      const grades = await fetchGrades(session, 500);
       const owner = await studentId(username);
       const tokenHash = await sha256(accessToken);
       const { error: accessError } = await admin.rpc("hac_upsert_student_access", {
@@ -184,7 +184,7 @@ Deno.serve(async (req) => {
       });
       if (accessError) throw accessError;
       const { error: saveError } = await admin.rpc("hac_student_save_password", {
-        p_user: owner, p_username: username, p_password: password
+        p_student: owner, p_username: username, p_password: password
       });
       if (saveError) throw saveError;
       const checkedAt = new Date().toISOString();
