@@ -15,6 +15,7 @@ const ALT_HOST = "homeaccess.stjohns.k12.fl.us"; // older address; redirects to 
 const LOGIN = `https://${HOST}/HomeAccess/Account/LogOn`;
 const LOGOFF = `https://${HOST}/HomeAccess/Account/LogOff`;
 const GRADES = `https://${HOST}/HomeAccess/Classes/Classwork`;
+const COURSE_GRADES = `https://${HOST}/HomeAccess/Content/Student/Assignments.aspx`;
 
 const UA = "Mozilla/5.0 (compatible; HACplus/1.0)";
 const MAX_REDIRECTS = 6; // a cap on redirect hops, not a retry
@@ -213,15 +214,27 @@ export type Course = {
 };
 
 export async function fetchGrades(s: HacSession, recentLimit = 500) {
-  const page = await s.fetch(GRADES);
+  const gradesPage = await s.fetch(COURSE_GRADES);
   if (/\\/Account\\/LogOn/i.test(new URL(page.url).pathname)) {
     throw new HacError("SESSION_EXPIRED", "HAC session was not accepted.");
   }
+  if (gradesPage.status !== 200) throw new HacError("UPSTREAM_ERROR", `Grades page returned HTTP ${gradesPage.status}.`);
+  const gradeRoot = parse(gradesPage.html);
+  const page = await s.fetch(GRADES);
+  if (/\/Account\/LogOn/i.test(new URL(page.url).pathname)) throw new HacError("SESSION_EXPIRED", "HAC session expired before Classwork loaded.");
   if (page.status !== 200) throw new HacError("UPSTREAM_ERROR", `Classwork page returned HTTP ${page.status}.`);
 
   const root = parse(page.html);
   const warnings: string[] = [];
   const coursesByName = new Map<string, { name: string; average: Measure; assignments: Assignment[]; weights: Record<string, number> }>();
+  const courseKey = (name: string) => clean(name).match(/^(\d{5,})/)?.[1] ?? clean(name).toLowerCase();
+  for (const div of gradeRoot.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]")) {
+    const name = clean(div.querySelector("a.sg-header-heading")?.text ?? div.querySelector(".sg-header-heading")?.text);
+    if (!name) continue;
+    const average = measure(div.querySelector("span[id*='lblOverallAverage']")?.text ?? "");
+    coursesByName.set(courseKey(name), { name, average, assignments: [], weights: {} });
+  }
+  console.info("[HACplus assignments] existing course grades", { courses: coursesByName.size, names: [...coursesByName.values()].map(c => c.name) });
   let activeCourse = "";
   let activeHeaders: string[] = [];
   const normalize = (v: string) => clean(v).toLowerCase().replace(/\\s+/g, " ").replace(/[:*]/g, "");
@@ -251,8 +264,8 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
     const heading = courseHeading(text) || cells.map(c => courseHeading(c.text)).find(Boolean) || "";
     if (heading) {
       activeCourse = heading;
-      if (!coursesByName.has(activeCourse)) {
-        coursesByName.set(activeCourse, { name: activeCourse, average: measure(""), assignments: [], weights: {} });
+      if (!coursesByName.has(courseKey(activeCourse))) {
+        coursesByName.set(courseKey(activeCourse), { name: activeCourse, average: measure(""), assignments: [], weights: {} });
       }
     }
     if (headerRow(cells)) {
@@ -277,7 +290,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
     if (!name || /^(assignment|total|average)$/i.test(name)) continue;
     const due = cell(["date due", "due date"]);
     const assigned = cell(["date assigned", "assigned date"]);
-    const course = coursesByName.get(activeCourse || "Unassigned course");
+    const course = coursesByName.get(courseKey(activeCourse || "Unassigned course"));
     if (!course) continue;
     course.assignments.push({
       name,
