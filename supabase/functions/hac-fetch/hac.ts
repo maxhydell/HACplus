@@ -237,10 +237,10 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   console.info("[HACplus assignments] existing course grades", { courses: coursesByName.size, names: [...coursesByName.values()].map(c => c.name) });
   let activeCourse = "";
   let activeHeaders: string[] = [];
-  const normalize = (v: string) => clean(v).toLowerCase().replace(/\\s+/g, " ").replace(/[:*]/g, "");
+  const normalize = (v: string) => clean(v).toLowerCase().replace(/\s+/g, " ").replace(/[:*]/g, "");
   const courseHeading = (text: string) => {
     const t = clean(text);
-    return /^\\d{5,}\\s*-\\s*\\d+\\s+.+/.test(t) ? t : "";
+    return /^\d{5,}\s*-\s*\d+\s+.+/.test(t) ? t : "";
   };
   const headerRow = (cells: HTMLElement[]) => {
     const h = cells.map(c => normalize(c.text));
@@ -273,7 +273,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       // The HAC Classwork page may place the course heading in a preceding row.
       if (!activeCourse) activeCourse = "Unassigned course";
       if (!coursesByName.has(courseKey(activeCourse))) {
-        coursesByName.set(activeCourse, { name: activeCourse, average: measure(""), assignments: [], weights: {} });
+        coursesByName.set(courseKey(activeCourse), { name: activeCourse, average: measure(""), assignments: [], weights: {} });
       }
       console.info("[HACplus assignments] classwork table", { course: activeCourse, headers: activeHeaders });
       continue;
