@@ -85,7 +85,7 @@ export function mountHacSync(container, { config, isCurrent, onResult }) {
   if (!container) return;
   container.innerHTML = `
     <div class="hac-sync-quiet">
-      <button class="hac-sync-quiet-button" id="hac-sync-go" type="button">Refresh from HAC</button>
+      <button class="hac-sync-quiet-button" id="hac-sync-go" type="button">↻ <span>Refresh from HAC</span></button>
       <span id="hac-sync-status" role="status" aria-live="polite"></span><button class="hac-sync-forget" id="hac-forget" type="button">Forget this account</button>
     </div>`;
   const button = container.querySelector('#hac-sync-go');
@@ -113,8 +113,15 @@ export function mountHacSync(container, { config, isCurrent, onResult }) {
     if (!token) { status.textContent = 'Sign in with HAC to refresh your grades.'; return; }
     working = true;
     button.disabled = true;
-    button.textContent = 'Checking HAC…';
+    button.setAttribute('aria-busy', 'true');
+    button.innerHTML = '<span class="hac-refresh-spinner" aria-hidden="true"></span><span>Refreshing grades…</span>';
     status.textContent = 'Checking for updated grades…';
+    const overlay = document.createElement('div');
+    overlay.className = 'hac-refresh-overlay';
+    overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-live', 'polite');
+    overlay.innerHTML = '<div class="hac-refresh-overlay-card"><span class="hac-refresh-spinner hac-refresh-spinner-large" aria-hidden="true"></span><strong>Refreshing your grades</strong><span>Checking Home Access Center…</span></div>';
+    document.body.append(overlay);
     try {
       const response = await fetch(`${config.supabaseUrl}${FUNCTION_PATH}`, {
         method: 'POST',
@@ -135,7 +142,9 @@ export function mountHacSync(container, { config, isCurrent, onResult }) {
     } finally {
       working = false;
       button.disabled = false;
-      button.textContent = 'Refresh from HAC';
+      button.removeAttribute('aria-busy');
+      button.innerHTML = '↻ <span>Refresh from HAC</span>';
+      overlay.remove();
     }
   });
 }
