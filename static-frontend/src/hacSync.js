@@ -81,27 +81,17 @@ export function mountHacSync(container, { config, getClient, isCurrent, onResult
   container.innerHTML = `
     <details class="hac-sync">
       <summary class="hac-sync-summary">
-        <span><strong>Sync from HAC</strong><small>Load live grades once. Display only; your saved snapshot is not changed.</small></span>
+        <span><strong>Refresh from HAC</strong><small>Sign in again to check for updated grades.</small></span>
         <span class="hac-grade-estimate-tag">SCHOOL LOGIN</span>
       </summary>
       <form class="hac-sync-body" id="hac-sync-form" method="post" novalidate>
-        <p class="hac-grade-muted">This is your <strong>school</strong> HAC login. It is sent over HTTPS to your own Supabase project, used for a single sign-in, and cleared from this page immediately. It is not your HACplus password.</p>
+        <p class="hac-grade-muted">Use your St. Johns school S# and password. Your password is used once and never saved.</p>
         <div class="hac-sync-grid">
-          <label>HAC username
-            <input id="hac-username" name="hac-username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128">
-          </label>
-          <label>HAC password
-            <input id="hac-password" name="hac-password" type="password" autocomplete="off" maxlength="256">
-          </label>
+          <label>HAC username (S#)<input id="hac-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
+          <label>HAC school password<input id="hac-password" name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
         </div>
-        <label class="hac-sync-check">
-          <input id="hac-remember" type="checkbox"> Remember my HAC password (encrypted on the server)
-        </label>
         <div class="hac-sync-actions">
-          <button id="hac-sync-go" class="hac-grade-button hac-grade-button-primary" type="submit">Sync from HAC</button>
-          <button id="hac-sync-saved" class="hac-grade-button hac-grade-button-quiet" type="button">Use saved password</button>
-          <button id="hac-sync-forget" class="hac-grade-button hac-grade-button-quiet" type="button">Forget saved password</button>
-          <button id="hac-sync-check" class="hac-grade-button hac-grade-button-quiet" type="button">Check HAC login page (no password)</button>
+          <button id="hac-sync-go" class="hac-grade-button hac-grade-button-primary" type="submit">Refresh grades</button>
         </div>
         <p id="hac-sync-status" class="hac-sync-status" role="status" aria-live="polite"></p>
       </form>
@@ -119,20 +109,16 @@ export function mountHacSync(container, { config, getClient, isCurrent, onResult
   };
 
   async function call(body) {
-    const client = getClient();
-    const { data } = client ? await client.auth.getSession() : { data: {} };
-    const token = data?.session?.access_token;
-    if (!token) return { ok: false, error: { code: 'UNAUTHORIZED' } };
     let res;
     try {
       res = await fetch(`${config.supabaseUrl}${FUNCTION_PATH}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${config.supabaseAnonKey}`,
           apikey: config.supabaseAnonKey
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, student_login: true, recent_limit: 100 }),
         cache: 'no-store',
         credentials: 'omit'
       });
@@ -167,18 +153,8 @@ export function mountHacSync(container, { config, getClient, isCurrent, onResult
     const username = container.querySelector('#hac-username').value.trim();
     const passwordInput = container.querySelector('#hac-password');
     const password = passwordInput.value;
-    const remember = container.querySelector('#hac-remember').checked;
-    passwordInput.value = ''; // clear before any network operation
+    passwordInput.value = '';
     if (!username || !password) { status.textContent = errorMessage('BAD_REQUEST'); return; }
-    run({ username, password, save_password: remember, recent_limit: 100 }, 'Signing in to HAC…');
-  });
-  container.querySelector('#hac-sync-saved').addEventListener('click', () => {
-    run({ recent_limit: 100 }, 'Using saved HAC password…');
-  });
-  container.querySelector('#hac-sync-check').addEventListener('click', () => {
-    run({ diagnose: true }, 'Checking the HAC login page…');
-  });
-  container.querySelector('#hac-sync-forget').addEventListener('click', () => {
-    run({ forget_password: true }, 'Removing saved password…');
+    run({ username, password }, 'Signing in to HAC and refreshing grades…');
   });
 }
