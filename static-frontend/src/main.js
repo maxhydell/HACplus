@@ -145,6 +145,7 @@ function renderDashboard(snapshot, stale = false) {
 
   const courseMarkup = courses.map((course, index) => {
     const grade = gradeDisplay(course?.grade);
+    if (typeof grade.value === 'number') grade.value = (Math.round((grade.value + Number.EPSILON) * 10) / 10).toFixed(1) + '%';
     const assignments = Array.isArray(course?.assignments) ? course.assignments : [];
     const isOpen = openCourses.has(String(index)) || (!root.querySelector('.hac-grade-course') && index === firstOpen);
     const assignmentMarkup = assignments.map(assignment => `
@@ -165,7 +166,7 @@ function renderDashboard(snapshot, stale = false) {
       <details class="hac-grade-course" data-course-index="${index}" ${isOpen ? 'open' : ''}>
         <summary class="hac-grade-course-summary">
           <span class="hac-grade-course-heading">
-            <span class="hac-grade-course-name">${safe(course?.name || 'Unnamed course')}</span>
+            <span class="hac-grade-course-name">${safe(String(course?.name || 'Unnamed course').replace(/^\\s*\\d+\\s*-\\s*\\d+\\s*/, '').trim())}</span>
             <span class="hac-grade-course-meta">${assignments.length} ${assignments.length === 1 ? 'assignment' : 'assignments'}</span>
           </span>
           <span class="hac-grade-course-grade">
@@ -235,11 +236,9 @@ function renderDashboard(snapshot, stale = false) {
         <section class="hac-grade-snapshot" aria-label="HAC status">
           <div class="hac-grade-snapshot-copy">
             <strong>HAC grades</strong>
-            <p>${stale ? 'HAC could not refresh. Your last successfully loaded grades remain visible.' : busy ? 'Checking HAC for updated grades. Your previous grades stay on screen.' : 'Grades shown directly from your school HAC account.'}</p>
+            <p>${stale ? 'HAC could not refresh. Your last successfully loaded grades remain visible.' : 'Grades shown from your school HAC account.'}</p>
           </div>
-          <button id="refresh" class="hac-grade-button hac-grade-button-primary" type="button" ${busy ? 'disabled' : ''} aria-busy="${busy}">
-            ${busy ? '<span class="hac-grade-spinner" aria-hidden="true"></span> Checking HAC…' : 'Refresh from HAC'}
-          </button>
+          <span class="hac-grade-estimate-tag">LIVE RECORDS</span>
         </section>
 
         <p class="hac-grade-checked">
@@ -275,8 +274,6 @@ function renderDashboard(snapshot, stale = false) {
             ${courseMarkup || '<p class="hac-grade-empty">No published courses.</p>'}
           </div>
         </section>
-
-        <div id="hac-sync-mount"></div>
 
         <details class="hac-grade-whatif"${wasWhatIfOpen ? ' open' : ''}>
           <summary class="hac-grade-whatif-summary">
