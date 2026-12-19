@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { config, configReady } from './config.js';
+import { mountHacSync } from './hacSync.js';
 import './style.css';
 
 const root = document.querySelector('#app');
@@ -82,6 +83,7 @@ function renderDashboard(snapshot, stale = false) {
     if (!value || value.provenance === 'missing' || value.value == null) return 'Omitted';
     if (value.provenance === 'rounded') return 'Rounded as shown';
     if (value.provenance === 'exact') return 'Exact';
+    if (value.provenance === 'as_displayed') return 'As shown in HAC';
     return 'Not specified';
   };
   const gradeDisplay = grade => {
@@ -204,8 +206,8 @@ function renderDashboard(snapshot, stale = false) {
 
         <section class="hac-grade-snapshot" aria-label="Snapshot status">
           <div class="hac-grade-snapshot-copy">
-            <strong>Protected snapshot</strong>
-            <p>${stale ? 'Refresh failed. Your last successfully loaded snapshot is still shown.' : 'Read-only view of the latest authorized snapshot.'}</p>
+            <strong>${snapshot.live ? 'Live from HAC' : 'Protected snapshot'}</strong>
+            <p>${stale ? 'Refresh failed. Your last successfully loaded snapshot is still shown.' : snapshot.live ? `Loaded directly from HAC and not saved.${snapshot.savedPassword ? ' Your HAC password was saved (encrypted).' : ''} Refresh returns to your saved snapshot.` : 'Read-only view of the latest authorized snapshot.'}</p>
           </div>
           <button id="refresh" class="hac-grade-button hac-grade-button-primary" type="button" ${busy ? 'disabled' : ''} aria-busy="${busy}">
             ${busy ? '<span class="hac-grade-spinner" aria-hidden="true"></span> Refreshing…' : 'Refresh'}
@@ -233,6 +235,8 @@ function renderDashboard(snapshot, stale = false) {
             ${courseMarkup || '<p class="hac-grade-empty">No published courses.</p>'}
           </div>
         </section>
+
+        <div id="hac-sync-mount"></div>
 
         <details class="hac-grade-whatif"${wasWhatIfOpen ? ' open' : ''}>
           <summary class="hac-grade-whatif-summary">
@@ -283,6 +287,14 @@ function renderDashboard(snapshot, stale = false) {
         <footer class="hac-grade-footer">Private · Read-only · Snapshot values are displayed as supplied.</footer>
       </div>
     </main>`;
+
+  const syncEpoch = authEpoch, syncUserId = activeUserId;
+  mountHacSync(root.querySelector('#hac-sync-mount'), {
+    config,
+    getClient: () => supabase,
+    isCurrent: () => stillCurrent(syncEpoch, syncUserId),
+    onResult: liveSnapshot => { currentSnapshot = liveSnapshot; renderDashboard(liveSnapshot); }
+  });
 
   const refreshButton = root.querySelector('#refresh');
   const signoutButton = root.querySelector('#signout');

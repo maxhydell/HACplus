@@ -1,12 +1,24 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { HacError, HacSession, fetchGrades, signIn, signOut } from "./hac.ts";
 
-const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "https://hacplus-private-access.pages.dev";
-const CORS = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  Vary: "Origin",
+// Exact origins allowed to call this function from a browser. ALLOWED_ORIGIN (optional, comma-separated)
+// adds more; the two HACplus private-test hosts are always included.
+const ALLOWED_ORIGINS = [
+  ...new Set([
+    "https://hacplus-private-access.pages.dev",
+    "https://maxhydell.github.io",
+    ...(Deno.env.get("ALLOWED_ORIGIN") ?? "").split(",").map((o) => o.trim()).filter(Boolean),
+  ]),
+];
+const corsFor = (req: Request) => {
+  const origin = req.headers.get("Origin") ?? "";
+  return {
+    // Echo only an exact allowed origin; anything else gets the first one, which the browser will reject.
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    Vary: "Origin",
+  };
 };
 const STATUS: Record<string, number> = {
   BAD_REQUEST: 400, UNAUTHORIZED: 401, FORBIDDEN: 403, METHOD_NOT_ALLOWED: 405,
@@ -14,17 +26,19 @@ const STATUS: Record<string, number> = {
   INVALID_CREDENTIALS: 422, ACCOUNT_LOCKED: 423, CAPTCHA_REQUIRED: 409,
   UNEXPECTED_LOGIN_PAGE: 502, SESSION_EXPIRED: 502, UPSTREAM_ERROR: 502,
 };
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" },
-  });
-const fail = (code: string, message: string) =>
-  reply({ ok: false, error: { code, message } }, STATUS[code] ?? 500);
 const str = (v: unknown, max = 128) =>
   typeof v === "string" && v.length > 0 && v.length <= max ? v : null;
 
 Deno.serve(async (req) => {
+  const CORS = corsFor(req);
+  const reply = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  const fail = (code: string, message: string) =>
+    reply({ ok: false, error: { code, message } }, STATUS[code] ?? 500);
+
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return fail("METHOD_NOT_ALLOWED", "Use POST.");
 
