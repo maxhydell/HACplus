@@ -6,7 +6,7 @@ begin
   update public.hac_student_access set enabled=false
   where access_token_sha256=p_token_hash returning student_id into v_id;
   if v_id is not null then
-    perform public.hac_delete_password(v_id);
+    perform public.hac_student_delete_password(v_id);
     delete from public.protected_snapshot_head where owner_id=v_id;
     delete from public.protected_snapshots where owner_id=v_id;
     delete from public.hac_student_access where student_id=v_id;
