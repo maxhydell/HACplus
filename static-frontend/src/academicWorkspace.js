@@ -2,7 +2,7 @@ const KEY='hacplus.manual-assignments.v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}};
 const save=x=>localStorage.setItem(KEY,JSON.stringify(x));
-const val=v=>v&&typeof v==='object'?(v.provenance==='missing'?null:v.value??v.raw??null):v;
+const val=v=>v&&typeof v==='object'?(v.provenance==='missing'||v.kind==='blank'?null:v.value??v.raw??null):v;
 const gradeOf=c=>{const v=val(c?.grade??c?.average);return Number.isFinite(Number(v))?Number(v):null};
 export function mountAcademicWorkspace(root,snapshot){
  const shell=root.querySelector('.hac-grade-content'); if(!shell)return;
