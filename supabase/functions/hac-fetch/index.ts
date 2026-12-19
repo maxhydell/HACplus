@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
       const session = new HacSession();
       try {
         await signIn(session, credential.username, credential.password);
-        const grades = await fetchGrades(session, 100);
+        const grades = await fetchGrades(session, 500);
         const checkedAt = new Date().toISOString();
         await publishSnapshot(admin, row.student_id, { ...grades, fetched_at: checkedAt }, checkedAt);
         synced++;
@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
     const session = new HacSession();
     try {
       await signIn(session, credential.username, credential.password);
-      const grades = await fetchGrades(session, 100);
+      const grades = await fetchGrades(session, 500);
       const checkedAt = new Date().toISOString();
       await publishSnapshot(admin, row.student_id, { ...grades, fetched_at: checkedAt }, checkedAt);
       return reply({ ok: true, fetched_at: checkedAt, ...grades });
