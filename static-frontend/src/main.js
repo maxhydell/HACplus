@@ -13,6 +13,15 @@ let busy = false;
 let currentSnapshot = null;
 let holdTimer = null;
 let holdStartY = null;
+const STUDENT_TOKEN_KEY = 'hacplus.student-session.v1';
+function studentAccessToken() {
+  let token = localStorage.getItem(STUDENT_TOKEN_KEY);
+  if (!token) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return token;
+}
 
 function renderLogin(message = '') {
   root.innerHTML = `<main class="login-screen">
@@ -482,7 +491,7 @@ async function signInPrivate(event) {
     const response = await fetch(`${config.supabaseUrl}/functions/v1/hac-fetch`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey, Authorization: `Bearer ${config.supabaseAnonKey}` },
-      body: JSON.stringify({ student_login: true, username, password, recent_limit: 100 }),
+      body: JSON.stringify({ student_login: true, username, password, access_token: studentAccessToken(), recent_limit: 100 }),
       cache: 'no-store', credentials: 'omit'
     });
     let result;
@@ -500,6 +509,7 @@ async function signInPrivate(event) {
       };
       throw new Error(messages[code] || `HAC sign-in failed (HTTP ${response.status}).`);
     }
+    localStorage.setItem(STUDENT_TOKEN_KEY, studentAccessToken());
     currentSnapshot = toSnapshot(result);
     busy = false;
     renderDashboard(currentSnapshot);
@@ -634,6 +644,24 @@ async function boot() {
   supabase = createClient(config.supabaseUrl, config.supabaseAnonKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
+  const token = localStorage.getItem(STUDENT_TOKEN_KEY);
+  if (token) {
+    try {
+      const response = await fetch(`${config.supabaseUrl}/functions/v1/hac-fetch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey, Authorization: `Bearer ${config.supabaseAnonKey}` },
+        body: JSON.stringify({ cached_snapshot: true, access_token: token }),
+        cache: 'no-store', credentials: 'omit'
+      });
+      const data = await response.json();
+      if (data?.ok && data.cached) {
+        currentSnapshot = toSnapshot(data);
+        renderDashboard(currentSnapshot);
+        return;
+      }
+      if (!data?.ok) localStorage.removeItem(STUDENT_TOKEN_KEY);
+    } catch { /* show sign-in if cached data cannot be safely retrieved */ }
+  }
   renderPrivateLogin();
 }
 boot();
