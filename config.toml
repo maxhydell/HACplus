@@ -1,0 +1,15 @@
+project_id = "grade-mate-synthetic-bridge"
+
+[auth]
+enable_signup = false
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = []
+
+[functions.snapshot-ingest]
+# The function performs its own constant-time machine-token check. No public anonymous writes.
+verify_jwt = false
+
+[functions.hac-fetch]
+# The function verifies the user's session and the owner allowlist itself, and must answer
+# CORS preflight (OPTIONS) requests, which carry no Authorization header.
+verify_jwt = false
