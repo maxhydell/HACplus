@@ -215,30 +215,29 @@ function renderDashboard(snapshot, stale = false) {
       <div class="hac-grade-content" id="overview">
         <section class="hac-grade-hero" aria-labelledby="hac-grade-title">
           <div class="hac-grade-hero-copy">
-            <p class="hac-grade-eyebrow">PRIVATE OWNER VIEW</p>
+            <p class="hac-grade-eyebrow">SCHOOL GRADES</p>
             <h1 id="hac-grade-title">Your grades</h1>
-            <p class="hac-grade-intro">A clear view of your latest saved snapshot.</p>
+            <p class="hac-grade-intro">Your assignments and grades from Home Access Center.</p>
           </div>
           <img class="hac-grade-signal" src="${base}hacplus-grades-signal.svg" alt="" width="54" height="54">
         </section>
 
-        <section class="hac-grade-snapshot" aria-label="Snapshot status">
+        <section class="hac-grade-snapshot" aria-label="HAC status">
           <div class="hac-grade-snapshot-copy">
-            <strong>${snapshot.live ? 'Live from HAC' : 'Protected snapshot'}</strong>
-            <p>${stale ? 'Refresh failed. Your last successfully loaded snapshot is still shown.' : snapshot.live ? `Loaded directly from HAC and not saved.${snapshot.savedPassword ? ' Your HAC password was saved (encrypted).' : ''} Refresh returns to your saved snapshot.` : 'Read-only view of the latest authorized snapshot.'}</p>
+            <strong>HAC grades</strong>
+            <p>${stale ? 'HAC could not refresh. Your last successfully loaded grades remain visible.' : busy ? 'Checking HAC for updated grades. Your previous grades stay on screen.' : 'Grades shown directly from your school HAC account.'}</p>
           </div>
           <button id="refresh" class="hac-grade-button hac-grade-button-primary" type="button" ${busy ? 'disabled' : ''} aria-busy="${busy}">
-            ${busy ? '<span class="hac-grade-spinner" aria-hidden="true"></span> Refreshing…' : 'Refresh'}
+            ${busy ? '<span class="hac-grade-spinner" aria-hidden="true"></span> Checking HAC…' : 'Refresh from HAC'}
           </button>
         </section>
 
         <p class="hac-grade-checked">
-          <span>Last source check</span>
+          <span>Last HAC update</span>
           ${validTime
             ? `<time datetime="${safe(timeMachine)}">${safe(timeLabel)}</time>`
-            : '<span>Unavailable</span>'}
+            : '<span>Not yet synced</span>'}
         </p>
-        <p class="hac-grade-refresh-note">Refresh reloads this saved snapshot, not HAC.</p>
 
         <section class="hac-grade-course-section hac-grade-recent-section" id="recently-graded" aria-labelledby="hac-grade-recent-title">
           <div class="hac-grade-section-heading">
@@ -315,7 +314,7 @@ function renderDashboard(snapshot, stale = false) {
         <p id="dashboard-status" class="hac-grade-status" role="status" aria-live="polite">
           ${stale ? 'Refresh failed. Existing snapshot retained.' : ''}
         </p>
-        <footer class="hac-grade-footer">Private · Read-only · Snapshot values are displayed as supplied.</footer>
+        <footer class="hac-grade-footer">Private · Read-only · Grades supplied by Home Access Center.</footer>
       </div>
     </main>`;
 
@@ -578,7 +577,9 @@ async function refresh() {
   busy = true;
   const epoch = authEpoch, userId = activeUserId;
   const refreshHadFocus = document.activeElement?.id === 'refresh';
-  updateRefreshControl(); // mutate in place; do not replace focused control
+  updateRefreshControl(); // keep the existing grades mounted while HAC is checked
+  const loadingStatus = document.querySelector('#dashboard-status');
+  if (loadingStatus) loadingStatus.textContent = 'Checking HAC for updated grades. Your previous grades are still displayed.';
   try {
     await loadLatest(epoch, userId);
     lastError = '';
