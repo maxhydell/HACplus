@@ -1054,3 +1054,116 @@ html[data-hac-theme="light"] .hac-app-dock{background:#ffffffd9;box-shadow:0 15p
 .hac-home-course-card .hac-app-grade{min-width:106px;min-height:62px;padding:10px 13px;border-radius:17px;font-size:21px}
 .hac-home-course-card>i{font-size:30px;margin-left:2px}
 @media(max-width:390px){.hac-home-course-card{min-height:96px;padding:17px 14px;border-radius:20px;gap:9px}.hac-home-course-card .hac-app-grade{min-width:82px;min-height:52px;font-size:17px}.hac-home-course-card b{font-size:15px}.hac-home-course-card small{font-size:12px}}
+
+
+/* Complete HACplus theme palettes. Every screen and shared component consumes
+   the same tokens so theme selection changes the whole app, not just accents. */
+:root{
+  --hac-page-bg:#0b111b;
+  --hac-page-glow:#24364b;
+  --hac-panel:#172230;
+  --hac-panel-raised:#202e3e;
+  --hac-line:#354456;
+  --hac-text:#f4f6fa;
+  --hac-muted:#b2bdca;
+  --hac-subtle:#8998a9;
+  --hac-mint:#a8c4b6;
+  --hac-blue:#b8d7f2;
+  --hac-control-bg:#202e3e;
+  --hac-dock-bg:color-mix(in srgb,#202e3e 82%,transparent);
+  --hac-shadow:0 15px 50px #0007;
+}
+html[data-hac-theme="midnight"]{
+  color-scheme:dark;
+  --hac-page-bg:#080d18;--hac-page-glow:#1b2c42;
+  --hac-panel:#141e2d;--hac-panel-raised:#1d2b3d;--hac-line:#35465c;
+  --hac-text:#f4f7fc;--hac-muted:#b1bdce;--hac-subtle:#8292a8;
+  --hac-mint:#20c7b5;--hac-blue:#79b9ff;--hac-control-bg:#1d2b3d;
+  --hac-dock-bg:color-mix(in srgb,#1d2b3d 82%,transparent);--hac-shadow:0 18px 55px #0008;
+}
+html[data-hac-theme="aurora"]{
+  color-scheme:dark;
+  --hac-page-bg:#09121f;--hac-page-glow:#174b50;
+  --hac-panel:#142a36;--hac-panel-raised:#1d3a48;--hac-line:#3c6870;
+  --hac-text:#f1fbfa;--hac-muted:#b0d0d0;--hac-subtle:#83aaa9;
+  --hac-mint:#5eead4;--hac-blue:#a5b4fc;--hac-control-bg:#1d3a48;
+  --hac-dock-bg:color-mix(in srgb,#1d3a48 84%,transparent);--hac-shadow:0 18px 55px #001c24a0;
+}
+html[data-hac-theme="slate"]{
+  color-scheme:dark;
+  --hac-page-bg:#101923;--hac-page-glow:#34485b;
+  --hac-panel:#202d3a;--hac-panel-raised:#2c3b4b;--hac-line:#526477;
+  --hac-text:#f4f7fa;--hac-muted:#c0cbd5;--hac-subtle:#9aa9b8;
+  --hac-mint:#a8c8df;--hac-blue:#c0d8ed;--hac-control-bg:#2c3b4b;
+  --hac-dock-bg:color-mix(in srgb,#2c3b4b 86%,transparent);--hac-shadow:0 18px 55px #06101a88;
+}
+html[data-hac-theme="light"]{
+  color-scheme:light;
+  --hac-page-bg:#f2f5fa;--hac-page-glow:#dce8f6;
+  --hac-panel:#ffffff;--hac-panel-raised:#eaf0f7;--hac-line:#cbd6e4;
+  --hac-text:#172438;--hac-muted:#52647b;--hac-subtle:#718198;
+  --hac-mint:#087f78;--hac-blue:#245eb5;--hac-control-bg:#f7f9fc;
+  --hac-dock-bg:color-mix(in srgb,#ffffff 88%,transparent);--hac-shadow:0 15px 45px #20344d24;
+}
+html[data-hac-theme] body{background:var(--hac-page-bg);color:var(--hac-text);transition:background-color .22s ease,color .22s ease}
+html[data-hac-theme] #app{background:var(--hac-page-bg);color:var(--hac-text);min-height:100svh}
+html[data-hac-theme] .hac-grade-shell{
+  --hac-bg:var(--hac-page-bg);--hac-panel:var(--hac-panel);--hac-panel-raised:var(--hac-panel-raised);
+  --hac-line:var(--hac-line);--hac-text:var(--hac-text);--hac-muted:var(--hac-muted);
+  --hac-subtle:var(--hac-subtle);--hac-mint:var(--hac-mint);--hac-blue:var(--hac-blue);
+  background:radial-gradient(ellipse at 50% -18%,var(--hac-page-glow) 0%,var(--hac-page-bg) 70%)!important;
+  color:var(--hac-text);
+  transition:background .22s ease,color .22s ease;
+}
+html[data-hac-theme] .hac-app-view,
+html[data-hac-theme] .hac-app-section,
+html[data-hac-theme] .hac-app-heading{color:var(--hac-text)}
+html[data-hac-theme] .hac-app-course,
+html[data-hac-theme] .hac-app-empty,
+html[data-hac-theme] .hac-settings-group,
+html[data-hac-theme] .hac-app-course-grade,
+html[data-hac-theme] .hac-detail-category-card,
+html[data-hac-theme] .hac-predict-card,
+html[data-hac-theme] .hac-predict-result,
+html[data-hac-theme] .hac-manual-modal form{
+  background:var(--hac-panel)!important;border-color:var(--hac-line)!important;color:var(--hac-text)!important;
+}
+html[data-hac-theme] .hac-app-dock{
+  background:var(--hac-dock-bg)!important;border-color:var(--hac-line);
+  box-shadow:var(--hac-shadow)!important;
+}
+html[data-hac-theme] .hac-app-dock button{color:var(--hac-muted)}
+html[data-hac-theme] .hac-app-dock button.active{background:color-mix(in srgb,var(--hac-app-a) 20%,transparent);color:var(--hac-text)}
+html[data-hac-theme] .hac-app-dock button.active>span{color:var(--hac-app-a)}
+html[data-hac-theme] .hac-theme-grid button,
+html[data-hac-theme] .hac-app-secondary,
+html[data-hac-theme] .hac-hidden-course button,
+html[data-hac-theme] .hac-quarter-control button{
+  background:var(--hac-panel-raised)!important;border-color:var(--hac-line)!important;color:var(--hac-text)!important;
+}
+html[data-hac-theme] .hac-app-primary{background:var(--hac-app-a)!important;color:#07151b!important;border-color:transparent}
+html[data-hac-theme] .hac-detail-category-card h2{color:var(--hac-app-a)}
+html[data-hac-theme] .hac-detail-category-card:nth-child(2) h2{color:var(--hac-blue)}
+html[data-hac-theme] .hac-detail-category-card>strong{background:color-mix(in srgb,var(--hac-blue) 27%,var(--hac-panel-raised));color:var(--hac-text)}
+html[data-hac-theme] .hac-detail-category-card>strong.formative{background:color-mix(in srgb,var(--hac-app-a) 30%,var(--hac-panel-raised));color:var(--hac-text)}
+html[data-hac-theme] .hac-detail-score{background:color-mix(in srgb,var(--hac-app-a) 28%,var(--hac-panel-raised));color:var(--hac-text)}
+html[data-hac-theme] .hac-app-grade{background:color-mix(in srgb,var(--grade-color,var(--hac-app-a)) 24%,var(--hac-panel-raised));color:var(--hac-text)}
+html[data-hac-theme="light"] .hac-grade-header{border-color:var(--hac-line)}
+html[data-hac-theme="light"] .hac-grade-course{background:var(--hac-panel);border-color:var(--hac-line)}
+html[data-hac-theme="light"] .hac-grade-course-summary,
+html[data-hac-theme="light"] .hac-grade-whatif,
+html[data-hac-theme="light"] .hac-grade-snapshot{background:var(--hac-panel);border-color:var(--hac-line)}
+html[data-hac-theme="light"] .hac-grade-button-quiet{color:var(--hac-text);border-color:var(--hac-line)}
+html[data-hac-theme="light"] .hac-refresh-overlay{background:#e8eef6cc}
+html[data-hac-theme="light"] .hac-refresh-overlay-card{background:var(--hac-panel);border-color:var(--hac-line);color:var(--hac-text)}
+html[data-hac-theme="light"] .hac-detail-predict-button{background:#e9eaff;color:#4f46e5}
+html[data-hac-theme="light"] .hac-grade-recent-item,
+html[data-hac-theme="light"] .hac-detail-assignment{border-color:var(--hac-line)}
+html[data-hac-theme] .hac-app-course,
+html[data-hac-theme] .hac-settings-group,
+html[data-hac-theme] .hac-detail-category-card,
+html[data-hac-theme] .hac-app-dock,
+html[data-hac-theme] .hac-grade-course,
+html[data-hac-theme] .hac-grade-whatif,
+html[data-hac-theme] .hac-grade-snapshot{transition:background-color .22s ease,border-color .22s ease,color .22s ease}
+@media(prefers-reduced-motion:reduce){html[data-hac-theme] body,html[data-hac-theme] .hac-grade-shell{transition:none}}
