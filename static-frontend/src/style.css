@@ -940,3 +940,19 @@ html[data-hac-theme="light"] .hac-app-dock{background:#ffffffd9;box-shadow:0 15p
 
 
 .hac-quarter-control{display:flex;align-items:center;justify-content:space-between;margin:16px 0 4px;padding:8px;border:1px solid var(--hac-line);border-radius:14px;background:var(--hac-panel)}.hac-quarter-control button{width:42px;height:40px;border:1px solid var(--hac-line);border-radius:11px;background:var(--hac-panel-raised);color:var(--hac-text);font-size:23px}.hac-quarter-control strong{color:var(--hac-text);font-size:14px}.hac-quarter-hint{margin:4px 0 18px;color:var(--hac-muted);font-size:10px;text-align:center}.hac-predict-toggle{display:flex;align-items:center;gap:10px;color:var(--hac-text);font-size:13px}.hac-predict-toggle input{accent-color:var(--hac-app-a);width:18px;height:18px}.hac-predict-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hac-predict-fields label,.hac-settings-group>label:not(.hac-predict-toggle){display:grid;gap:6px;margin:10px 0;color:var(--hac-muted);font-size:11px}.hac-predict-fields input,.hac-predict-fields select,.hac-settings-group>label input,.hac-settings-group>label select{width:100%;min-width:0;min-height:40px;padding:8px;border:1px solid var(--hac-line);border-radius:9px;background:var(--hac-panel-raised);color:var(--hac-text)}.hac-predict-result{margin-top:13px;padding:13px;border:1px solid var(--hac-line);border-radius:11px;background:var(--hac-panel-raised);color:var(--hac-text);font-size:12px;line-height:1.55}.hac-predict-result strong{font-size:19px}.hac-app-section>h2{margin:0 0 8px;color:var(--hac-text);font-size:17px}
+
+
+/* Responsive app typography and course-detail layout fixes */
+.hac-app-heading{display:block!important;width:100%;min-width:0;margin:12px 0 26px;align-items:initial!important;justify-content:initial!important}
+.hac-app-heading>span{display:block;width:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:0 0 9px;font-size:10px;line-height:1.45;letter-spacing:.14em}
+.hac-app-heading h1{display:block;width:100%;max-width:100%;margin:0!important;font-size:clamp(25px,7vw,34px);line-height:1.12;letter-spacing:-.045em;overflow-wrap:break-word}
+.hac-app-heading p{display:block;width:100%;max-width:100%;margin:9px 0 0;overflow-wrap:anywhere}
+.hac-recent-track.auto-scroll{animation-duration:120s!important}
+.hac-recent-viewport:hover .hac-recent-track.auto-scroll,.hac-recent-track.auto-scroll:focus-within{animation-play-state:paused}
+.hac-course-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px}
+.hac-course-row .hac-app-course{min-width:0}
+.hac-course-hide{padding:8px 10px;border:1px solid var(--hac-line);border-radius:10px;background:transparent;color:var(--hac-muted);font-size:10px}
+.hac-hidden-course{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--hac-line);color:var(--hac-text);font-size:12px}
+.hac-hidden-course button{padding:7px 10px;border:1px solid var(--hac-line);border-radius:8px;background:var(--hac-panel-raised);color:var(--hac-text);font-size:10px}
+.hac-app-course b{overflow-wrap:anywhere}
+@media(max-width:390px){.hac-app-heading h1{font-size:26px}.hac-course-hide{padding:7px 8px}.hac-app-course{padding:12px;gap:8px}}
