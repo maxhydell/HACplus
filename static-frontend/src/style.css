@@ -835,3 +835,9 @@
 .hac-sync-forget:hover { color:#e2a2a2; }
 .hac-sync-quiet { flex-wrap:wrap; }
 @media(max-width:520px){.hac-sync-quiet{justify-content:space-between}.hac-sync-quiet #hac-sync-status{flex-basis:100%;order:3;text-align:left}}
+
+@media(prefers-reduced-motion:reduce){
+  .hac-loading-ellipsis{animation:none;width:1.25em}
+  .hac-loading-progress span,.hac-skeleton:after,.hac-loading-spinner{animation:none}
+  .hac-loading-progress span{width:100%;transform:none}
+}
