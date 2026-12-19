@@ -1002,3 +1002,43 @@ html[data-hac-theme="light"] .hac-app-dock{background:#ffffffd9;box-shadow:0 15p
 @media(prefers-reduced-motion:reduce){.hac-refresh-spinner{animation:none}.hac-course-row .hac-app-course,.hac-course-delete-wrap{transition:none}}
 
 .hac-course-row:focus-within .hac-course-delete-wrap{opacity:1;pointer-events:auto}.hac-course-row:focus-within .hac-app-course{transform:translateX(66px)}
+
+
+/* Course deletion: give the hold target enough room for its label on narrow phones. */
+.hac-course-row .hac-app-course{transition:transform .2s ease}
+.hac-course-row.is-revealed .hac-app-course{transform:translateX(94px)}
+.hac-course-delete-wrap{left:3px;width:88px}
+.hac-course-delete{width:84px;min-width:84px;min-height:72px;padding:4px 0;gap:5px}
+.hac-delete-ring{width:38px;height:38px;flex:0 0 38px}
+.hac-course-delete small{display:block;width:84px;max-width:84px;white-space:normal;text-align:center;overflow-wrap:normal;font-size:9px;line-height:1.15}
+.hac-course-row.is-revealed .hac-course-delete-wrap{width:88px}
+.hac-course-row:focus-within .hac-app-course{transform:translateX(94px)}
+
+/* Course detail page inspired by the supplied reference screens. */
+.hac-detail-hero{display:grid;justify-items:center;gap:9px;margin:18px 0 28px;text-align:center}
+.hac-detail-course-name{color:var(--hac-muted);font-size:clamp(16px,4vw,20px);font-weight:650;line-height:1.3}
+.hac-detail-hero>small{margin-top:16px;color:var(--hac-muted);font-size:12px;font-weight:600}
+.hac-detail-hero>strong{color:var(--hac-text);font-size:clamp(64px,17vw,88px);font-weight:800;letter-spacing:-.065em;line-height:1.08;font-variant-numeric:tabular-nums}
+.hac-detail-predict-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:8px;padding:8px 18px;border:1px solid color-mix(in srgb,#818cf8 35%,var(--hac-line));border-radius:12px;background:color-mix(in srgb,#6366f1 17%,var(--hac-panel));color:#a5a8ff;font-size:14px;font-weight:800}
+.hac-detail-category-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 18px}
+.hac-detail-category-card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;min-height:98px;padding:17px;border:1px solid var(--hac-line);border-radius:17px;background:var(--hac-panel)}
+.hac-detail-category-card>div{min-width:0}
+.hac-detail-category-card h2{margin:0 0 8px;color:#818cf8;font-size:clamp(15px,4vw,19px);line-height:1.2;overflow-wrap:anywhere}
+.hac-detail-category-card:nth-child(2) h2{color:#7fc6d6}
+.hac-detail-category-card small{color:var(--hac-muted);font-size:12px}
+.hac-detail-category-card>strong{display:grid;place-items:center;flex:0 0 auto;min-width:84px;min-height:62px;padding:8px 11px;border-radius:13px;background:#174b83;color:#f4f8ff;font-size:20px;font-variant-numeric:tabular-nums}
+.hac-detail-category-card>strong.formative{background:#0d716b}
+.hac-detail-assignment-section{margin-top:28px}
+.hac-detail-assignment-section>h2{margin:0 0 8px;padding-bottom:12px;border-bottom:1px solid var(--hac-line);color:var(--hac-text);font-size:18px}
+.hac-detail-assignment{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;margin:0;padding:15px 2px;border:0;border-bottom:1px solid color-mix(in srgb,var(--hac-line) 58%,transparent);border-radius:0;background:transparent}
+.hac-detail-assignment-copy{display:grid;gap:5px;min-width:0}
+.hac-detail-assignment-copy b{color:var(--hac-text);font-size:14px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.hac-detail-assignment-copy small{color:var(--hac-muted);font-size:11px}
+.hac-detail-score{display:grid;place-items:center;flex:0 0 auto;min-width:66px;min-height:42px;padding:7px 10px;border-radius:11px;background:#0d716b;color:#f3fffe;font-size:14px;font-variant-numeric:tabular-nums}
+.hac-detail-assignment-section .hac-app-empty{padding:14px 0}
+@media(max-width:390px){
+ .hac-detail-category-card{min-height:88px;padding:13px}
+ .hac-detail-category-card>strong{min-width:76px;min-height:56px;font-size:18px}
+ .hac-detail-assignment-copy b{font-size:13px}
+ .hac-detail-score{min-width:60px;padding:6px 8px;font-size:13px}
+}
