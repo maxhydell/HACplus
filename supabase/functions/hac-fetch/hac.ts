@@ -220,22 +220,24 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
 
   const root = parse(page.html);
   const warnings: string[] = [];
-  const courses: Course[] = root.querySelectorAll("div.AssignmentClass").map((div) => {
+  const courses: Course[] = root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]").map((div) => {
     const name = clean(div.querySelector("a.sg-header-heading")?.text ?? div.querySelector(".sg-header-heading")?.text);
     const average = measure(div.querySelector("span[id*='lblOverallAverage']")?.text ?? "");
 
     const all: Assignment[] = [];
     const weights: Record<string, number> = {};
     for (const table of div.querySelectorAll("table")) {
-      const headers = table.querySelectorAll("th").map((th) => clean(th.text).toLowerCase());
-      const nameIdx = headers.indexOf("assignment");
-      const col = (h: string) => headers.indexOf(h);
+      const headerCells = table.querySelectorAll("th, thead td");
+      const headers = headerCells.map((th) => clean(th.text).toLowerCase().replace(/\\s+/g, " ").replace(/[:*]/g, ""));
+      const findCol = (...names: string[]) => headers.findIndex(h => names.includes(h));
+      const nameIdx = findCol("assignment", "assignment name", "name", "activity");
+      const col = (h: string) => findCol(h);
       const categoryIdx = headers.findIndex(h => h === "category" || h.includes("category"));
       const weightIdx = headers.findIndex(h => h === "weight" || h.includes("weight"));
       if (nameIdx < 0) {
         // HAC's category summary table exposes the explicit weighting used by the course.
         if (categoryIdx >= 0 && weightIdx >= 0) {
-          for (const row of table.querySelectorAll("tr.sg-asp-table-data-row")) {
+          for (const row of table.querySelectorAll("tr").filter(row => row.querySelectorAll("td").length > 0)) {
             const tds = row.querySelectorAll("td");
             const category = clean(tds[categoryIdx]?.text);
             const rawWeight = measure(tds[weightIdx]?.text ?? "");
@@ -251,17 +253,17 @@ export async function fetchGrades(s: HacSession, recentLimit = 20) {
         const tds = row.querySelectorAll("td");
         const cell = (i: number) => (i >= 0 && tds[i] ? clean(tds[i].text) : "");
         const nameCell = tds[nameIdx];
-        const due = cell(col("date due"));
-        const assigned = cell(col("date assigned"));
+        const due = cell(findCol("date due", "due date", "due"));
+        const assigned = cell(findCol("date assigned", "assigned date", "assigned"));
         all.push({
           name: clean(nameCell?.querySelector("a")?.text ?? nameCell?.text),
-          category: cell(col("category")),
+          category: cell(findCol("category", "assignment category")),
           dateDue: { raw: due, iso: isoDate(due) },
           dateAssigned: { raw: assigned, iso: isoDate(assigned) },
-          score: measure(cell(col("score"))),
-          totalPoints: measure(cell(col("total points"))),
-          percentage: measure(cell(col("percentage"))),
-          weightedScore: measure(cell(col("weighted score"))),
+          score: measure(cell(findCol("score", "points earned", "earned"))),
+          totalPoints: measure(cell(findCol("total points", "points possible", "possible"))),
+          percentage: measure(cell(findCol("percentage", "percent", "%"))),
+          weightedScore: measure(cell(findCol("weighted score", "weighted points"))),
           weight: measure(cell(col("weight"))),
         });
       }
