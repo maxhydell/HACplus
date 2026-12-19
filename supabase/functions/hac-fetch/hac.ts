@@ -95,14 +95,30 @@ export async function signIn(s: HacSession, username: string, password: string):
     root.querySelector("select[name=Database] option");
   if (!form.has("Database") && db) form.set("Database", db.getAttribute("value") ?? "");
 
-  const userField = root.querySelector("input[name$='UserName']")?.getAttribute("name") ?? "LogOnDetails.UserName";
-  const passField = root.querySelector("input[type=password]")?.getAttribute("name") ?? "LogOnDetails.Password";
-  form.set(userField, username);
-  form.set(passField, password);
+  // St. Johns HAC is an ASP.NET MVC form. Its tempUN/tempPW inputs are hidden
+  // decoys used by the page's JavaScript; never select credentials by input type.
+  // Bind to the exact named fields confirmed in the district's saved login HTML.
+  const loginForm = root.querySelector("form[action*='LogOn']");
+  if (!loginForm) {
+    throw new HacError("UNEXPECTED_LOGIN_PAGE", "HAC login form was not found.");
+  }
+  const userInput = loginForm.querySelector('input[name="LogOnDetails.UserName"]');
+  const passwordInput = loginForm.querySelector('input[name="LogOnDetails.Password"]');
+  if (!userInput || !passwordInput || !form.has("__RequestVerificationToken")) {
+    throw new HacError("UNEXPECTED_LOGIN_PAGE", "HAC login form is missing its expected username, password, or verification token fields.");
+  }
+
+  // Preserve all hidden fields from this fresh GET (including district settings,
+  // anti-forgery token, and any future server-issued hidden values).
+  form.set("LogOnDetails.UserName", username);
+  form.set("LogOnDetails.Password", password);
+  // The district form uses this submit control. Its value is currently empty.
+  const submit = loginForm.querySelector('button[name="login"], input[name="login"]');
+  if (submit) form.set("login", submit.getAttribute("value") ?? "");
   if (!form.has("VerificationOption")) form.set("VerificationOption", "UsernamePassword");
 
-  const action = root.querySelector("form[action*='LogOn']")?.getAttribute("action");
-  const result = await s.fetch(new URL(action ?? LOGIN, LOGIN).toString(), {
+  const action = loginForm.getAttribute("action");
+  const result = await s.fetch(new URL(action ?? LOGIN, page.url).toString(), {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
@@ -115,8 +131,10 @@ export async function signIn(s: HacSession, username: string, password: string):
   const after = parse(result.html);
   if (hasCaptcha(after)) throw new HacError("CAPTCHA_REQUIRED", "HAC is asking for a CAPTCHA.");
 
-  const stillOnLogin = !!after.querySelector("input[type=password]") ||
-    /\/Account\/LogOn/i.test(new URL(result.url).pathname);
+  // The login page always contains the hidden tempPW decoy. Detect only the
+  // real credential field or a final LogOn URL, never any password input.
+  const stillOnLogin = !!after.querySelector('input[name="LogOnDetails.Password"]') ||
+    (!!after.querySelector('form[action*="LogOn"]') && /\/Account\/LogOn/i.test(new URL(result.url).pathname));
   if (!stillOnLogin) return;
 
   const msg = clean(
