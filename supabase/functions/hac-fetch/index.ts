@@ -184,7 +184,7 @@ Deno.serve(async (req) => {
       });
       if (accessError) throw accessError;
       const { error: saveError } = await admin.rpc("hac_student_save_password", {
-        p_student: owner, p_username: username, p_password: password
+        p_user: owner, p_username: username, p_password: password
       });
       if (saveError) throw saveError;
       const checkedAt = new Date().toISOString();
