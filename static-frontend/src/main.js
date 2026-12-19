@@ -574,37 +574,22 @@ function updateRefreshControl() {
 }
 async function refresh() {
   if (busy || !supabase || !activeUserId) return;
-  busy = true;
-  const epoch = authEpoch, userId = activeUserId;
-  const refreshHadFocus = document.activeElement?.id === 'refresh';
-  updateRefreshControl(); // keep the existing grades mounted while HAC is checked
-  const loadingStatus = document.querySelector('#dashboard-status');
-  if (loadingStatus) loadingStatus.textContent = 'Checking HAC for updated grades. Your previous grades are still displayed.';
-  try {
-    await loadLatest(epoch, userId);
-    lastError = '';
-  } catch {
-    if (stillCurrent(epoch, userId)) {
-      lastError = 'Refresh failed. Existing snapshot retained.';
-      if (currentSnapshot) { const status = document.querySelector('#dashboard-status'); if (status) status.textContent = lastError; }
-    }
-  } finally {
-    // A sign-out may have invalidated this request. Never re-render protected DOM here.
-    if (stillCurrent(epoch, userId)) {
-      busy = false;
-      updateRefreshControl();
-      const status = document.querySelector('#dashboard-status');
-      if (status) status.textContent = lastError;
-      // Snapshot rendering may replace the focused button. Restore only when
-      // focus was on Refresh before the request, the same authorized view is
-      // still mounted, and the user has not moved focus to another element.
-      if (refreshHadFocus && activeUserId === userId &&
-          document.querySelector('#refresh') && document.activeElement === document.body) {
-        document.querySelector('#refresh').focus();
-      }
-    }
+  const panel = root.querySelector('.hac-sync');
+  const savedButton = root.querySelector('#hac-sync-saved');
+  const username = root.querySelector('#hac-username');
+  const password = root.querySelector('#hac-password');
+  const status = root.querySelector('#hac-sync-status');
+  if (panel) panel.open = true;
+  if (savedButton) {
+    savedButton.click();
+    const dashboardStatus = root.querySelector('#dashboard-status');
+    if (dashboardStatus) dashboardStatus.textContent = 'Checking HAC for updated grades. Your previous grades remain visible.';
+  } else {
+    if (status) status.textContent = 'Enter your HAC S# and password, then select Sync from HAC.';
+    username?.focus();
   }
 }
+
 function scheduleSessionTransition(sessionNow, reason) {
   // Supabase requires onAuthStateChange callbacks to remain synchronous. Defer
   // all SDK calls until after the callback stack has unwound.
