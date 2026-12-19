@@ -15,8 +15,9 @@ const corsFor = (req: Request) => {
   return {
     // Echo only an exact allowed origin; anything else gets the first one, which the browser will reject.
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
-    "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+    "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info, x-supabase-api-version, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
 };
@@ -24,7 +25,7 @@ const STATUS: Record<string, number> = {
   BAD_REQUEST: 400, UNAUTHORIZED: 401, FORBIDDEN: 403, METHOD_NOT_ALLOWED: 405,
   NO_CREDENTIALS: 400, CREDENTIALS_NEED_UPDATE: 409,
   INVALID_CREDENTIALS: 422, ACCOUNT_LOCKED: 423, CAPTCHA_REQUIRED: 409,
-  UNEXPECTED_LOGIN_PAGE: 502, SESSION_EXPIRED: 502, UPSTREAM_ERROR: 502,
+  UNEXPECTED_LOGIN_PAGE: 502, SESSION_EXPIRED: 502, UPSTREAM_ERROR: 502, RATE_LIMITED: 429,
 };
 const str = (v: unknown, max = 128) =>
   typeof v === "string" && v.length > 0 && v.length <= max ? v : null;
