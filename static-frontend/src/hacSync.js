@@ -55,6 +55,7 @@ export function toSnapshot(result) {
   const courses = (Array.isArray(result?.courses) ? result.courses : []).map((course, ci) => ({
     name: String(course?.name || ''),
     grade: toMetric(course?.average),
+    ...(course?.weights && typeof course.weights === 'object' ? { weights: course.weights } : {}),
     assignments: (Array.isArray(course?.assignments) ? course.assignments : []).map((a, ai) => ({
       id: `hac-${ci}-${ai}`,
       name: String(a?.name || ''),
@@ -64,7 +65,10 @@ export function toSnapshot(result) {
       score: {
         earned: toMetric(a?.score, { allowCode: true }),
         possible: toMetric(a?.totalPoints, { allowCode: true })
-      }
+      },
+      percentage: toMetric(a?.percentage),
+      weightedScore: toMetric(a?.weightedScore, { allowCode: true }),
+      weight: toMetric(a?.weight)
     }))
   }));
   return {
