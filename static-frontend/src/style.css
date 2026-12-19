@@ -804,3 +804,8 @@
 .hac-loading-copy { color:var(--hac-muted); line-height:1.65; }
 .hac-loading-indicator { display:flex; align-items:center; gap:13px; margin-top:30px; color:#dce6ef; font-size:13px; }
 .hac-loading-indicator::before { content:""; width:18px; height:18px; flex:0 0 auto; border:2px solid #536477; border-top-color:var(--hac-mint); border-radius:50%; animation:hac-grade-spin .8s linear infinite; }
+
+.hac-sync-forget { border:0; background:transparent; color:#8392a3; font:600 10px/1.4 inherit; padding:8px 2px; cursor:pointer; }
+.hac-sync-forget:hover { color:#e2a2a2; }
+.hac-sync-quiet { flex-wrap:wrap; }
+@media(max-width:520px){.hac-sync-quiet{justify-content:space-between}.hac-sync-quiet #hac-sync-status{flex-basis:100%;order:3;text-align:left}}
