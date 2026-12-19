@@ -1,54 +1,72 @@
-const KEY='hacplus.manual-assignments.v1';
+const MANUAL_KEY='hacplus.manual-assignments.v1';
+const SEEN_KEY='hacplus.recently-seen.v1';
+const PREF_KEY='hacplus.preferences.v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}};
-const save=x=>localStorage.setItem(KEY,JSON.stringify(x));
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback))}catch{return fallback}};
+const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 const val=v=>v&&typeof v==='object'?(v.provenance==='missing'||v.kind==='blank'?null:v.value??v.raw??null):v;
-const gradeOf=c=>{const v=val(c?.grade??c?.average);return v===null||v===''||!Number.isFinite(Number(v))?null:Number(v)};
-const detectedLevel=name=>{const n=String(name||'');if(/\bAP\b|Advanced Placement|AICE|Dual Enrollment/i.test(n))return 'ap';if(/\bHon(?:ors)?\b|Honors/i.test(n))return 'honors';return 'regular'};
+const gradeOf=c=>{const n=Number(val(c?.grade??c?.average));return Number.isFinite(n)?n:null};
+const levelOf=name=>/\bAP\b|Advanced Placement|AICE|Dual Enrollment/i.test(name)?'ap':/\bHon(?:ors)?\b/i.test(name)?'honors':'regular';
+const gradeBand=n=>n>=90?'a':n>=80?'b':n>=70?'c':n>=60?'d':'f';
+const dateValue=a=>a.dateDue?.iso||a.dateDue?.raw||a.dateDueISO||a.dateDueText||a.dateAssigned?.iso||a.dateAssigned?.raw||'';
+const stableId=a=>String(a.id||[a.course,a.name,dateValue(a),val(a.score),val(a.totalPoints)].join('|'));
+const gradeScore=a=>{const earned=val(a.score?.earned??a.earned),possible=val(a.score?.possible??a.possible),pct=val(a.percentage??a.percent);return earned!=null&&possible!=null?earned+' / '+possible:pct!=null?pct+'%':earned!=null?earned:'N/A'};
 export function mountAcademicWorkspace(root,snapshot){
- const shell=root.querySelector('.hac-grade-content'); if(!shell)return;
- const courses=Array.isArray(snapshot?.courses)?snapshot.courses:[];
- console.info('[HACplus assignments] dashboard snapshot', { courses: courses.length, perCourse: courses.map(c=>({ name:c.name, assignmentCount:c.assignmentCount, assignmentsArray:Array.isArray(c.assignments)?c.assignments.length:null })), totalAssignments:courses.reduce((n,c)=>n+(Array.isArray(c.assignments)?c.assignments.length:0),0), warnings:snapshot?.warnings||[] });
- const manual=read();
- const assignments=courses.flatMap(c=>(c.assignments||[]).map(a=>({...a,course:c.name,source:'HAC',dateDueText:a.dateDue?.raw??a.dateDue??'',dateDueISO:a.dateDue?.iso??a.dateDue??'',dateAssignedText:a.dateAssigned?.raw??a.dateAssigned??'',earned:val(a.score),possible:val(a.totalPoints),percent:val(a.percentage)}))).concat(manual.map(a=>({...a,source:'Manual',dateDueText:a.dateDue||'',dateDueISO:a.dateDue||'',earned:a.earned??null,possible:a.possible??null,percent:null})));
- const today=new Date(); today.setHours(0,0,0,0);
- const parseDate=s=>{if(!s)return null;const d=new Date(s);return Number.isNaN(+d)?null:d};
- const upcoming=assignments.filter(a=>{const d=parseDate(a.dateDueISO);return d&&d>=today&&a.earned==null});
- const recent=assignments.filter(a=>a.earned!=null||a.percent!=null).sort((a,b)=>(parseDate(b.dateDueISO)||0)-(parseDate(a.dateDueISO)||0));
- const nav=document.createElement('nav');nav.className='hac-workspace-nav';nav.setAttribute('aria-label','HACplus sections');
- const views=['Overview','Assignments','Upcoming','GPA','Transcript','Reports','Settings'];
- nav.innerHTML=views.map((v,i)=>'<button type="button" data-view="'+v.toLowerCase()+'" class="'+(!i?'active':'')+'">'+v+'</button>').join('');
- const host=document.createElement('section');host.className='hac-workspace-panel';host.id='hac-workspace-panel';
- shell.insertBefore(nav,shell.querySelector('.hac-grade-snapshot'));shell.insertBefore(host,shell.querySelector('.hac-grade-snapshot'));
- const renderList=(items)=>items.length?'<div class="hac-workspace-list">'+items.map(a=>'<article class="hac-workspace-row"><div><strong>'+esc(a.name||'Untitled assignment')+'</strong><small>'+esc(a.course||'')+' · '+esc(a.category||'Assignment')+' · '+esc(a.dateDueText||'No due date')+' · <span class="hac-source-'+a.source.toLowerCase()+'">'+a.source+'</span></small></div><b>'+esc(a.earned!=null?(a.earned+' / '+(a.possible??'?')):a.percent!=null?(a.percent+'%'):'Not graded')+'</b>'+(a.source==='Manual'?'<span class="hac-manual-row-actions"><button type="button" data-edit-manual="'+esc(a.id)+'">Edit</button><button type="button" data-delete-manual="'+esc(a.id)+'">Delete</button></span>':'')+'</article>').join('')+'</div>':'<p class="hac-grade-empty">No assignments are available in this snapshot yet.</p>';
- const render=view=>{
-  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-  if(view==='overview'){host.innerHTML='<div class="hac-workspace-heading"><div><p class="hac-grade-eyebrow">YOUR SCHOOL</p><h2>Academic overview</h2><p>Live HAC records plus clearly separated personal planning.</p></div></div><div class="hac-workspace-stats"><article><small>Courses</small><b>'+courses.length+'</b></article><article><small>HAC assignments</small><b>'+assignments.filter(a=>a.source==='HAC').length+'</b></article><article><small>Upcoming</small><b>'+upcoming.length+'</b></article><article><small>Manual</small><b>'+manual.length+'</b></article></div><h3>Recently graded</h3>'+renderList(recent.slice(0,8));}
-  if(view==='assignments'){host.innerHTML='<div class="hac-workspace-heading"><div><p class="hac-grade-eyebrow">ALL COURSEWORK</p><h2>Assignments</h2><p>Official HAC records and personal entries are labeled separately.</p></div><button id="hac-add-manual" class="hac-grade-button hac-grade-button-primary">Add assignment</button></div>'+renderList(assignments);}
-  if(view==='upcoming'){host.innerHTML='<div class="hac-workspace-heading"><div><p class="hac-grade-eyebrow">WHAT’S NEXT</p><h2>Upcoming assignments</h2><p>Unscored work with a future due date.</p></div></div>'+renderList(upcoming);}
-  if(view==='gpa'){host.innerHTML='<div class="hac-workspace-heading"><div><p class="hac-grade-eyebrow">ACADEMIC PERFORMANCE</p><h2>GPA planner</h2><p>Set each course’s credit and level to calculate weighted and unweighted estimates. These are estimates, not official transcript GPA.</p></div></div><div class="hac-gpa-table"><div class="hac-gpa-head"><span>Course</span><span>Grade</span><span>Credits</span><span>Level</span></div>'+courses.map((c,i)=>'<div class="hac-gpa-row"><span>'+esc(c.name)+'</span><b>'+(gradeOf(c)==null?'—':gradeOf(c).toFixed(1)+'%')+'</b><input aria-label="Credits for '+esc(c.name)+'" type="number" min="0" step=".5" value="1" data-credit="'+i+'"><select aria-label="Course level for '+esc(c.name)+'" data-level="'+i+'"><option value="regular" '+(detectedLevel(c.name)==='regular'?'selected':'')+'>Regular</option><option value="honors" '+(detectedLevel(c.name)==='honors'?'selected':'')+'>Honors</option><option value="ap" '+(detectedLevel(c.name)==='ap'?'selected':'')+'>AP / AICE / Dual Enrollment</option></select></div>').join('')+'</div><p id="hac-gpa-result" class="hac-gpa-result">Enter course credits and levels, then calculate.</p><button id="hac-calc-gpa" class="hac-grade-button hac-grade-button-primary">Calculate weighted & unweighted GPA</button><p class="hac-workspace-note">Uses a standard 4.0 scale (A=4, B=3, C=2, D=1; +/− bands) with +0.5 Honors and +1.0 AP. Your district’s official weighting may differ.</p>';}
-  if(view==='transcript'){host.innerHTML='<div class="hac-workspace-heading"><div><p class="hac-grade-eyebrow">ACADEMIC HISTORY</p><h2>Transcript & credits</h2><p>Current course grades are shown below. Official historical credits require transcript data from HAC.</p></div></div>'+courses.map(c=>'<article class="hac-workspace-row"><div><strong>'+esc(c.name)+'</strong><small>Current course · transcript credit not supplied in current HAC snapshot</small></div><b>'+(gradeOf(c)==null?'—':gradeOf(c).toFixed(1)+'%')+'</b></article>').join('')+'<p class="hac-workspace-note">No historical transcript or earned-credit records were included in the current data response. They will appear here once the source is connected.</p>';}
-  if(view==='reports'){host.innerHTML='<div class="hac-workspace-heading"><div><p class="hac-grade-eyebrow">SCHOOL DOCUMENTS</p><h2>Report cards & progress reports</h2><p>Report documents are not included in the current grade snapshot.</p></div></div><div class="hac-workspace-empty">No report-card or progress-report files were returned by the current HAC integration.</div>';}
-  if(view==='settings'){host.innerHTML='<div class="hac-workspace-heading"><div><p class="hac-grade-eyebrow">PREFERENCES</p><h2>Settings</h2><p>Manage local planning data and your dashboard.</p></div></div><div class="hac-workspace-settings"><article><strong>Manual assignments</strong><p>Saved only in this browser. They never change official HAC records.</p><button id="hac-clear-manual" class="hac-grade-button">Clear manual assignments</button></article><article><strong>HAC connection</strong><p>Use the existing refresh control below to update your school records.</p></article></div>';}
-  host.querySelector('#hac-add-manual')?.addEventListener('click',()=>openEditor());
-  host.querySelectorAll('[data-edit-manual]').forEach(b=>b.addEventListener('click',()=>openEditor(read().find(a=>a.id===b.dataset.editManual))));
-  host.querySelectorAll('[data-delete-manual]').forEach(b=>b.addEventListener('click',()=>{save(read().filter(a=>a.id!==b.dataset.deleteManual));render(view)}));
-  host.querySelector('#hac-calc-gpa')?.addEventListener('click',()=>{
-   let total=0,weighted=0,credits=0;
-   const points=n=>n>=90?4:n>=80?3:n>=70?2:n>=60?1:0;
-   courses.forEach((c,i)=>{const g=gradeOf(c);const cr=Number(host.querySelector('[data-credit="'+i+'"]')?.value||0);const level=host.querySelector('[data-level="'+i+'"]')?.value||'regular';if(g==null||cr<=0)return;const p=points(g);total+=p*cr;weighted+=(p+(level==='ap'?1:level==='honors'?.5:0))*cr;credits+=cr;});
-   host.querySelector('#hac-gpa-result').textContent=credits?('Unweighted GPA: '+(total/credits).toFixed(2)+' · Weighted GPA: '+(weighted/credits).toFixed(2)+' · Credits counted: '+credits):'Enter valid grades and positive credits.';
-  });
-  host.querySelector('#hac-clear-manual')?.addEventListener('click',()=>{if(confirm('Delete all locally saved manual assignments?')){save([]);render('settings')}});
+ const shell=root.querySelector('.hac-grade-content');if(!shell)return;
+ const courses=(Array.isArray(snapshot?.courses)?snapshot.courses:[]).filter(c=>c&&c.name&&!/^unassigned course$/i.test(c.name));
+ const manual=read(MANUAL_KEY,[]);
+ const prefs=read(PREF_KEY,{theme:'midnight',colors:{a:'#14b8a6',b:'#60a5fa',c:'#f59e0b',d:'#f97316',f:'#ef4444'}});
+ const all=courses.flatMap(c=>(c.assignments||[]).map(a=>({...a,course:c.name,source:'HAC',dateDueText:a.dateDue?.raw??a.dateDue??'',dateDueISO:a.dateDue?.iso??a.dateDue??'',earned:val(a.score?.earned),possible:val(a.score?.possible),percent:val(a.percentage)}))).concat(manual.map(a=>({...a,source:'Manual',dateDueText:a.dateDue||'',dateDueISO:a.dateDue||'',course:a.course||'Manual'})));
+ const seen=new Set(read(SEEN_KEY,[]));
+ const newGraded=all.filter(a=>(a.earned!=null||a.percent!=null||a.score?.earned?.value!=null)&&!seen.has(stableId(a))).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
+ const upcoming=all.filter(a=>{const d=Date.parse(dateValue(a));return Number.isFinite(d)&&d>=Date.now()&&a.earned==null&&a.percent==null});
+ const name=(snapshot?.student?.name||snapshot?.student_name||snapshot?.studentName||'there').split(' ')[0];
+ shell.querySelectorAll(':scope > .hac-grade-hero,:scope > .hac-grade-snapshot,:scope > .hac-grade-checked,:scope > .hac-grade-course-section,:scope > .hac-grade-whatif,:scope > #hac-sync-mount,:scope > #dashboard-status,:scope > .hac-grade-footer').forEach(el=>el.hidden=true);
+ const nav=document.createElement('nav');nav.className='hac-app-dock';nav.setAttribute('aria-label','Main navigation');
+ nav.innerHTML='<button data-tab="home" class="active" aria-label="Home"><span>⌂</span><small>Home</small></button><button data-tab="courses" aria-label="Courses"><span>▤</span><small>Courses</small></button><button data-tab="calendar" aria-label="Calendar"><span>▦</span><small>Calendar</small></button><button data-tab="settings" aria-label="Settings"><span>⚙</span><small>Settings</small></button>';
+ const panel=document.createElement('section');panel.className='hac-app-view';panel.id='hac-app-view';
+ shell.prepend(panel);shell.append(nav);
+ const gradeColor=n=>prefs.colors[gradeBand(n)]||prefs.colors.a;
+ const gradePill=n=>n==null?'<span class="hac-app-grade na">—</span>':'<span class="hac-app-grade" style="--grade-color:'+gradeColor(n)+'">'+n.toFixed(1)+'%</span>';
+ const heading=(eyebrow,title,sub='')=>'<header class="hac-app-heading"><span>'+esc(eyebrow)+'</span><h1>'+title+'</h1>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</header>';
+ const assignmentCard=a=>'<article class="hac-app-assignment"><div><b>'+esc(a.name||'Untitled assignment')+'</b><small>'+esc(a.course)+' · '+esc(a.category||'Assignment')+' · '+esc(dateValue(a)||'No date')+'</small></div><strong>'+esc(gradeScore(a))+'</strong></article>';
+ const markSeen=items=>{const ids=items.map(stableId);write(SEEN_KEY,[...new Set([...seen,...ids])].slice(-1500));};
+ const show=(tab,courseIndex=null)=>{
+  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  if(tab==='home'){
+   const visible=newGraded.slice(0,12);markSeen(visible);
+   panel.innerHTML=heading('HAC+ · YOUR SCHOOL','Welcome'+(name==='there'?'':', '+esc(name)))+'<section class="hac-app-section"><div class="hac-app-section-title"><h2>Recently graded</h2><span>NEW</span></div>'+(visible.length?'<div class="hac-recent-viewport"><div class="hac-recent-track">'+visible.map(a=>'<article class="hac-recent-card"><div><b>'+esc(a.name)+'</b><small>'+esc(a.course)+'</small></div><strong>'+esc(gradeScore(a))+'</strong></article>').join('')+'</div></div>':'<p class="hac-app-empty">You’re all caught up. Newly graded assignments will appear here.</p>')+'</section><section class="hac-app-section"><div class="hac-app-section-title"><h2>Upcoming assignments</h2><button data-open="calendar">View all ›</button></div>'+(upcoming.length?upcoming.slice(0,5).map(assignmentCard).join(''):'<p class="hac-app-empty">No upcoming ungraded assignments found.</p>')+'</section>';
+   const track=panel.querySelector('.hac-recent-track');if(track&&visible.length>2&&!matchMedia('(prefers-reduced-motion: reduce)').matches){track.classList.add('auto-scroll');}
+  }
+  if(tab==='courses'&&courseIndex==null){
+   panel.innerHTML=heading('YOUR CLASSES','Courses','Choose a course to view its current grade and every assignment.')+'<div class="hac-app-course-list">'+courses.map((c,i)=>'<button class="hac-app-course" data-course="'+i+'"><span><b>'+esc(c.name.replace(/^\s*\d+\s*-\s*\d+\s*/,''))+'</b><small>'+(c.assignments?.length||0)+' assignments</small></span>'+gradePill(gradeOf(c))+'<i>›</i></button>').join('')+'</div>';
+  }
+  if(tab==='courses'&&courseIndex!=null){
+   const c=courses[courseIndex];if(!c)return show('courses');
+   panel.innerHTML='<button class="hac-app-back" data-back>‹ All courses</button>'+heading('COURSE DETAILS',esc(c.name.replace(/^\s*\d+\s*-\s*\d+\s*/,'')),(c.assignments?.length||0)+' assignments')+'<div class="hac-app-course-grade">'+gradePill(gradeOf(c))+'<span>Current grade</span></div><h2 class="hac-app-subheading">All assignments</h2>'+(c.assignments?.length?c.assignments.map(a=>assignmentCard({...a,course:c.name})).join(''):'<p class="hac-app-empty">No assignments were returned for this course.</p>');
+  }
+  if(tab==='calendar'){
+   panel.innerHTML=heading('YOUR WORK','Upcoming assignments','Due dates and ungraded work.')+(upcoming.length?upcoming.sort((a,b)=>String(dateValue(a)).localeCompare(String(dateValue(b)))).map(assignmentCard).join(''):'<p class="hac-app-empty">No upcoming ungraded assignments found.</p>');
+  }
+  if(tab==='settings'){
+   panel.innerHTML=heading('PERSONALIZE','Settings','Make HAC+ feel the way you want.')+'<section class="hac-settings-group"><h2>App theme</h2><div class="hac-theme-grid">'+[['midnight','Midnight'],['aurora','Aurora'],['slate','Slate'],['light','Light']].map(([v,l])=>'<button data-theme="'+v+'" class="'+(prefs.theme===v?'selected':'')+'"><i class="theme-swatch '+v+'"></i>'+l+'</button>').join('')+'</div></section><section class="hac-settings-group"><h2>Grade colors</h2>'+[['a','A · 90–100'],['b','B · 80–89'],['c','C · 70–79'],['d','D · 60–69'],['f','F · Below 60']].map(([k,l])=>'<label class="hac-color-setting">'+l+'<input type="color" data-color="'+k+'" value="'+esc(prefs.colors[k])+'"></label>').join('')+'</section><section class="hac-settings-group"><h2>Recently graded</h2><p>Assignments appear once when first graded. Reset to show the current graded assignments again.</p><button class="hac-app-secondary" data-reset-seen>Reset recently graded</button></section><section class="hac-settings-group"><h2>Manual assignments</h2><p>Personal entries are kept separate from official HAC records.</p><button class="hac-app-primary" data-add-manual>Add manual assignment</button></section>';
+  }
  };
- const openEditor=(existing=null)=>{
-  const form=document.createElement('div');form.className='hac-manual-editor';
-  form.innerHTML='<form id="hac-manual-form"><h3>'+(existing?'Edit':'Add')+' manual assignment</h3><label>Assignment name<input name="name" maxlength="120" required></label><label>Course<select name="course">'+courses.map(c=>'<option>'+esc(c.name)+'</option>').join('')+'</select></label><label>Category<input name="category" maxlength="60" placeholder="Homework, Quiz, Test"></label><label>Due date<input name="dateDue" type="date"></label><label>Points earned<input name="earned" type="number" min="0" step="any"></label><label>Points possible<input name="possible" type="number" min="0.01" step="any"></label><div class="hac-manual-actions"><button class="hac-grade-button hac-grade-button-primary" type="submit">Save manual assignment</button><button class="hac-grade-button" type="button" id="hac-cancel-manual">Cancel</button></div></form>';
-  host.prepend(form);const f=form.querySelector('form');
-  if(existing)for(const [k,v] of Object.entries(existing)){const input=f.elements.namedItem(k);if(input)input.value=v??''}
-  form.querySelector('#hac-cancel-manual').onclick=()=>form.remove();
-  f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));const earned=d.earned===''?null:Number(d.earned),possible=d.possible===''?null:Number(d.possible);const item={...existing,...d,id:existing?.id||'manual-'+crypto.randomUUID(),source:'Manual',earned,possible};save(existing?read().map(a=>a.id===existing.id?item:a):[...read(),item]);render('assignments')};
- };
- nav.addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)render(b.dataset.view)});
- render('overview');
+ panel.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab)show(b.dataset.tab);
+  if(b.dataset.open)show(b.dataset.open);
+  if(b.dataset.course!=null)show('courses',Number(b.dataset.course));
+  if(b.hasAttribute('data-back'))show('courses');
+  if(b.dataset.theme){prefs.theme=b.dataset.theme;write(PREF_KEY,prefs);applyTheme();show('settings');}
+  if(b.hasAttribute('data-reset-seen')){write(SEEN_KEY,[]);location.reload();}
+  if(b.hasAttribute('data-add-manual'))openManualEditor();
+ });
+ panel.addEventListener('change',e=>{if(e.target.dataset.color){prefs.colors[e.target.dataset.color]=e.target.value;write(PREF_KEY,prefs);applyTheme();}});
+ function applyTheme(){document.documentElement.dataset.hacTheme=prefs.theme;document.documentElement.style.setProperty('--hac-app-a',prefs.colors.a);}
+ function openManualEditor(){
+  const wrap=document.createElement('div');wrap.className='hac-manual-modal';wrap.innerHTML='<form><button type="button" class="close">×</button><h2>Add manual assignment</h2><label>Assignment<input name="name" required maxlength="120"></label><label>Course<select name="course">'+courses.map(c=>'<option>'+esc(c.name)+'</option>').join('')+'</select></label><label>Category<input name="category" placeholder="Homework, quiz, test"></label><label>Due date<input name="dateDue" type="date"></label><label>Points earned<input name="earned" type="number" step="any"></label><label>Points possible<input name="possible" type="number" step="any"></label><button class="hac-app-primary">Save manual assignment</button></form>';
+  document.body.append(wrap);wrap.querySelector('.close').onclick=()=>wrap.remove();wrap.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));manual.push({...d,id:'manual-'+crypto.randomUUID(),earned:d.earned===''?null:Number(d.earned),possible:d.possible===''?null:Number(d.possible)});write(MANUAL_KEY,manual);wrap.remove();show('settings');};
+ }
+ applyTheme();show('home');
 }
