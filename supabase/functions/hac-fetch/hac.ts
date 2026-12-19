@@ -238,10 +238,10 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   }
   console.info("[HACplus assignments] existing course grades", { courses: coursesByName.size, names: [...coursesByName.values()].map(c => c.name) });
   let activeCourse = "";
-  const normalize = (v: string) => clean(v).toLowerCase().replace(/\\s+/g, " ").replace(/[:*]/g, "");
+  const normalize = (v: string) => clean(v).toLowerCase().replace(/\s+/g, " ").replace(/[:*]/g, "");
   const courseHeading = (text: string) => {
     const t = clean(text);
-    const m = t.match(/^(\\d{5,}\\s*-\\s*\\d+\\s+.+?)(?:\\s*\\(Last Updated:.*)?$/i);
+    const m = t.match(/^(\d{5,}\s*-\s*\d+\s+.+?)(?:\s*\(Last Updated:.*)?$/i);
     return m?.[1] ?? "";
   };
   const headerRow = (cells: HTMLElement[]) => {
