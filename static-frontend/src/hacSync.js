@@ -59,6 +59,8 @@ export function toSnapshot(result) {
       id: `hac-${ci}-${ai}`,
       name: String(a?.name || ''),
       category: String(a?.category || ''),
+      dateDue: String(a?.dateDue?.raw || a?.dateDue?.iso || ''),
+      dateAssigned: String(a?.dateAssigned?.raw || a?.dateAssigned?.iso || ''),
       score: {
         earned: toMetric(a?.score, { allowCode: true }),
         possible: toMetric(a?.totalPoints, { allowCode: true })
