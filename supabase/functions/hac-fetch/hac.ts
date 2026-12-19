@@ -267,6 +267,9 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   // "Unassigned course" bucket: unidentified rows are excluded and diagnosed.
   let elementIndex = 0;
   for (const table of tables) {
+    // Ignore layout tables that wrap the real assignment tables; parsing both
+    // would duplicate every nested assignment row.
+    if (table.querySelector("table")) continue;
     const tableIndex = allElements.indexOf(table);
     for (; elementIndex < tableIndex; elementIndex++) {
       const el = allElements[elementIndex];
