@@ -778,3 +778,15 @@
   .hac-sync-grid { grid-template-columns: 1fr; }
   .hac-sync-actions .hac-grade-button { flex: 1 1 100%; }
 }
+
+
+/* Recently graded list — uses the existing HACplus grade palette and spacing. */
+.hac-grade-recent-list{display:grid;gap:0;margin:0;padding:0;list-style:none;border:1px solid #354456;border-radius:14px;background:rgb(23 34 48 / 88%);overflow:hidden}
+.hac-grade-recent-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 15px;border-top:1px solid #2d3b4b}
+.hac-grade-recent-item:first-child{border-top:0}
+.hac-grade-recent-copy{display:grid;gap:3px;min-width:0}
+.hac-grade-recent-copy strong{color:#e5eaf0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.hac-grade-recent-copy span,.hac-grade-recent-copy time,.hac-grade-assignment-date{color:#8998a9;font-size:11px}
+.hac-grade-recent-score{color:#dce6ef;font-size:13px;font-weight:750;text-align:right;font-variant-numeric:tabular-nums}
+.hac-grade-assignment-date{display:block}
+@media(max-width:420px){.hac-grade-recent-item{padding:12px;gap:8px}.hac-grade-recent-score{font-size:12px}}
