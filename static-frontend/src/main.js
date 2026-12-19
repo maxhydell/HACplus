@@ -142,6 +142,7 @@ function renderDashboard(snapshot, stale = false) {
         <div class="hac-grade-assignment-copy">
           <span class="hac-grade-assignment-name">${safe(assignment?.name || 'Untitled assignment')}</span>
           ${assignment?.category ? `<span class="hac-grade-category">${safe(assignment.category)}</span>` : ''}
+          ${assignment?.dateDue || assignment?.dateAssigned ? `<time class="hac-grade-assignment-date">${safe(assignment.dateDue || assignment.dateAssigned)}</time>` : ''}
         </div>
         <div class="hac-grade-score">
           <span class="hac-grade-score-value">${scoreDisplay(assignment?.score)}</span>
@@ -170,6 +171,23 @@ function renderDashboard(snapshot, stale = false) {
             : '<p class="hac-grade-empty">No assignments in this snapshot.</p>'}
         </div>
       </details>`;
+  }).join('');
+
+  const recentAssignments = courses.flatMap(course => (course?.assignments || []).map(assignment => ({ course: course?.name || 'Unnamed course', ...assignment })))
+    .filter(assignment => assignment.dateDue || assignment.dateAssigned)
+    .sort((a, b) => String(b.dateDue || b.dateAssigned || '').localeCompare(String(a.dateDue || a.dateAssigned || '')))
+    .slice(0, 12);
+  const recentMarkup = recentAssignments.map(assignment => {
+    const date = assignment.dateDue || assignment.dateAssigned || '';
+    const score = scoreDisplay(assignment.score);
+    return `<li class="hac-grade-recent-item">
+      <div class="hac-grade-recent-copy">
+        <strong>${safe(assignment.name || 'Untitled assignment')}</strong>
+        <span>${safe(assignment.course)} · ${safe(assignment.category || 'Assignment')}</span>
+        <time>${safe(date)}</time>
+      </div>
+      <span class="hac-grade-recent-score">${safe(score)}</span>
+    </li>`;
   }).join('');
 
   const first = courses[0];
@@ -221,6 +239,19 @@ function renderDashboard(snapshot, stale = false) {
             : '<span>Unavailable</span>'}
         </p>
         <p class="hac-grade-refresh-note">Refresh reloads this saved snapshot, not HAC.</p>
+
+        <section class="hac-grade-course-section hac-grade-recent-section" id="recently-graded" aria-labelledby="hac-grade-recent-title">
+          <div class="hac-grade-section-heading">
+            <div>
+              <p class="hac-grade-eyebrow">LATEST RESULTS</p>
+              <h2 id="hac-grade-recent-title">Recently Graded</h2>
+              <p>Your newest graded assignments across all courses.</p>
+            </div>
+          </div>
+          <ul class="hac-grade-recent-list">
+            ${recentMarkup || '<li class="hac-grade-empty">No dated assignments are available yet.</li>'}
+          </ul>
+        </section>
 
         <section class="hac-grade-course-section" id="courses" aria-labelledby="hac-grade-courses-title">
           <div class="hac-grade-section-heading">
