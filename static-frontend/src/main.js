@@ -541,7 +541,7 @@ async function signOut() {
   if (passwordField) passwordField.value = '';
   authEpoch += 1; // invalidate all outstanding reads before changing the auth state
   activeUserId = null; currentSnapshot = null; busy = false; inFlight = null;
-  if (privateModeActive()) renderPrivateLogin('You have signed out.'); else renderLogin('You have signed out.');
+  renderPrivateLogin('You have signed out.');
   if (supabase) await supabase.auth.signOut().catch(() => undefined);
 }
 async function loadLatest(epoch = authEpoch, expectedUserId = null) {
@@ -586,19 +586,9 @@ function updateRefreshControl() {
 async function refresh() {
   if (busy || !supabase) return;
   const panel = root.querySelector('.hac-sync');
-  const savedButton = root.querySelector('#hac-sync-saved');
   const username = root.querySelector('#hac-username');
-  const password = root.querySelector('#hac-password');
-  const status = root.querySelector('#hac-sync-status');
   if (panel) panel.open = true;
-  if (savedButton) {
-    savedButton.click();
-    const dashboardStatus = root.querySelector('#dashboard-status');
-    if (dashboardStatus) dashboardStatus.textContent = 'Checking HAC for updated grades. Your previous grades remain visible.';
-  } else {
-    if (status) status.textContent = 'Enter your HAC S# and password, then select Sync from HAC.';
-    username?.focus();
-  }
+  username?.focus();
 }
 
 function scheduleSessionTransition(sessionNow, reason) {
