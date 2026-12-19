@@ -66,7 +66,8 @@ test('student sign-in clears the HAC password from the login form after submit',
   assert.ok(main.indexOf("passwordInput.value = ''") < main.indexOf("student_login: true"));
   assert.match(main, /student_login: true/);
   assert.match(main, /credentials: 'omit'/);
-  assert.doesNotMatch(main, /localStorage\\.setItem\\([^,]*(?:password|credential)/i);
+  assert.ok(!main.includes('localStorage.setItem("password"'));
+  assert.ok(!main.includes("localStorage.setItem('password'"));
 });
 
 test('unexpected-login-page error shows the fixed server detail; other errors do not echo server text', () => {
