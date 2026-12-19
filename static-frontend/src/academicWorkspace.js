@@ -53,8 +53,10 @@ export function mountAcademicWorkspace(root,snapshot){
    panel.innerHTML=heading('YOUR WORK','Upcoming assignments','Due dates and ungraded work.')+(upcoming.length?upcoming.sort((a,b)=>String(dateValue(a)).localeCompare(String(dateValue(b)))).map(assignmentCard).join(''):'<p class="hac-app-empty">No upcoming ungraded assignments found.</p>');
   }
   if(tab==='settings'){
+   const syncMount=shell.querySelector('#hac-sync-mount');
    panel.innerHTML=heading('PERSONALIZE','Settings','Make HAC+ feel the way you want.')+'<section class="hac-settings-group"><h2>App theme</h2><div class="hac-theme-grid">'+[['midnight','Midnight'],['aurora','Aurora'],['slate','Slate'],['light','Light']].map(([v,l])=>'<button data-theme="'+v+'" class="'+(prefs.theme===v?'selected':'')+'"><i class="theme-swatch '+v+'"></i>'+l+'</button>').join('')+'</div></section><section class="hac-settings-group"><h2>Grade colors</h2>'+[['a','A · 90–100'],['b','B · 80–89'],['c','C · 70–79'],['d','D · 60–69'],['f','F · Below 60']].map(([k,l])=>'<label class="hac-color-setting">'+l+'<input type="color" data-color="'+k+'" value="'+esc(prefs.colors[k])+'"></label>').join('')+'</section><section class="hac-settings-group"><h2>Recently graded</h2><p>Assignments appear once when first graded. Reset to show the current graded assignments again.</p><button class="hac-app-secondary" data-reset-seen>Reset recently graded</button></section><section class="hac-settings-group"><h2>Manual assignments</h2><p>Personal entries are kept separate from official HAC records.</p><button class="hac-app-primary" data-add-manual>Add manual assignment</button></section>';
   }
+  const syncMount=shell.querySelector('#hac-sync-mount');if(syncMount&&tab==='settings')panel.querySelector('#hac-sync-slot')?.append(syncMount);
  };
  panel.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
