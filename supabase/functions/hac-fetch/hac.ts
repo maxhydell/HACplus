@@ -10,7 +10,8 @@ export class HacError extends Error {
   }
 }
 
-const HOST = "homeaccess.stjohns.k12.fl.us";
+const HOST = "homeaccesscenter.stjohns.k12.fl.us"; // the address HAC itself uses
+const ALT_HOST = "homeaccess.stjohns.k12.fl.us"; // older address; redirects to it are also allowed
 const LOGIN = `https://${HOST}/HomeAccess/Account/LogOn`;
 const LOGOFF = `https://${HOST}/HomeAccess/Account/LogOff`;
 const GRADES = `https://${HOST}/HomeAccess/Content/Student/Assignments.aspx`;
@@ -43,7 +44,8 @@ export class HacSession {
     let method = init.method ?? "GET";
     let body = init.body;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      if (new URL(current).host !== HOST) {
+      const h = new URL(current).host;
+      if (h !== HOST && h !== ALT_HOST) {
         throw new HacError("UPSTREAM_ERROR", "Unexpected redirect target.");
       }
       const headers = new Headers(init.headers);
