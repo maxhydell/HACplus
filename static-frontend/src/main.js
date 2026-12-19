@@ -682,7 +682,11 @@ async function boot() {
       }
     }
   });
-  if (privateMode) renderPrivateLogin(); else renderLogin();
+  if (privateMode) {
+    renderPrivateLogin();
+    return; // Student identity is established by the HAC credentials, not a Supabase user session.
+  }
+  renderLogin();
   // Register the synchronous listener before boot lookup to avoid missing a sign-in.
   supabase.auth.onAuthStateChange((event, sessionNow) => {
     if (event === 'SIGNED_OUT') {
