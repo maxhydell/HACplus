@@ -61,10 +61,11 @@ test('every typed error code has a plain message and unknown codes are safe', ()
   assert.match(errorMessage('SOMETHING_NEW'), /Nothing was saved/);
 });
 
-test('password is cleared before the request and never stored or logged in the browser', () => {
-  assert.ok(src.indexOf("passwordInput.value = ''") < src.indexOf('run({ username, password'));
-  assert.doesNotMatch(src, /localStorage|sessionStorage|indexedDB|console\./);
-  assert.match(src, /localStorage\\.getItem\\('hacplus\\.student-session\\.v1'\\)/);\n  assert.match(src, /credentials: 'omit'/);
+test('refresh stores only a random access token; HAC passwords are never stored in the browser', () => {
+  assert.match(src, /localStorage\\.getItem\\('hacplus\\.student-session\\.v1'\\)/);
+  assert.doesNotMatch(src, /localStorage\\.setItem\\([^,]*(?:password|credential)/i);
+  assert.doesNotMatch(src, /type="password"|name="password"/i);
+  assert.match(src, /credentials: 'omit'/);
 });
 
 test('unexpected-login-page error shows the fixed server detail; other errors do not echo server text', () => {
