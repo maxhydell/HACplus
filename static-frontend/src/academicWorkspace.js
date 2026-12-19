@@ -2,22 +2,23 @@ const KEY='hacplus.manual-assignments.v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}};
 const save=x=>localStorage.setItem(KEY,JSON.stringify(x));
-const gradeOf=c=>{const v=c?.grade?.value??c?.average?.value??null;return Number.isFinite(Number(v))?Number(v):null};
+const val=v=>v&&typeof v==='object'?(v.provenance==='missing'?null:v.value??v.raw??null):v;
+const gradeOf=c=>{const v=val(c?.grade??c?.average);return Number.isFinite(Number(v))?Number(v):null};
 export function mountAcademicWorkspace(root,snapshot){
  const shell=root.querySelector('.hac-grade-content'); if(!shell)return;
  const courses=Array.isArray(snapshot?.courses)?snapshot.courses:[];
  const manual=read();
- const assignments=courses.flatMap(c=>(c.assignments||[]).map(a=>({...a,course:c.name,source:'HAC'}))).concat(manual.map(a=>({...a,source:'Manual'})));
+ const assignments=courses.flatMap(c=>(c.assignments||[]).map(a=>({...a,course:c.name,source:'HAC',dateDueText:a.dateDue?.raw??a.dateDue??'',dateDueISO:a.dateDue?.iso??a.dateDue??'',dateAssignedText:a.dateAssigned?.raw??a.dateAssigned??'',earned:val(a.score),possible:val(a.totalPoints),percent:val(a.percentage)}))).concat(manual.map(a=>({...a,source:'Manual',dateDueText:a.dateDue||'',dateDueISO:a.dateDue||'',earned:a.earned??null,possible:a.possible??null,percent:null})));
  const today=new Date(); today.setHours(0,0,0,0);
  const parseDate=s=>{if(!s)return null;const d=new Date(s);return Number.isNaN(+d)?null:d};
- const upcoming=assignments.filter(a=>{const d=parseDate(a.dateDue);return d&&d>=today&&!a.score?.earned?.value});
- const recent=assignments.filter(a=>a.score?.earned?.value!=null||a.percentage?.value!=null).sort((a,b)=>(parseDate(b.dateDue)||0)-(parseDate(a.dateDue)||0));
+ const upcoming=assignments.filter(a=>{const d=parseDate(a.dateDueISO);return d&&d>=today&&a.earned==null});
+ const recent=assignments.filter(a=>a.earned!=null||a.percent!=null).sort((a,b)=>(parseDate(b.dateDueISO)||0)-(parseDate(a.dateDueISO)||0));
  const nav=document.createElement('nav');nav.className='hac-workspace-nav';nav.setAttribute('aria-label','HACplus sections');
  const views=['Overview','Assignments','Upcoming','GPA','Transcript','Reports','Settings'];
  nav.innerHTML=views.map((v,i)=>'<button type="button" data-view="'+v.toLowerCase()+'" class="'+(!i?'active':'')+'">'+v+'</button>').join('');
  const host=document.createElement('section');host.className='hac-workspace-panel';host.id='hac-workspace-panel';
  shell.insertBefore(nav,shell.querySelector('.hac-grade-snapshot'));shell.insertBefore(host,shell.querySelector('.hac-grade-snapshot'));
- const renderList=(items)=>items.length?'<div class="hac-workspace-list">'+items.map(a=>'<article class="hac-workspace-row"><div><strong>'+esc(a.name||'Untitled assignment')+'</strong><small>'+esc(a.course||'')+' · '+esc(a.category||'Assignment')+' · '+esc(a.dateDue||'No due date')+' · <span class="hac-source-'+a.source.toLowerCase()+'">'+a.source+'</span></small></div><b>'+esc(a.score?.earned?.value!=null?(a.score.earned.value+' / '+(a.score.possible?.value??'?')):a.percentage?.value!=null?(a.percentage.value+'%'):'Not graded')+'</b></article>').join('')+'</div>':'<p class="hac-grade-empty">No assignments are available in this snapshot yet.</p>';
+ const renderList=(items)=>items.length?'<div class="hac-workspace-list">'+items.map(a=>'<article class="hac-workspace-row"><div><strong>'+esc(a.name||'Untitled assignment')+'</strong><small>'+esc(a.course||'')+' · '+esc(a.category||'Assignment')+' · '+esc(a.dateDueText||'No due date')+' · <span class="hac-source-'+a.source.toLowerCase()+'">'+a.source+'</span></small></div><b>'+esc(a.earned!=null?(a.earned+' / '+(a.possible??'?')):a.percent!=null?(a.percent+'%'):'Not graded')+'</b></article>').join('')+'</div>':'<p class="hac-grade-empty">No assignments are available in this snapshot yet.</p>';
  const render=view=>{
   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   if(view==='overview'){host.innerHTML='<div class="hac-workspace-heading"><div><p class="hac-grade-eyebrow">YOUR SCHOOL</p><h2>Academic overview</h2><p>Live HAC records plus clearly separated personal planning.</p></div></div><div class="hac-workspace-stats"><article><small>Courses</small><b>'+courses.length+'</b></article><article><small>HAC assignments</small><b>'+assignments.filter(a=>a.source==='HAC').length+'</b></article><article><small>Upcoming</small><b>'+upcoming.length+'</b></article><article><small>Manual</small><b>'+manual.length+'</b></article></div><h3>Recently graded</h3>'+renderList(recent.slice(0,8));}
@@ -38,7 +39,7 @@ export function mountAcademicWorkspace(root,snapshot){
  };
  const openEditor=()=>{
   const form=document.createElement('div');form.className='hac-manual-editor';form.innerHTML='<form id="hac-manual-form"><h3>Add manual assignment</h3><label>Assignment name<input name="name" maxlength="120" required></label><label>Course<select name="course">'+courses.map(c=>'<option>'+esc(c.name)+'</option>').join('')+'</select></label><label>Category<input name="category" maxlength="60" placeholder="Homework, Quiz, Test"></label><label>Due date<input name="dateDue" type="date"></label><div class="hac-manual-actions"><button class="hac-grade-button hac-grade-button-primary" type="submit">Save manual assignment</button><button class="hac-grade-button" type="button" id="hac-cancel-manual">Cancel</button></div></form>';
-  host.prepend(form);form.querySelector('#hac-cancel-manual').onclick=()=>form.remove();form.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));save([...read(),{...d,id:'manual-'+crypto.randomUUID(),source:'Manual',score:null}]);render('assignments')};
+  host.prepend(form);form.querySelector('#hac-cancel-manual').onclick=()=>form.remove();form.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));save([...read(),{...d,id:'manual-'+crypto.randomUUID(),source:'Manual',earned:null,possible:null}]);render('assignments')};
  };
  nav.addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)render(b.dataset.view)});
  render('overview');
