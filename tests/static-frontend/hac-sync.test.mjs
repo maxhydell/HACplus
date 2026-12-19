@@ -61,13 +61,13 @@ test('every typed error code has a plain message and unknown codes are safe', ()
   assert.match(errorMessage('SOMETHING_NEW'), /Nothing was saved/);
 });
 
-test('student sign-in clears the HAC password from the login form after submit', async () => {
+test('student sign-in clears the HAC password and does not persist it in browser storage', async () => {
   const main = await readFile(new URL('../../static-frontend/src/main.js', import.meta.url), 'utf8');
   assert.ok(main.indexOf("passwordInput.value = ''") < main.indexOf("student_login: true"));
-  assert.match(main, /student_login: true/);
-  assert.match(main, /credentials: 'omit'/);
-  assert.ok(!main.includes('localStorage.setItem("password"'));
+  assert.ok(main.includes("student_login: true"));
+  assert.ok(main.includes("credentials: 'omit'"));
   assert.ok(!main.includes("localStorage.setItem('password'"));
+  assert.ok(!main.includes('localStorage.setItem("password"'));
 });
 
 test('unexpected-login-page error shows the fixed server detail; other errors do not echo server text', () => {
