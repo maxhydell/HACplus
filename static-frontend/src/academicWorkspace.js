@@ -54,14 +54,14 @@ export function mountAcademicWorkspace(root,snapshot){
    const track=panel.querySelector('.hac-recent-track');if(track){if(visible.length>2&&!matchMedia('(prefers-reduced-motion: reduce)').matches)track.classList.add('auto-scroll');if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{const ids=entries.filter(x=>x.isIntersecting&&x.intersectionRatio>=0.55).map(x=>x.target.dataset.seenId).filter(Boolean);if(ids.length){markSeen(ids.map(id=>({id})));ids.forEach(id=>{seen.add(id);});}}, {root:panel.querySelector('.hac-recent-viewport'),threshold:[0.55]});track.querySelectorAll('.hac-recent-card').forEach(card=>observer.observe(card));}track.addEventListener('touchstart',()=>{track.style.animationPlayState='paused';},{passive:true});track.addEventListener('touchend',()=>{track.style.animationPlayState='running';},{passive:true});}
   }
   if(tab==='courses'&&courseIndex==null){
-   panel.innerHTML=heading('YOUR CLASSES','Courses','Choose a course to view its current grade and every assignment.')+'<section class="hac-gpa-summary"><div><small>UNWEIGHTED GPA</small><b>'+(unweightedGpa==null?'—':unweightedGpa.toFixed(2))+'</b></div><div><small>WEIGHTED GPA</small><b>'+(weightedGpa==null?'—':weightedGpa.toFixed(2))+'</b></div><p>Estimated on a 4.0 scale. AP courses receive +1.0 and Honors +0.5 based on course names. Each course currently counts as 1 credit.</p></section><div class="hac-app-course-list">'+visibleCourses.map(c=>{const i=courses.indexOf(c);return '<div class="hac-course-row"><button class="hac-app-course" data-course="'+i+'"><span><b>'+esc(displayCourseName(c.name))+'</b><small>'+(c.assignments?.length||0)+' assignments</small></span>'+gradePill(gradeOf(c))+'<i>›</i></button><button class="hac-course-hide" data-hide-course="'+i+'">Remove</button></div>';}).join('')+'</div>';
+   panel.innerHTML=heading('YOUR CLASSES','Courses','Choose a course to view its current grade and every assignment.')+'<section class="hac-gpa-summary"><div><small>UNWEIGHTED GPA</small><b>'+(unweightedGpa==null?'—':unweightedGpa.toFixed(2))+'</b></div><div><small>WEIGHTED GPA</small><b>'+(weightedGpa==null?'—':weightedGpa.toFixed(2))+'</b></div><p>Estimated on a 4.0 scale. AP courses receive +1.0 and Honors +0.5 based on course names. Each course currently counts as 1 credit.</p></section><div class="hac-app-course-list">'+visibleCourses.map(c=>{const i=courses.indexOf(c);return '<div class="hac-course-row" data-course-row="'+i+'"><div class="hac-course-delete-wrap"><button class="hac-course-delete" type="button" aria-label="Hold for 3 seconds to delete '+esc(displayCourseName(c.name))+'" title="Hold to delete"><span class="hac-delete-ring" aria-hidden="true"></span><small>Hold to delete</small></button></div><button class="hac-app-course" data-course="'+i+'"><span><b>'+esc(displayCourseName(c.name))+'</b><small>'+(c.assignments?.length||0)+' assignments</small></span>'+gradePill(gradeOf(c))+'<i>›</i></button></div>';}).join('')+'</div>';
   }
 
   if(tab==='courses'&&courseIndex!=null){
    const c=courses[courseIndex];if(!c)return show('courses');selectedCourseIndex=courseIndex;
    const items=all.filter(a=>a.course===c.name),qitems=items.filter(a=>quarterOf(a)===selectedQuarter);
    const summative=qitems.filter(a=>classify(a)==='summative'),formative=qitems.filter(a=>classify(a)==='formative'),other=qitems.filter(a=>classify(a)==='other');
-   panel.innerHTML='<button class="hac-app-back" data-back>‹ All courses</button>'+heading('COURSE DETAILS',esc(displayCourseName(c.name)),items.length+' assignments')+'<div class="hac-app-course-grade">'+gradePill(gradeOf(c))+'<span>Current HAC grade</span></div><div class="hac-quarter-control"><button data-quarter="-1">‹</button><strong>Quarter '+selectedQuarter+'</strong><button data-quarter="1">›</button></div><p class="hac-quarter-hint">Swipe left for the next quarter; swipe right for the previous quarter.</p><section class="hac-app-section"><h2>Summative Assessments</h2>'+(summative.length?summative.map(a=>assignmentCard(a)).join(''):'<p class="hac-app-empty">No summative assessments this quarter.</p>')+'</section><section class="hac-app-section"><h2>Formative Assessments</h2>'+(formative.length?formative.map(a=>assignmentCard(a)).join(''):'<p class="hac-app-empty">No formative assessments this quarter.</p>')+'</section>'+(other.length?'<section class="hac-app-section"><h2>Other assignments</h2>'+other.map(a=>assignmentCard(a)).join('')+'</section>':'')+'<section class="hac-settings-group"><h2>What-if grade predictor</h2><label class="hac-predict-toggle"><input type="checkbox" id="hac-predict-enabled"> Enable Predict</label><div id="hac-predict-editor" hidden><p>Test a new or edited score without changing HAC records. Uses the 70% summative / 30% formative weights shown in your reference.</p><label>Action <select id="hac-predict-action"><option value="add">Add assignment</option><option value="edit">Edit existing</option></select></label><label>Type <select id="hac-predict-type"><option value="summative">Summative</option><option value="formative">Formative</option></select></label><label id="hac-predict-existing-wrap" hidden>Assignment <select id="hac-predict-existing">'+items.map((a,i)=>'<option value="'+i+'">'+esc(a.name)+'</option>').join('')+'</select></label><label>Name <input id="hac-predict-name" value="Hypothetical assignment"></label><label>Earned <input id="hac-predict-earned" type="number" min="0" value="90"></label><label>Possible <input id="hac-predict-possible" type="number" min="0.01" value="100"></label><p id="hac-predict-result" aria-live="polite">Enter a score to see the projection.</p></div></section>';
+   panel.innerHTML='<button class="hac-app-back" data-back>‹ All courses</button>'+heading('COURSE DETAILS',esc(displayCourseName(c.name)),items.length+' assignments')+'<div class="hac-app-course-grade">'+gradePill(gradeOf(c))+'<span>Current HAC grade</span></div><div class="hac-quarter-control" aria-label="Quarter navigation"><button type="button" data-quarter="-1" aria-label="Previous quarter"><span aria-hidden="true">‹</span></button><strong>Quarter '+selectedQuarter+'</strong><button type="button" data-quarter="1" aria-label="Next quarter"><span aria-hidden="true">›</span></button></div><p class="hac-quarter-hint">Swipe left for the next quarter · swipe right for the previous quarter.</p><section class="hac-app-section"><h2>Summative Assessments</h2>'+(summative.length?summative.map(a=>assignmentCard(a)).join(''):'<p class="hac-app-empty">No summative assessments this quarter.</p>')+'</section><section class="hac-app-section"><h2>Formative Assessments</h2>'+(formative.length?formative.map(a=>assignmentCard(a)).join(''):'<p class="hac-app-empty">No formative assessments this quarter.</p>')+'</section>'+(other.length?'<section class="hac-app-section"><h2>Other assignments</h2>'+other.map(a=>assignmentCard(a)).join('')+'</section>':'')+'<section class="hac-settings-group hac-predict-card"><div class="hac-predict-heading"><div><h2>Predict Grade</h2><p>Try a hypothetical assignment score and see how it could change this course grade. Nothing is saved to HAC.</p></div><span class="hac-grade-estimate-tag">WHAT-IF</span></div><div id="hac-predict-editor"><div class="hac-predict-fields"><label>Assignment type<select id="hac-predict-type"><option value="summative">Summative assessment</option><option value="formative">Formative assessment</option></select></label><label>Assignment name<input id="hac-predict-name" maxlength="100" value="Hypothetical assignment"></label><label>Points earned<input id="hac-predict-earned" type="number" min="0" step="any" value="90"></label><label>Points possible<input id="hac-predict-possible" type="number" min="0.01" step="any" value="100"></label></div><p class="hac-predict-method">Projection uses 70% summative and 30% formative weighting.</p><p id="hac-predict-result" class="hac-predict-result" aria-live="polite">Calculating projection…</p></div></section>';
   }
   if(tab==='calendar'){
    panel.innerHTML=heading('YOUR WORK','Upcoming assignments','Due dates and ungraded work.')+(upcoming.length?upcoming.sort((a,b)=>String(dateValue(a)).localeCompare(String(dateValue(b)))).map(assignmentCard).join(''):'<p class="hac-app-empty">No upcoming ungraded assignments found.</p>');
@@ -79,7 +79,7 @@ export function mountAcademicWorkspace(root,snapshot){
   if(b.dataset.tab)show(b.dataset.tab);
   if(b.dataset.open)show(b.dataset.open);
   if(b.dataset.course!=null)show('courses',Number(b.dataset.course));
-  if(b.dataset.hideCourse!=null){const course=courses[Number(b.dataset.hideCourse)];if(course){hiddenCourses.add(course.name);write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('courses');}}
+  if(b.dataset.course!=null&&Date.now()<suppressCourseClickUntil)return;
   if(b.dataset.restoreCourse){hiddenCourses.delete(b.dataset.restoreCourse);write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('settings');}
   if(b.hasAttribute('data-back')){selectedCourseIndex=null;show('courses');}
   if(b.dataset.quarter){selectedQuarter=Math.max(1,Math.min(4,selectedQuarter+Number(b.dataset.quarter)));show('courses',selectedCourseIndex);}
@@ -88,29 +88,69 @@ export function mountAcademicWorkspace(root,snapshot){
   if(b.hasAttribute('data-add-manual'))openManualEditor();
  });
 
- panel.addEventListener('touchstart',e=>{if(selectedCourseIndex!=null)panel.dataset.swipeX=String(e.changedTouches[0].clientX);},{passive:true});
- panel.addEventListener('touchend',e=>{if(selectedCourseIndex==null||!panel.dataset.swipeX)return;const dx=e.changedTouches[0].clientX-Number(panel.dataset.swipeX);delete panel.dataset.swipeX;if(Math.abs(dx)>60){selectedQuarter=Math.max(1,Math.min(4,selectedQuarter+(dx<0?1:-1)));show('courses',selectedCourseIndex);}},{passive:true});
+ let quarterTouch=null;
+ let courseSwipe=null;
+ let suppressCourseClickUntil=0;
+ let deleteHold=null;
+ const cancelDeleteHold=()=>{if(!deleteHold)return;clearInterval(deleteHold.interval);clearTimeout(deleteHold.timeout);deleteHold.button.style.setProperty('--hold-progress','0');deleteHold.button.classList.remove('is-holding');deleteHold=null;};
+ const beginDeleteHold=button=>{
+  cancelDeleteHold();
+  const row=button.closest('.hac-course-row');
+  if(!row)return;
+  const course=courses[Number(row.dataset.courseRow)];
+  if(!course)return;
+  const started=performance.now();
+  button.classList.add('is-holding');
+  const update=()=>{if(!deleteHold)return;const progress=Math.min(1,(performance.now()-started)/3000);button.style.setProperty('--hold-progress',String(progress));if(progress>=1){clearInterval(deleteHold.interval);clearTimeout(deleteHold.timeout);deleteHold=null;hiddenCourses.add(course.name);write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('courses');}};
+  deleteHold={button,interval:setInterval(update,25),timeout:setTimeout(update,3020)};
+  update();
+ };
+ panel.addEventListener('pointerdown',e=>{
+  const deleteButton=e.target.closest('.hac-course-delete');
+  if(deleteButton){e.preventDefault();beginDeleteHold(deleteButton);return;}
+  const courseButton=e.target.closest('.hac-app-course');
+  if(courseButton){const row=courseButton.closest('.hac-course-row');if(row)courseSwipe={row,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,moved:false};}
+ });
+ panel.addEventListener('pointermove',e=>{
+  if(!courseSwipe||courseSwipe.pointerId!==e.pointerId)return;
+  const dx=e.clientX-courseSwipe.startX,dy=e.clientY-courseSwipe.startY;
+  if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.2){
+   if(dx>38){courseSwipe.row.classList.add('is-revealed');courseSwipe.row.dataset.revealed='true';courseSwipe.moved=true;suppressCourseClickUntil=Date.now()+550;e.preventDefault();}
+   else if(dx< -30){courseSwipe.row.classList.remove('is-revealed');delete courseSwipe.row.dataset.revealed;courseSwipe.moved=true;suppressCourseClickUntil=Date.now()+550;e.preventDefault();}
+  }
+ });
+ const endCourseSwipe=e=>{if(courseSwipe&&courseSwipe.pointerId===e.pointerId){if(courseSwipe.moved)suppressCourseClickUntil=Date.now()+550;courseSwipe=null;}cancelDeleteHold();};
+ panel.addEventListener('pointerup',endCourseSwipe);
+ panel.addEventListener('pointercancel',endCourseSwipe);
+ panel.addEventListener('touchstart',e=>{
+  if(selectedCourseIndex==null||e.touches.length!==1)return;
+  if(e.target.closest('button,input,select,textarea,a,.hac-settings-group'))return;
+  quarterTouch={x:e.touches[0].clientX,y:e.touches[0].clientY};
+ },{passive:true});
+ panel.addEventListener('touchend',e=>{
+  if(selectedCourseIndex==null||!quarterTouch)return;
+  const dx=e.changedTouches[0].clientX-quarterTouch.x,dy=e.changedTouches[0].clientY-quarterTouch.y;quarterTouch=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.25){selectedQuarter=Math.max(1,Math.min(4,selectedQuarter+(dx<0?1:-1)));show('courses',selectedCourseIndex);}
+ },{passive:true});
+ panel.addEventListener('touchcancel',()=>{quarterTouch=null;},{passive:true});
  panel.addEventListener('change',e=>{
   if(e.target.dataset.color){prefs.colors[e.target.dataset.color]=e.target.value;write(PREF_KEY,prefs);applyTheme();}
-  if(e.target.id==='hac-predict-enabled'){panel.querySelector('#hac-predict-editor').hidden=!e.target.checked;updatePrediction();}
-  if(e.target.id==='hac-predict-action'){panel.querySelector('#hac-predict-existing-wrap').hidden=e.target.value!=='edit';updatePrediction();}
-  if(['hac-predict-type','hac-predict-existing'].includes(e.target.id))updatePrediction();
+  if(e.target.id==='hac-predict-type')updatePrediction();
  });
  panel.addEventListener('input',e=>{if(e.target.matches('#hac-predict-name,#hac-predict-earned,#hac-predict-possible'))updatePrediction();});
  function updatePrediction(){
   if(selectedCourseIndex==null)return;const out=panel.querySelector('#hac-predict-result');if(!out)return;
-  const items=all.filter(a=>a.course===courses[selectedCourseIndex]?.name),action=panel.querySelector('#hac-predict-action').value,type=panel.querySelector('#hac-predict-type').value;
-  const earned=Number(panel.querySelector('#hac-predict-earned').value),possible=Number(panel.querySelector('#hac-predict-possible').value),existing=items[Number(panel.querySelector('#hac-predict-existing').value)];
+  const items=all.filter(a=>a.course===courses[selectedCourseIndex]?.name),type=panel.querySelector('#hac-predict-type').value;
+  const earned=Number(panel.querySelector('#hac-predict-earned').value),possible=Number(panel.querySelector('#hac-predict-possible').value);
   if(!Number.isFinite(earned)||!Number.isFinite(possible)||possible<=0||earned<0||earned>possible){out.textContent='Enter valid points; earned must be between zero and possible.';return;}
   const buckets={summative:{e:0,p:0},formative:{e:0,p:0}};
   for(const a of items){const k=classify(a),e=Number(val(a.score?.earned)),p=Number(val(a.score?.possible));if(k!=='other'&&Number.isFinite(e)&&Number.isFinite(p)&&p>0){buckets[k].e+=e;buckets[k].p+=p;}}
   const before={summative:buckets.summative.p?100*buckets.summative.e/buckets.summative.p:null,formative:buckets.formative.p?100*buckets.formative.e/buckets.formative.p:null};
-  if(action==='edit'&&existing){const k=classify(existing),e=Number(val(existing.score?.earned)),p=Number(val(existing.score?.possible));if(k!=='other'&&Number.isFinite(e)&&Number.isFinite(p)&&p>0){buckets[k].e-=e;buckets[k].p-=p;}}
   buckets[type].e+=earned;buckets[type].p+=possible;
   const s=buckets.summative.p?100*buckets.summative.e/buckets.summative.p:null,f=buckets.formative.p?100*buckets.formative.e/buckets.formative.p:null;
-  if(s==null||f==null){out.textContent='Not enough scored work in both categories for a weighted projection.';return;}
+  if(s==null||f==null){out.textContent='Projection unavailable until both summative and formative work have scores.';return;}
   const after=s*.7+f*.3,base=before.summative==null||before.formative==null?null:before.summative*.7+before.formative*.3;
-  out.textContent='Projected category-weighted grade: '+after.toFixed(2)+'%'+(base==null?'':' ('+(after-base>=0?'+':'')+(after-base).toFixed(2)+' points)')+'. Estimate only.';
+  out.innerHTML='<strong>'+after.toFixed(2)+'%</strong><span> projected course grade</span>'+(base==null?'':'<small>'+(after-base>=0?'+':'')+(after-base).toFixed(2)+' points from the current 70/30 estimate</small>');
  }
 
  function applyTheme(){document.documentElement.dataset.hacTheme=prefs.theme;document.documentElement.style.setProperty('--hac-app-a',prefs.colors.a);}
