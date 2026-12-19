@@ -19,6 +19,7 @@ function studentAccessToken() {
   if (!token) {
     const bytes = crypto.getRandomValues(new Uint8Array(32));
     token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(STUDENT_TOKEN_KEY, token);
   }
   return token;
 }
