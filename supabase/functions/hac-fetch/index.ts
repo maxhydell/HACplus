@@ -50,14 +50,14 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return fail("UNAUTHORIZED", "Sign in to HACplus first.");
 
-  // Owner-only: same allowlist the saved-snapshot reads use.
-  const { data: owner } = await admin
-    .from("bridge_owner_allowlist")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .eq("enabled", true)
-    .maybeSingle();
-  if (!owner) return fail("FORBIDDEN", "This account is not allowed to use HAC sign-in.");
+  // Owner-only: ask the database the same question the dashboard asks, using the caller's own
+  // session. (The allowlist table itself is locked down, so it is never read directly here.)
+  const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    auth: { persistSession: false },
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+  });
+  const { data: isOwner } = await asUser.rpc("bridge_is_owner", { candidate: user.id });
+  if (isOwner !== true) return fail("FORBIDDEN", "This account is not allowed to use HAC sign-in.");
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return fail("BAD_REQUEST", "Body must be JSON."); }
