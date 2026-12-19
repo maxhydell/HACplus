@@ -19,8 +19,22 @@ const ERROR_TEXT = Object.freeze({
   NETWORK: 'Network error reaching HACplus. Check your connection and try again.'
 });
 
-export function errorMessage(code) {
-  return ERROR_TEXT[code] || 'HAC sync failed. Nothing was saved.';
+export function errorMessage(code, detail) {
+  const text = ERROR_TEXT[code] || 'HAC sync failed. Nothing was saved.';
+  // The server's detail strings are fixed, non-sensitive sentences; show them for this one code.
+  return code === 'UNEXPECTED_LOGIN_PAGE' && typeof detail === 'string' && detail.length < 200
+    ? `${text} (${detail})`
+    : text;
+}
+
+// One-line summary of the login-page check (field names only; no values are ever returned).
+export function describeDiagnose(d) {
+  if (!d || typeof d !== 'object') return 'No details returned.';
+  const forms = Array.isArray(d.forms) ? d.forms : [];
+  const parts = forms.map(f =>
+    `[${String(f.method || '').toUpperCase()} ${f.action || '(same page)'}: ${
+      (Array.isArray(f.inputs) ? f.inputs : []).map(i => i.name || i.type || i.tag).join(', ')}]`);
+  return `HAC login page: HTTP ${d.status}, CAPTCHA: ${d.captcha ? 'yes' : 'no'}, forms: ${parts.join(' ') || 'none found'}`;
 }
 
 // HAC Measure {raw, value, kind} -> the dashboard's {value, provenance} metric.
@@ -85,6 +99,7 @@ export function mountHacSync(container, { config, getClient, isCurrent, onResult
           <button id="hac-sync-go" class="hac-grade-button hac-grade-button-primary" type="submit">Sync from HAC</button>
           <button id="hac-sync-saved" class="hac-grade-button hac-grade-button-quiet" type="button">Use saved password</button>
           <button id="hac-sync-forget" class="hac-grade-button hac-grade-button-quiet" type="button">Forget saved password</button>
+          <button id="hac-sync-check" class="hac-grade-button hac-grade-button-quiet" type="button">Check HAC login page (no password)</button>
         </div>
         <p id="hac-sync-status" class="hac-sync-status" role="status" aria-live="polite"></p>
       </form>
@@ -131,7 +146,11 @@ export function mountHacSync(container, { config, getClient, isCurrent, onResult
     const result = await call(body); // the password input was already cleared before this call
     if (typeof isCurrent === 'function' && !isCurrent()) return; // signed out meanwhile: drop result
     if (!result?.ok) {
-      setWorking(false, errorMessage(result?.error?.code));
+      setWorking(false, errorMessage(result?.error?.code, result?.error?.message));
+      return;
+    }
+    if (result.diagnose) {
+      setWorking(false, describeDiagnose(result.diagnose));
       return;
     }
     if (result.forgotten) {
@@ -153,6 +172,9 @@ export function mountHacSync(container, { config, getClient, isCurrent, onResult
   });
   container.querySelector('#hac-sync-saved').addEventListener('click', () => {
     run({ recent_limit: 100 }, 'Using saved HAC password…');
+  });
+  container.querySelector('#hac-sync-check').addEventListener('click', () => {
+    run({ diagnose: true }, 'Checking the HAC login page…');
   });
   container.querySelector('#hac-sync-forget').addEventListener('click', () => {
     run({ forget_password: true }, 'Removing saved password…');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { toMetric, toSnapshot, errorMessage } from '../../static-frontend/src/hacSync.js';
+import { toMetric, toSnapshot, errorMessage, describeDiagnose } from '../../static-frontend/src/hacSync.js';
 
 const src = await readFile(new URL('../../static-frontend/src/hacSync.js', import.meta.url), 'utf8');
 
@@ -65,4 +65,15 @@ test('password is cleared before the request and never stored or logged in the b
   assert.ok(src.indexOf("passwordInput.value = ''") < src.indexOf('run({ username, password'));
   assert.doesNotMatch(src, /localStorage|sessionStorage|indexedDB|console\./);
   assert.match(src, /credentials: 'omit'/);
+});
+
+test('unexpected-login-page error shows the fixed server detail; other errors do not echo server text', () => {
+  assert.match(errorMessage('UNEXPECTED_LOGIN_PAGE', 'Login form has no verification fields.'), /no verification fields/);
+  assert.doesNotMatch(errorMessage('INVALID_CREDENTIALS', 'anything'), /anything/);
+});
+
+test('diagnose summary lists field names only', () => {
+  const text = describeDiagnose({ status: 200, captcha: false, forms: [{ method: 'post', action: '/x', inputs: [{ tag: 'input', name: 'A.User', type: 'text' }, { tag: 'input', name: '', type: 'password' }] }] });
+  assert.match(text, /POST \/x: A\.User, password/);
+  assert.match(text, /CAPTCHA: no/);
 });

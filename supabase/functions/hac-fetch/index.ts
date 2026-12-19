@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { HacError, HacSession, fetchGrades, signIn, signOut } from "./hac.ts";
+import { HacError, HacSession, diagnoseLoginPage, fetchGrades, signIn, signOut } from "./hac.ts";
 
 // Exact origins allowed to call this function from a browser. ALLOWED_ORIGIN (optional, comma-separated)
 // adds more; the two HACplus private-test hosts are always included.
@@ -65,6 +65,16 @@ Deno.serve(async (req) => {
   if (body.forget_password === true) {
     await admin.rpc("hac_delete_password", { p_user: user.id });
     return reply({ ok: true, forgotten: true });
+  }
+
+  if (body.diagnose === true) {
+    // Reads only the public login page. No credentials are used or needed.
+    try {
+      return reply({ ok: true, diagnose: await diagnoseLoginPage(new HacSession()) });
+    } catch (e) {
+      if (e instanceof HacError) return fail(e.code, e.message);
+      return fail("UPSTREAM_ERROR", "Could not load the HAC login page.");
+    }
   }
 
   let username = str(body.username);

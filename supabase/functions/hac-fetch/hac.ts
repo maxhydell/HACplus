@@ -131,6 +131,22 @@ export async function signIn(s: HacSession, username: string, password: string):
   throw new HacError("UNEXPECTED_LOGIN_PAGE", "Login did not complete and no known error was shown.");
 }
 
+/** Describes the public login page without any credentials: field NAMES and types only, never values. */
+export async function diagnoseLoginPage(s: HacSession) {
+  const page = await s.fetch(LOGIN);
+  const root = parse(page.html);
+  const forms = root.querySelectorAll("form").slice(0, 5).map((f) => ({
+    action: f.getAttribute("action") ?? "",
+    method: (f.getAttribute("method") ?? "get").toLowerCase(),
+    inputs: f.querySelectorAll("input,select,button").slice(0, 40).map((el) => ({
+      tag: el.tagName.toLowerCase(),
+      name: el.getAttribute("name") ?? "",
+      type: el.getAttribute("type") ?? "",
+    })),
+  }));
+  return { status: page.status, finalPath: new URL(page.url).pathname, captcha: hasCaptcha(root), forms };
+}
+
 export async function signOut(s: HacSession): Promise<void> {
   try { await s.fetch(LOGOFF); } catch { /* best effort */ }
 }
