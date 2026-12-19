@@ -352,5 +352,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   console.info("[HACplus assignments] classwork parse summary", {
     courses: courses.length, totalAssignments, warnings
   });
-  return { courses, warnings };
+  const shellText = clean(shellRoot.text);
+  const studentName = shellText.match(/Skip to main content\\s+(.+?)\\s+My Account/i)?.[1] ?? "";
+  return { courses, warnings, ...(studentName ? { student_name: studentName } : {}) };
 }
