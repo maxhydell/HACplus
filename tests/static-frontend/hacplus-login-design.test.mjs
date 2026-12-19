@@ -1,54 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-
 const main = readFileSync(new URL('../../static-frontend/src/main.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../../static-frontend/src/style.css', import.meta.url), 'utf8');
-const html = main.slice(main.indexOf('function renderLogin'), main.indexOf('function renderDashboard'));
-
-test('signed-out screen is HACplus branded and district-first', () => {
-  assert.match(html, /HACPLUS/);
-  assert.match(html, /St\. Johns County School District/);
-  assert.ok(html.indexOf('district-block') < html.indexOf('hacplus-continue'));
+const login = main.slice(main.indexOf('function renderPrivateLogin'), main.indexOf('function renderHacLoading'));
+test('first and only sign-in screen uses HAC S# and school password', () => {
+  assert.match(login, /Sign in with HAC/);
+  assert.match(login, /HAC username \(S#\)/);
+  assert.match(login, /HAC school password/);
+  assert.doesNotMatch(login, /Microsoft|private access|email address/i);
 });
-test('district expansion exposes exactly one supported option', () => {
-  const options = [...html.matchAll(/<option\b/g)];
-  assert.equal(options.length, 1);
-  assert.match(html, /aria-expanded="false"/);
-  assert.match(html, /aria-controls="district-choice"/);
-  assert.match(html, /Currently the only supported district/);
+test('successful HAC login enters a branded loading state', () => {
+  assert.match(main, /function renderHacLoading/);
+  assert.match(main, /renderHacLoading\(\)/);
+  assert.match(css, /\.hac-loading-screen/);
+  assert.match(css, /\.hac-loading-indicator/);
 });
-test('district interaction is local-only and never starts discovery', () => {
-  assert.match(html, /district selection never[\s\S]*?network requests/);
-  assert.doesNotMatch(html, /fetch\(|\.from\(|\.rpc\(|signInWithOAuth/);
+test('student credentials go to the HAC edge route with a device token', () => {
+  assert.match(main, /student_login: true/);
+  assert.match(main, /access_token: studentAccessToken\(\)/);
+  assert.match(main, /passwordInput\.value = ''/);
+  assert.match(main, /credentials: 'omit'/);
 });
-test('sign-in remains the existing Microsoft-only Supabase PKCE flow', () => {
-  assert.match(main, /signInWithOAuth\(\{ provider: 'azure'/);
-  assert.match(main, /redirectTo: callback\(\)/);
-  assert.match(main, /flowType: 'pkce'/);
-  assert.match(main, /configReady\(\)/);
+test('no Microsoft or separate private-account sign-in is invoked by boot', () => {
+  const boot = main.slice(main.indexOf('async function boot()'));
+  assert.match(boot, /renderPrivateLogin\(\)/);
+  assert.doesNotMatch(boot, /signInWithOAuth|auth\.getSession|auth\.onAuthStateChange/);
 });
-test('signed-out markup contains no password entry or non-Microsoft method', () => {
-  assert.doesNotMatch(html, /type=["']password|email|Google|Apple|magic link/i);
-  assert.match(html, /Microsoft’s official sign-in page/);
-});
-test('mobile and desktop layouts have explicit responsive rules', () => {
-  assert.match(css, /\.login-screen\{[^}]*min-height:100svh/);
-  assert.match(css, /@media\(min-width:700px\)/);
-  assert.match(css, /@media\(max-width:360px\)/);
-});
-test('keyboard focus is visible on every login control', () => {
-  assert.match(css, /\.login-card button:focus-visible,\.login-card select:focus-visible/);
-  assert.match(css, /outline:3px solid/);
-  assert.match(html, /type="button" id="change-district"/);
-  assert.match(html, /<select id="district-choice"/);
-});
-test("design uses only the original HACplus Bridge mark", () => {
-  const bridgeMark = '<img class="hacplus-bridge-mark" src="${base}hacplus-bridge-mark.svg" alt="" width="28" height="28">';
-  const withoutBridgeMark = html.replace(bridgeMark, "");
-
-  assert.match(html, new RegExp(bridgeMark.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  assert.doesNotMatch(withoutBridgeMark, /<img|<svg/i);
-  assert.doesNotMatch(html, /https?:\/\//i);
-  assert.doesNotMatch(css.slice(css.indexOf('/* HACplus signed-out screen')), /url\(/i);
+test('login layout retains responsive HACplus styling and focus visibility', () => {
+  assert.match(css, /\.login-screen/);
+  assert.match(css, /\.login-card button:focus-visible/);
+  assert.match(css, /@media \(max-width: 420px\)/);
 });
