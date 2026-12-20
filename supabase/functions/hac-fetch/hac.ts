@@ -273,7 +273,8 @@ function parseAttendanceMonth(html: string) {
     let match: RegExpExecArray | null, foundPair = false;
     while ((match = pairPattern.exec(label)) !== null) {
       foundPair = true;
-      const attendanceType = clean(match[2]), arrivalTime = clean(match[3]) || null;
+      const attendanceType = clean(match[2]), rawArrivalTime = clean(match[3]) || null;
+      const arrivalTime = rawArrivalTime ? rawArrivalTime.replace(/(:\\d{2}):\\d{2}(\\s*[AP]M)$/i, "$1$2") : null;
       const type = /tardy/i.test(attendanceType) ? "tardy" : /absence/i.test(attendanceType) ? "absence" : /dismiss/i.test(attendanceType) ? "early_dismissal" : /suspension/i.test(attendanceType) ? "suspension" : "other";
       events.push({ date, period: Number(match[1]), attendance_type: attendanceType, type, arrival_time: arrivalTime, background_color: background, raw_label: label, code: "", description: attendanceType, course: "" });
     }
@@ -318,15 +319,18 @@ async function fetchAttendanceHistory(s: HacSession) {
   const normalized = new Map<string, any>();
   for (const event of collected.values()) {
     const isAbsence = event.type === "absence";
-    const key = isAbsence
+    const isDayLevelActivity = /school activity on campus/i.test(event.attendance_type);
+    const key = isAbsence || isDayLevelActivity
       ? [event.date, event.attendance_type].join("|")
       : [event.date, event.period ?? "", event.attendance_type, event.arrival_time ?? ""].join("|");
     const existing = normalized.get(key);
-    if (existing && isAbsence) {
-      const periods = new Set<number>(existing.periods ?? (existing.period == null ? [] : [existing.period]));
-      if (event.period != null) periods.add(event.period);
-      existing.periods = [...periods].sort((a, b) => a - b);
-      existing.period = null;
+    if (existing && (isAbsence || isDayLevelActivity)) {
+      if (isAbsence) {
+        const periods = new Set<number>(existing.periods ?? (existing.period == null ? [] : [existing.period]));
+        if (event.period != null) periods.add(event.period);
+        existing.periods = [...periods].sort((a, b) => a - b);
+        existing.period = null;
+      }
     } else {
       normalized.set(key, {
         ...event,
