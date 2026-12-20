@@ -1311,3 +1311,39 @@ html[data-hac-theme] .hac-grade-snapshot{transition:background-color .22s ease,b
 
 /* Restore the original large welcome heading size while keeping the shimmer and wrapping. */
 .hac-app-heading h1{font-size:clamp(27px,7vw,36px)!important;line-height:1.12!important}
+
+
+/* Center the course summary against the full available course-detail width. */
+.hac-detail-hero{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  max-width:none!important;
+  margin-left:0!important;
+  margin-right:0!important;
+  text-align:center!important;
+}
+.hac-detail-hero>.hac-detail-course-name,
+.hac-detail-hero>small,
+.hac-detail-hero>strong,
+.hac-detail-hero>.hac-detail-predict-button{
+  display:block!important;
+  align-self:center!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin-left:0!important;
+  margin-right:0!important;
+  text-align:center!important;
+}
+.hac-detail-hero>.hac-detail-predict-button{width:max-content!important}
+
+/* Inline credential recovery when HAC has rejected the saved password. */
+.hac-credential-update{display:grid;gap:8px;margin:12px 0 4px;padding:14px;border:1px solid var(--hac-line);border-radius:14px;background:var(--hac-panel)}
+.hac-credential-update strong{color:var(--hac-text);font-size:14px}
+.hac-credential-update label{color:var(--hac-muted);font-size:12px;font-weight:700}
+.hac-credential-update input{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--hac-line);border-radius:9px;background:var(--hac-bg);color:var(--hac-text);font:inherit}
+.hac-credential-update button{min-height:44px;padding:10px 14px;border:0;border-radius:10px;background:var(--hac-app-a,#14b8a6);color:#07131a;font-weight:800}
+.hac-credential-update button:disabled{opacity:.6}
+.hac-credential-update small{color:var(--hac-subtle);font-size:11px;line-height:1.45}
