@@ -216,6 +216,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    return;
   }
   if(b.hasAttribute('data-settings-back')){show('settings');return;}
+  if(b.hasAttribute('data-premium-placeholder')){alert('Stripe checkout is not connected yet. Your selected Premium plan will be available here once billing setup is complete.');return;}
 
   if(b.dataset.open)show(b.dataset.open);
   if(b.dataset.course!=null){if(Date.now()<suppressCourseClickUntil)return;show('courses',Number(b.dataset.course));}
