@@ -248,7 +248,7 @@ function parseDemographics(html: string) {
       const nextLabels = labels.filter(label => label.toLowerCase() !== name.toLowerCase());
       const escaped = name.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
       const lookahead = nextLabels.map(label => label.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&")).join("|");
-      const match = text.match(new RegExp("(?:^|\\\\s)" + escaped + "\\\\s*:\\\\s*(.*?)(?=\\\\s+(?:" + lookahead + ")\\\\s*:|\\\\s+Additional Information|$)", "i"));
+      const match = text.match(new RegExp("(?:^|\\s)" + escaped + "\\s*:\\s*(.*?)(?=\\s+(?:" + lookahead + ")\\s*:|\\s+Additional Information|$)", "i"));
       if (match?.[1]) return clean(match[1]);
     }
     return "";
