@@ -314,7 +314,30 @@ async function fetchAttendanceHistory(s: HacSession) {
     const action = form.getAttribute("action") ?? page.url;
     page = await s.fetch(new URL(action, page.url).toString(), { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Referer: page.url, Origin: "https://" + HOST }, body: fields.toString() });
   }
-  return [...collected.values()].sort((a, b) => a.date.localeCompare(b.date) || (a.period ?? 0) - (b.period ?? 0));
+  // HAC repeats an absence once for every missed class period. Show one absence per date/type and retain the affected periods.
+  const normalized = new Map<string, any>();
+  for (const event of collected.values()) {
+    const isAbsence = event.type === "absence";
+    const key = isAbsence
+      ? [event.date, event.attendance_type].join("|")
+      : [event.date, event.period ?? "", event.attendance_type, event.arrival_time ?? ""].join("|");
+    const existing = normalized.get(key);
+    if (existing && isAbsence) {
+      const periods = new Set<number>(existing.periods ?? (existing.period == null ? [] : [existing.period]));
+      if (event.period != null) periods.add(event.period);
+      existing.periods = [...periods].sort((a, b) => a - b);
+      existing.period = null;
+    } else {
+      normalized.set(key, {
+        ...event,
+        ...(isAbsence && event.period != null ? { periods: [event.period], period: null } : {}),
+        ...(event.type === "tardy" && event.arrival_time
+          ? { description: event.description + " · Arrived at " + event.arrival_time }
+          : {}),
+      });
+    }
+  }
+  return [...normalized.values()].sort((a, b) => a.date.localeCompare(b.date) || (a.period ?? 0) - (b.period ?? 0));
 }
 
 export async function fetchGrades(s: HacSession, recentLimit = 500) {
