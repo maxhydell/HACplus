@@ -743,7 +743,7 @@ window.addEventListener('hacplus:refresh-complete', e => {
   if (!pullRefreshing) return;
   indicator.classList.remove('refreshing');
   indicator.classList.add('complete');
-  indicator.querySelector('.hac-pull-label').textContent = e.detail?.ok ? 'HAC refresh complete' : 'HAC refresh failed';
+  indicator.querySelector('.hac-pull-label').textContent = e.detail?.ok ? 'HAC refresh complete' : (e.detail?.message || 'HAC refresh failed');
   pullRefreshing = false;
   window.setTimeout(() => indicator.classList.remove('visible', 'complete'), 1900);
 });
