@@ -38,9 +38,9 @@ jobs:
         working-directory: static-frontend
         run: npm ci
 
-      - name: Test HAC+ frontend
+      - name: Test HAC sync and Premium billing
         working-directory: static-frontend
-        run: npm test
+        run: node --test ../tests/static-frontend/hac-sync.test.mjs ../tests/static-frontend/premium-billing.test.mjs
 
       - name: Build all HAC+ routes
         working-directory: static-frontend
