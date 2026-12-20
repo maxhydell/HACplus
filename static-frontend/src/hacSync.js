@@ -91,6 +91,56 @@ export function mountHacSync(container, { config, isCurrent, onResult }) {
   const button = container.querySelector('#hac-sync-go');
   const status = container.querySelector('#hac-sync-status');
   let working = false;
+  function showCredentialUpdate() {
+    if (container.querySelector('#hac-credential-update')) return;
+    const form = document.createElement('form');
+    form.id = 'hac-credential-update';
+    form.className = 'hac-credential-update';
+    form.innerHTML = '<strong>Update your HAC sign-in</strong><label for="hac-update-username">HAC username (S#)</label><input id="hac-update-username" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="characters" required maxlength="32"><label for="hac-update-password">Current HAC password</label><input id="hac-update-password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Verify and save password</button><small>Your password is sent securely for verification and is not stored in this browser.</small>';
+    container.append(form);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (working) return;
+      const username = form.querySelector('[name="username"]').value.trim();
+      const passwordField = form.querySelector('[name="password"]');
+      const password = passwordField.value;
+      passwordField.value = '';
+      const token = localStorage.getItem('hacplus.student-session.v1');
+      const submit = form.querySelector('button[type="submit"]');
+      if (!username || !password || !token) { status.textContent = 'Enter your HAC username and password.'; return; }
+      working = true;
+      submit.disabled = true;
+      submit.textContent = 'Verifying with HAC…';
+      status.textContent = 'Verifying your updated HAC credentials…';
+      try {
+        const response = await fetch(`${config.supabaseUrl}${FUNCTION_PATH}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey, Authorization: `Bearer ${config.supabaseAnonKey}` },
+          body: JSON.stringify({ student_login: true, username, password, access_token: token }),
+          cache: 'no-store', credentials: 'omit'
+        });
+        const result = await response.json();
+        if (!response.ok || !result?.ok) {
+          status.textContent = errorMessage(result?.error?.code, result?.error?.message);
+          passwordField.value = '';
+          submit.disabled = false;
+          submit.textContent = 'Verify and save password';
+          if (result?.error?.code === 'INVALID_CREDENTIALS' || result?.error?.code === 'ACCOUNT_LOCKED') status.textContent += ' Check your credentials on the HAC website before trying again.';
+        } else {
+          form.remove();
+          status.textContent = 'HAC credentials updated. Grades refreshed successfully.';
+          onResult(toSnapshot(result));
+          window.dispatchEvent(new CustomEvent('hacplus:refresh-complete', { detail: { ok: true, message: 'HAC refresh complete.' } }));
+        }
+      } catch {
+        status.textContent = errorMessage('NETWORK');
+        submit.disabled = false;
+        submit.textContent = 'Verify and save password';
+      } finally {
+        working = false;
+      }
+    });
+  }
   container.querySelector('#hac-forget').addEventListener('click', async () => {
     if (!confirm('Forget this HAC account on this device and delete its saved password? Hourly updates will stop.')) return;
     const token = localStorage.getItem('hacplus.student-session.v1');
@@ -132,7 +182,9 @@ export function mountHacSync(container, { config, isCurrent, onResult }) {
       const result = await response.json();
       if (typeof isCurrent === 'function' && !isCurrent()) return;
       if (!response.ok || !result?.ok) {
-        status.textContent = errorMessage(result?.error?.code, result?.error?.message);
+        const code = result?.error?.code;
+        status.textContent = errorMessage(code, result?.error?.message);
+        if (code === 'CREDENTIALS_NEED_UPDATE' || code === 'INVALID_CREDENTIALS') showCredentialUpdate();
       } else {
         onResult(toSnapshot(result));
         status.textContent = 'HAC refresh complete. Grades are up to date.';
