@@ -217,13 +217,11 @@ export type Course = {
 
 
 // Transcript GPA reflects completed semesters; the current semester is not included.
-function parseTranscriptGpa(html: string) {
-  const root = parse(html);
-  const rows = root.querySelectorAll("tr");
+function parseTranscript(html: string) {
+  const root = parse(html), rows = root.querySelectorAll("tr");
   const findRow = (label: RegExp) => {
     for (const row of rows) {
-      const cells = row.querySelectorAll("th,td").map(cell => clean(cell.text));
-      const text = clean(row.text);
+      const cells = row.querySelectorAll("th,td").map(cell => clean(cell.text)), text = clean(row.text);
       if (!label.test(text)) continue;
       const gpa = cells.find(cell => /^\d+\.\d{1,4}$/.test(cell));
       const rank = cells.find(cell => /^\d+\s*\/\s*\d+$/.test(cell));
@@ -232,7 +230,28 @@ function parseTranscriptGpa(html: string) {
     }
     return { value: null, rank: null };
   };
-  return { weighted: findRow(/weighted\s+gpa/i), unweighted: findRow(/unweighted\s+gpa/i) };
+  const weightedEl = root.querySelector("#plnMain_rpTranscriptGroup_lblGPACum1");
+  const unweightedEl = root.querySelector("#plnMain_rpTranscriptGroup_lblGPACum2");
+  const weightedRankEl = root.querySelector("#plnMain_rpTranscriptGroup_lblGPARank1");
+  const unweightedRankEl = root.querySelector("#plnMain_rpTranscriptGroup_lblGPARank2");
+  const weightedFallback = findRow(/\bweighted\s+gpa\b/i), unweightedFallback = findRow(/unweighted\s+gpa/i);
+  const groups = root.querySelectorAll("td.sg-transcript-group");
+  const years = groups.map((group, index) => {
+    const tables = group.querySelectorAll("table"), header = tables[0], coursesTable = tables[1], creditsTable = tables[2];
+    const byId = (id: string) => clean(group.querySelector("#" + id + "_" + index)?.text);
+    const courses = (coursesTable?.querySelectorAll("tr.sg-asp-table-data-row") ?? []).map(row => {
+      const cells = row.querySelectorAll("td").map(cell => clean(cell.text));
+      if (cells.length < 6) return null;
+      return { courseCode: cells[0], courseName: cells[1], sem1Grade: cells[2], sem2Grade: cells[3], finalGrade: cells[4], courseCredits: cells[5], shouldAdd: cells[0].substring(0, 2) !== "EA" && (cells[2] !== "" || cells[3] !== "") };
+    }).filter(Boolean);
+    return { yearsAttended: byId("plnMain_rpTranscriptGroup_lblYearValue") || clean(header?.text.match(/\d{4}\s*-\s*\d{4}/)?.[0]), gradeLevel: byId("plnMain_rpTranscriptGroup_lblGradeValue"), building: byId("plnMain_rpTranscriptGroup_lblBuildingValue"), totalCredits: byId("plnMain_rpTranscriptGroup_LblTCreditValue") || clean(creditsTable?.text), courses };
+  });
+  return {
+    weighted: { value: clean(weightedEl?.text) || weightedFallback.value, rank: clean(weightedRankEl?.text) || weightedFallback.rank },
+    unweighted: { value: clean(unweightedEl?.text) || unweightedFallback.value, rank: clean(unweightedRankEl?.text) || unweightedFallback.rank },
+    years, source: "HAC official transcript",
+    gpaScope: "HAC cumulative GPA from completed transcript coursework; current in-progress semester excluded",
+  };
 }
 
 function parseDemographics(html: string) {
@@ -325,6 +344,97 @@ function parseAttendance(html: string) {
   return [...result.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 
+function parseAttendanceMonth(html: string) {
+  const root = parse(html), calendar = root.querySelector("#plnMain_cldAttendance");
+  if (!calendar) return { month: null as string | null, events: [] as any[], previous: null as { target: string; argument: string } | null };
+  const header = calendar.querySelector(".sg-asp-calendar-header")?.text ?? "";
+  const month = header.match(/([A-Za-z]+\s+\d{4})/)?.[1] ?? null;
+  if (!month) return { month, events: [], previous: null };
+  const monthDate = new Date(month + " 1"), year = monthDate.getFullYear(), monthIndex = monthDate.getMonth();
+  const events: any[] = [];
+  for (const span of calendar.querySelectorAll("span[aria-label]")) {
+    const label = clean(span.getAttribute("aria-label"));
+    if (!label || /previous month|next month|school closed/i.test(label)) continue;
+    const day = Number(label.match(/^(\d{1,2})\s*,/)?.[1]);
+    if (!day || day > 31) continue;
+    const date = year + "-" + String(monthIndex + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+    const style = span.parentNode?.getAttribute?.("style") ?? "";
+    const background = style.match(/background(?:-color)?\s*:\s*([^;]+)/i)?.[1]?.trim() ?? null;
+    const pairPattern = /period:\s*(\d+)\s*,\s*Attendance:\s*([^,]+?)(?:\s*,\s*Arrive Time:\s*([^,]+))?(?=,\s*period:|$)/gi;
+    let match: RegExpExecArray | null, foundPair = false;
+    while ((match = pairPattern.exec(label)) !== null) {
+      foundPair = true;
+      const attendanceType = clean(match[2]), rawArrivalTime = clean(match[3]) || null;
+      const arrivalTime = rawArrivalTime ? rawArrivalTime.replace(/(:\d{2}):\d{2}(\s*[AP]M)$/i, "$1$2") : null;
+      const type = /tardy/i.test(attendanceType) ? "tardy" : /absence/i.test(attendanceType) ? "absence" : /dismiss/i.test(attendanceType) ? "early_dismissal" : /suspension/i.test(attendanceType) ? "suspension" : "other";
+      events.push({ date, period: Number(match[1]), attendance_type: attendanceType, type, arrival_time: arrivalTime, background_color: background, raw_label: label, code: "", description: attendanceType, course: "" });
+    }
+    if (!foundPair && /Attendance:/i.test(label)) {
+      const attendanceType = clean(label.match(/Attendance:\s*(.+?)(?:,\s*Arrive Time:|$)/i)?.[1]), arrivalTime = clean(label.match(/Arrive Time:\s*(.+)$/i)?.[1]) || null;
+      if (attendanceType) events.push({ date, period: null, attendance_type: attendanceType, type: /tardy/i.test(attendanceType) ? "tardy" : /absence/i.test(attendanceType) ? "absence" : "other", arrival_time: arrivalTime, background_color: background, raw_label: label, code: "", description: attendanceType, course: "" });
+    }
+  }
+  const prev = calendar.querySelector(".sg-asp-calendar-header a[href*='__doPostBack']")?.getAttribute("href") ?? "";
+  const postback = prev.match(/__doPostBack\(['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\)/);
+  return { month, events, previous: postback ? { target: postback[1], argument: postback[2] } : null };
+}
+
+async function fetchAttendanceHistory(s: HacSession) {
+  const shell = await s.fetch("https://" + HOST + "/HomeAccess/Attendance/MonthView");
+  if (shell.status !== 200 || /\/Account\/LogOn/i.test(new URL(shell.url).pathname)) throw new HacError("UPSTREAM_ERROR", "HAC attendance calendar could not be loaded.");
+  const shellRoot = parse(shell.html), src = shellRoot.querySelector("iframe[src*='MonthlyView.aspx']")?.getAttribute("src");
+  if (!src) return [];
+  let page = await s.fetch(new URL(src, shell.url).toString());
+  const collected = new Map<string, any>(), visited = new Set<string>();
+  for (let monthCount = 0; monthCount < 60; monthCount++) {
+    if (page.status !== 200 || /\/Account\/LogOn/i.test(new URL(page.url).pathname)) break;
+    const parsed = parseAttendanceMonth(page.html);
+    if (!parsed.month || visited.has(parsed.month)) break;
+    visited.add(parsed.month);
+    for (const event of parsed.events) collected.set([event.date, event.period ?? "", event.attendance_type, event.arrival_time ?? ""].join("|"), event);
+    if (!parsed.previous) break;
+    const doc = parse(page.html), form = doc.querySelector("form");
+    if (!form) break;
+    const fields = new URLSearchParams();
+    for (const input of form.querySelectorAll("input[name]")) {
+      const name = input.getAttribute("name");
+      if (!name || ["submit", "button", "image", "file"].includes((input.getAttribute("type") ?? "").toLowerCase())) continue;
+      fields.append(name, input.getAttribute("value") ?? "");
+    }
+    fields.set("__EVENTTARGET", parsed.previous.target);
+    fields.set("__EVENTARGUMENT", parsed.previous.argument);
+    const action = form.getAttribute("action") ?? page.url;
+    page = await s.fetch(new URL(action, page.url).toString(), { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Referer: page.url, Origin: "https://" + HOST }, body: fields.toString() });
+  }
+  // HAC repeats an absence once for every missed class period. Show one absence per date/type and retain the affected periods.
+  const normalized = new Map<string, any>();
+  for (const event of collected.values()) {
+    const isAbsence = event.type === "absence";
+    const isDayLevelActivity = /school activity on campus/i.test(event.attendance_type);
+    const key = isAbsence || isDayLevelActivity
+      ? [event.date, event.attendance_type].join("|")
+      : [event.date, event.period ?? "", event.attendance_type, event.arrival_time ?? ""].join("|");
+    const existing = normalized.get(key);
+    if (existing && (isAbsence || isDayLevelActivity)) {
+      if (isAbsence) {
+        const periods = new Set<number>(existing.periods ?? (existing.period == null ? [] : [existing.period]));
+        if (event.period != null) periods.add(event.period);
+        existing.periods = [...periods].sort((a, b) => a - b);
+        existing.period = null;
+      }
+    } else {
+      normalized.set(key, {
+        ...event,
+        ...(isAbsence && event.period != null ? { periods: [event.period], period: null } : {}),
+        ...(event.type === "tardy" && event.arrival_time
+          ? { description: event.description + " · Arrived at " + event.arrival_time }
+          : {}),
+      });
+    }
+  }
+  return [...normalized.values()].sort((a, b) => a.date.localeCompare(b.date) || (a.period ?? 0) - (b.period ?? 0));
+}
+
 export async function fetchGrades(s: HacSession, recentLimit = 500) {
   const gradesPage = await s.fetch(COURSE_GRADES);
   if (/\/Account\/LogOn/i.test(new URL(gradesPage.url).pathname)) {
@@ -360,42 +470,28 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   } catch { warnings.push("DEMOGRAPHIC_UNAVAILABLE"); }
 
 
-  let transcript = { weighted: { value: null as string | null, rank: null as string | null }, unweighted: { value: null as string | null, rank: null as string | null } };
+  let transcript = {
+    weighted: { value: null as string | null, rank: null as string | null },
+    unweighted: { value: null as string | null, rank: null as string | null },
+    years: [] as any[],
+    source: "HAC official transcript",
+    gpaScope: "HAC cumulative GPA from completed transcript coursework; current in-progress semester excluded",
+  };
   try {
-    const transcriptPage = await s.fetch(`https://${HOST}/HomeAccess/Grades/Transcript`);
-    if (transcriptPage.status === 200 && !/\/Account\/LogOn/i.test(new URL(transcriptPage.url).pathname)) {
-      transcript = parseTranscriptGpa(transcriptPage.html);
-      if (!transcript.weighted.value && !transcript.unweighted.value) warnings.push("TRANSCRIPT_GPA_NOT_FOUND");
-    } else warnings.push("TRANSCRIPT_UNAVAILABLE");
+    const transcriptShell = await s.fetch("https://" + HOST + "/HomeAccess/Grades/Transcript");
+    if (transcriptShell.status !== 200 || /\\/Account\\/LogOn/i.test(new URL(transcriptShell.url).pathname)) throw new Error("Transcript shell unavailable");
+    const transcriptRoot = parse(transcriptShell.html);
+    const transcriptSrc = transcriptRoot.querySelector("iframe[src*='Transcript.aspx']")?.getAttribute("src");
+    const transcriptPage = transcriptSrc ? await s.fetch(new URL(transcriptSrc, transcriptShell.url).toString()) : transcriptShell;
+    if (transcriptPage.status !== 200 || /\\/Account\\/LogOn/i.test(new URL(transcriptPage.url).pathname)) throw new Error("Transcript content unavailable");
+    transcript = parseTranscript(transcriptPage.html);
+    if (!transcript.weighted.value && !transcript.unweighted.value) warnings.push("TRANSCRIPT_GPA_NOT_FOUND");
+    if (!transcript.years.length) warnings.push("TRANSCRIPT_COURSE_HISTORY_NOT_FOUND");
   } catch { warnings.push("TRANSCRIPT_UNAVAILABLE"); }
 
-  let attendance: Array<{ date: string; code: string; type: string; description: string; course: string }> = [];
+  let attendance: any[] = [];
   try {
-    const links = [...shellRoot.querySelectorAll("a"), ...root.querySelectorAll("a")];
-    const attendanceHref = links.map(a => a.getAttribute("href") ?? "").find(href => /attendance/i.test(href) && !/^javascript:/i.test(href));
-    const candidates = [
-      ...(attendanceHref ? [new URL(attendanceHref, page.url).toString()] : []),
-      `https://${HOST}/HomeAccess/Attendance/Attendance`,
-      `https://${HOST}/HomeAccess/Attendance/MonthView`,
-      `https://${HOST}/HomeAccess/Home/WeekView`,
-    ];
-    for (const candidate of [...new Set(candidates)]) {
-      try {
-        const attendancePage = await s.fetch(candidate);
-        if (attendancePage.status !== 200 || /\/Account\/LogOn/i.test(new URL(attendancePage.url).pathname)) continue;
-        let parsed = parseAttendance(attendancePage.html);
-        if (!parsed.length) {
-          const attendanceRoot = parse(attendancePage.html);
-          const frame = attendanceRoot.querySelector("iframe[src]");
-          const src = frame?.getAttribute("src") ?? "";
-          if (src) {
-            const framePage = await s.fetch(new URL(src, attendancePage.url).toString());
-            if (framePage.status === 200) parsed = parseAttendance(framePage.html);
-          }
-        }
-        if (parsed.length) { attendance = parsed; break; }
-      } catch { /* Try the next district-compatible attendance route. */ }
-    }
+    attendance = await fetchAttendanceHistory(s);
     if (!attendance.length) warnings.push("ATTENDANCE_RECORDS_NOT_FOUND");
   } catch { warnings.push("ATTENDANCE_UNAVAILABLE"); }
 
