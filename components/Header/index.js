@@ -67,21 +67,14 @@ const Header = () => {
                 } `}
               >
                 <Image
-                  src="/images/logo/logo-2.svg"
-                  alt="logo"
-                  width={140}
-                  height={30}
-                  className="w-full dark:hidden"
+                  src="/images/logo/hacplus-mark.svg"
+                  alt="HAC+ logo"
+                  width={48}
+                  height={48}
+                  className="h-12 w-12"
                   priority={true}
                 />
-                <Image
-                  src="/images/logo/logo.svg"
-                  alt="logo"
-                  width={140}
-                  height={30}
-                  className="hidden w-full dark:block"
-                  priority={true}
-                />
+                <span className="ml-3 text-2xl font-bold tracking-tight text-[#243246] dark:text-white">HAC+</span>
               </Link>
             </div>
             <div className="flex w-full items-center justify-between px-4">
