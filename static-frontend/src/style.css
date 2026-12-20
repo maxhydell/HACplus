@@ -1268,7 +1268,7 @@ html[data-hac-theme] .hac-grade-snapshot{transition:background-color .22s ease,b
 
 
 /* Course detail mobile spacing and alignment refinement. */
-.hac-app-panel:has(.hac-app-back){padding-top:4px!important}
+.hac-app-view:has(.hac-app-back){padding-top:4px!important}
 .hac-app-back{display:block;width:max-content;margin:0 0 4px!important;padding:0!important;line-height:1.25}
 .hac-detail-hero{width:100%;box-sizing:border-box;justify-items:center;align-items:center;gap:7px;margin:5px 0 16px!important;padding:0 4px;text-align:center}
 .hac-detail-course-name{display:block;width:100%;max-width:100%;margin:0!important;text-align:center;overflow-wrap:anywhere;word-break:normal;font-size:clamp(17px,4.6vw,21px);line-height:1.25}
@@ -1279,7 +1279,7 @@ html[data-hac-theme] .hac-grade-snapshot{transition:background-color .22s ease,b
 .hac-detail-category-card{min-height:82px;padding:12px}
 .hac-detail-category-card>strong{min-width:74px;min-height:52px;padding:7px 10px;font-size:18px}
 @media(max-width:390px){
- .hac-app-panel:has(.hac-app-back){padding-top:2px!important}
+ .hac-app-view:has(.hac-app-back){padding-top:2px!important}
  .hac-detail-hero{margin:3px 0 14px!important}
  .hac-detail-category-card{min-height:82px;padding:12px}
  .hac-detail-category-card>strong{min-width:72px;min-height:52px}
