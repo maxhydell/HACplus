@@ -12,8 +12,10 @@ const safeText = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 let supabase;
 let busy = false;
 let currentSnapshot = null;
-let holdTimer = null;
-let holdStartY = null;
+let pullStartY = null;
+let pullDistance = 0;
+let pullIndicator = null;
+let pullRefreshing = false;
 const STUDENT_TOKEN_KEY = 'hacplus.student-session.v1';
 function studentAccessToken() {
   let token = localStorage.getItem(STUDENT_TOKEN_KEY);
@@ -219,7 +221,6 @@ function renderDashboard(snapshot, stale = false) {
     <main class="hac-grade-shell">
       <header class="hac-grade-header">
         <a class="hac-grade-brand" href="#overview" aria-label="HACplus dashboard">
-          <img src="${base}hacplus-bridge-mark.svg" alt="" width="30" height="30">
           <span class="hac-brand-word">HAC<span class="hac-brand-plus">+</span></span>
         </a>
         <button id="signout" class="hac-grade-button hac-grade-button-quiet" type="button">Sign out</button>
@@ -684,16 +685,68 @@ function scheduleSessionTransition(sessionNow, reason) {
     inFlight = { key, promise };
   });
 }
-function startPull(e) { if (window.scrollY === 0 && e.touches.length === 1) holdStartY = e.touches[0].clientY; }
-function movePull(e) {
-  if (holdStartY === null || window.scrollY !== 0 || e.touches.length !== 1 || e.touches[0].clientY - holdStartY < 64 || holdTimer) return;
-  holdTimer = setTimeout(() => { holdTimer = null; holdStartY = null; refresh(); }, 1500);
+function ensurePullIndicator() {
+  if (pullIndicator?.isConnected) return pullIndicator;
+  pullIndicator = document.createElement('div');
+  pullIndicator.className = 'hac-pull-indicator';
+  pullIndicator.setAttribute('role', 'status');
+  pullIndicator.setAttribute('aria-live', 'polite');
+  pullIndicator.innerHTML = '<span class="hac-pull-ring" aria-hidden="true"></span><span class="hac-pull-label">Pull to refresh</span>';
+  document.body.append(pullIndicator);
+  return pullIndicator;
 }
-function endPull() { if (holdTimer) clearTimeout(holdTimer); holdTimer = null; holdStartY = null; }
+function updatePullIndicator(distance) {
+  const indicator = ensurePullIndicator();
+  const progress = Math.min(1, distance / 88);
+  indicator.style.setProperty('--pull-progress', String(progress));
+  indicator.style.top = `calc(env(safe-area-inset-top) + ${Math.max(8, Math.min(distance - 42, 76))}px)`;
+  indicator.classList.add('visible');
+  indicator.classList.toggle('ready', distance >= 88);
+  indicator.querySelector('.hac-pull-label').textContent = distance >= 88 ? 'Release to refresh' : 'Pull to refresh';
+}
+function startPull(e) {
+  if (pullRefreshing || window.scrollY > 0 || e.touches.length !== 1) return;
+  pullStartY = e.touches[0].clientY;
+  pullDistance = 0;
+}
+function movePull(e) {
+  if (pullStartY === null || pullRefreshing || window.scrollY > 0 || e.touches.length !== 1) return;
+  const delta = e.touches[0].clientY - pullStartY;
+  if (delta <= 0) return;
+  pullDistance = Math.min(delta, 150);
+  if (pullDistance > 8) {
+    e.preventDefault();
+    updatePullIndicator(pullDistance);
+  }
+}
+function endPull() {
+  const shouldRefresh = pullStartY !== null && pullDistance >= 88 && !pullRefreshing;
+  pullStartY = null;
+  if (shouldRefresh) {
+    pullRefreshing = true;
+    const indicator = ensurePullIndicator();
+    indicator.classList.add('visible', 'refreshing');
+    indicator.classList.remove('ready');
+    indicator.querySelector('.hac-pull-label').textContent = 'Refreshing HAC…';
+    refresh();
+  } else if (!pullRefreshing) {
+    pullIndicator?.classList.remove('visible', 'ready');
+  }
+  pullDistance = 0;
+}
 document.addEventListener('touchstart', startPull, { passive: true });
-document.addEventListener('touchmove', movePull, { passive: true });
+document.addEventListener('touchmove', movePull, { passive: false });
 document.addEventListener('touchend', endPull, { passive: true });
 document.addEventListener('touchcancel', endPull, { passive: true });
+window.addEventListener('hacplus:refresh-complete', e => {
+  const indicator = ensurePullIndicator();
+  if (!pullRefreshing) return;
+  indicator.classList.remove('refreshing');
+  indicator.classList.add('complete');
+  indicator.querySelector('.hac-pull-label').textContent = e.detail?.ok ? 'HAC refresh complete' : 'HAC refresh failed';
+  pullRefreshing = false;
+  window.setTimeout(() => indicator.classList.remove('visible', 'complete'), 1900);
+});
 
 async function boot() {
   if (!config.supabaseUrl.startsWith('https://') || !config.supabaseAnonKey) {
