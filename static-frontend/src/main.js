@@ -584,9 +584,9 @@ async function signInPrivate(event) {
 }
 function privateModeActive() {
   return config.privateLoginConfigured === true &&
-    config.privateTestPath === '/HACplus/private-test/' &&
-    config.basePath === '/HACplus/private-test/' &&
-    location.pathname === '/HACplus/private-test/' &&
+    config.privateTestPath === '/HACplus/' &&
+    config.basePath === '/HACplus/' &&
+    location.pathname === '/HACplus/' &&
     location.origin === config.privateAppOrigin &&
     location.protocol === 'https:' &&
     Boolean(config.supabaseUrl.startsWith('https://') && config.supabaseAnonKey && config.privateAppOrigin);
