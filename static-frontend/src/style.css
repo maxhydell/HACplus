@@ -1347,3 +1347,18 @@ html[data-hac-theme] .hac-grade-snapshot{transition:background-color .22s ease,b
 .hac-credential-update button{min-height:44px;padding:10px 14px;border:0;border-radius:10px;background:var(--hac-app-a,#14b8a6);color:#07131a;font-weight:800}
 .hac-credential-update button:disabled{opacity:.6}
 .hac-credential-update small{color:var(--hac-subtle);font-size:11px;line-height:1.45}
+
+
+/* Keep the course back control immediately below the app header divider. */
+.hac-app-back{display:block!important;margin:0 0 8px!important;padding:0!important;line-height:1.3!important}
+
+/* Assessment headings share the welcome glint treatment. */
+.hac-detail-category-card h2.hac-welcome-shimmer{color:var(--hac-text);background:linear-gradient(108deg,var(--hac-text) 0%,var(--hac-text) 38%,#fff 49%,var(--hac-app-a) 54%,var(--hac-text) 66%,var(--hac-text) 100%);background-size:240% 100%;background-position:110% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:hac-welcome-glint 4.8s ease-in-out infinite}
+
+/* Category average badges use the selected A/B/C/D/F color, not fixed category colors. */
+.hac-detail-category-card>strong,
+.hac-detail-category-card>strong.formative{
+  background:color-mix(in srgb,var(--grade-color,#14b8a6) 24%,transparent)!important;
+  color:var(--grade-color,var(--hac-text))!important;
+  border:1px solid color-mix(in srgb,var(--grade-color,#14b8a6) 38%,transparent);
+}
