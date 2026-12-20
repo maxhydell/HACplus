@@ -43,6 +43,20 @@ async function studentId(username: string) {
   const h = hex(b);
   return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
 }
+
+function requestIp(req: Request) {
+  return (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim().slice(0,64);
+}
+async function recordHacEvent(admin: ReturnType<typeof createClient>, req: Request, eventType: string, student: string | null, metadata: Record<string, unknown> = {}) {
+  try {
+    await admin.rpc("hacplus_record_event", {
+      p_event_type: eventType, p_student_id: student, p_actor_email: null,
+      p_ip_address: requestIp(req) || null, p_user_agent: req.headers.get("user-agent") || "",
+      p_page_path: "/HACplus/", p_metadata: metadata
+    });
+  } catch { /* Analytics must never interrupt grade access. */ }
+}
+
 async function publishSnapshot(admin: ReturnType<typeof createClient>, owner: string, payload: unknown, checkedAt: string) {
   const snapshotId = crypto.randomUUID();
   const json = JSON.stringify(payload);
@@ -153,7 +167,7 @@ Deno.serve(async (req) => {
       const grades = await fetchGrades(session, 500);
       const checkedAt = new Date().toISOString();
       await publishSnapshot(admin, row.student_id, { ...grades, fetched_at: checkedAt }, checkedAt);
-      return reply({ ok: true, fetched_at: checkedAt, ...grades });
+      await recordHacEvent(admin, req, "student_refresh_success", row.student_id);\n      return reply({ ok: true, fetched_at: checkedAt, ...grades });
     } catch (e) {
       if (e instanceof HacError) {
         if (e.code === "INVALID_CREDENTIALS" || e.code === "ACCOUNT_LOCKED") {
@@ -184,7 +198,7 @@ Deno.serve(async (req) => {
     const { data: snap } = await admin.from("protected_snapshots")
       .select("payload,source_checked_at").eq("snapshot_id", head.snapshot_id).eq("owner_id", row.student_id).maybeSingle();
     if (!snap) return reply({ ok: true, cached: false, username: row.username });
-    return reply({ ok: true, cached: true, username: row.username, fetched_at: snap.source_checked_at, ...snap.payload });
+    await recordHacEvent(admin, req, "page_view", row.student_id, { source: "dashboard_open" });\n    return reply({ ok: true, cached: true, username: row.username, fetched_at: snap.source_checked_at, ...snap.payload });
   }
 
   // Verify credentials directly with HAC, then save them in Supabase Vault for hourly checks.
@@ -213,7 +227,7 @@ Deno.serve(async (req) => {
       if (saveError) throw saveError;
       const checkedAt = new Date().toISOString();
       await publishSnapshot(admin, owner, { ...grades, fetched_at: checkedAt }, checkedAt);
-      return reply({ ok: true, fetched_at: checkedAt, saved_password: true, ...grades });
+      await recordHacEvent(admin, req, "student_login_success", owner);\n      return reply({ ok: true, fetched_at: checkedAt, saved_password: true, ...grades });
     } catch (e) {
       if (e instanceof HacError) {
         console.error("hac-fetch student login failed:", e.code);
