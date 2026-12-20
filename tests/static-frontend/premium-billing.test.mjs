@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const root = new URL('../../', import.meta.url);
+const workspace = readFileSync(new URL('static-frontend/src/academicWorkspace.js', root), 'utf8');
+const billing = readFileSync(new URL('supabase/functions/hacplus-billing/index.ts', root), 'utf8');
+const webhook = readFileSync(new URL('supabase/functions/hacplus-stripe-webhook/index.ts', root), 'utf8');
+const migration = readFileSync(new URL('supabase/migrations/20261220000000_hacplus_stripe_subscriptions.sql', root), 'utf8');
+
+test('Premium page calls the server billing function for status, checkout, and portal', () => {
+  assert.match(workspace, /functions\/v1\/hacplus-billing/);
+  assert.match(workspace, /billingRequest\('status'\)/);
+  assert.match(workspace, /billingRequest\('checkout'/);
+  assert.match(workspace, /billingRequest\('portal'/);
+  assert.match(workspace, /data-premium-checkout/);
+  assert.match(workspace, /data-premium-portal/);
+  assert.doesNotMatch(workspace, /data-premium-placeholder/);
+});
+
+test('billing function resolves the opaque HAC+ access token server-side', () => {
+  assert.match(billing, /hac_resolve_student_access/);
+  assert.match(billing, /STRIPE_SECRET_KEY/);
+  assert.match(billing, /STRIPE_PRICE_MONTHLY/);
+  assert.match(billing, /STRIPE_PRICE_ANNUAL/);
+  assert.match(billing, /subscription_data\[trial_period_days\]/);
+  assert.match(billing, /payment_method_collection/);
+  assert.match(billing, /missing_payment_method/);
+  assert.match(billing, /hacplus_stripe_customers/);
+  assert.match(billing, /hacplus_subscriptions/);
+});
+
+test('webhook verifies Stripe signatures and records events idempotently', () => {
+  assert.match(webhook, /stripe-signature/);
+  assert.match(webhook, /STRIPE_WEBHOOK_SECRET/);
+  assert.match(webhook, /hacplus_stripe_events/);
+  assert.match(webhook, /customer\.subscription\./);
+  assert.match(webhook, /invoice\.payment_failed/);
+});
+
+test('subscription tables are server-only and protected by row-level security', () => {
+  assert.match(migration, /hacplus_stripe_customers/);
+  assert.match(migration, /hacplus_subscriptions/);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
+  assert.match(migration, /REVOKE ALL/i);
+});
