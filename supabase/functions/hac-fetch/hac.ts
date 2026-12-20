@@ -268,7 +268,8 @@ function parseAttendance(html: string) {
   for (const item of found) unique.set([item.date, item.code, item.type, item.description].join("|"), item);
   return [...unique.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
-\nexport async function fetchGrades(s: HacSession, recentLimit = 500) {
+
+export async function fetchGrades(s: HacSession, recentLimit = 500) {
   const gradesPage = await s.fetch(COURSE_GRADES);
   if (/\/Account\/LogOn/i.test(new URL(gradesPage.url).pathname)) {
     throw new HacError("SESSION_EXPIRED", "HAC session was not accepted.");
