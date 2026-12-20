@@ -411,5 +411,13 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   const wrap=document.createElement('div');wrap.className='hac-manual-modal';wrap.innerHTML='<form><button type="button" class="close">×</button><h2>Add manual assignment</h2><label>Assignment<input name="name" required maxlength="120"></label><label>Course<select name="course">'+courses.map(c=>'<option>'+esc(c.name)+'</option>').join('')+'</select></label><label>Category<input name="category" placeholder="Homework, quiz, test"></label><label>Due date<input name="dateDue" type="date"></label><label>Points earned<input name="earned" type="number" step="any"></label><label>Points possible<input name="possible" type="number" step="any"></label><button class="hac-app-primary">Save manual assignment</button></form>';
   document.body.append(wrap);wrap.querySelector('.close').onclick=()=>wrap.remove();wrap.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));manual.push({...d,id:'manual-'+crypto.randomUUID(),earned:d.earned===''?null:Number(d.earned),possible:d.possible===''?null:Number(d.possible)});write(MANUAL_KEY,manual);wrap.remove();show('settings');};
  }
- applyTheme();show('home');loadHiddenCourses();
+ applyTheme();
+ const billingReturn = new URLSearchParams(location.search).has('checkout') || new URLSearchParams(location.search).has('billing');
+ if (billingReturn) {
+  show('settings');
+  panel.querySelector('[data-settings-page="premium"]')?.click();
+ } else {
+  show('home');
+ }
+ loadHiddenCourses();
 }
