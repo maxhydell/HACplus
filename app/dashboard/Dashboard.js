@@ -91,9 +91,9 @@ function Dashboard() {
               </button>
               <Link href="/" className="flex ms-2 md:me-24">
                 <Image
-                  src="images/logo/logo.svg"
+                  src="/images/logo/hacplus-mark.svg"
                   className=" h-12"
-                  alt="GradeMate Logo"
+                  alt="HAC+ logo"
                   height={64.667}
                   width={165.26}
                   priority={true}
