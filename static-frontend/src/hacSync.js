@@ -73,7 +73,9 @@ export function toSnapshot(result) {
   }));
   return {
     courses,
-    student_name: typeof result?.student_name === 'string' ? result.student_name : '',
+    student_name: typeof result?.student_name === 'string' ? result.student_name : (typeof result?.demographics?.name === 'string' ? result.demographics.name : ''),
+    demographics: result?.demographics && typeof result.demographics === 'object' ? result.demographics : null,
+    student: result?.demographics && typeof result.demographics === 'object' ? { name: result.demographics.name || '', student_number: result.demographics.studentId || '' } : null,
     source_checked_at: typeof result?.fetched_at === 'string' ? result.fetched_at : '',
     live: true,
     savedPassword: result?.saved_password === true,
