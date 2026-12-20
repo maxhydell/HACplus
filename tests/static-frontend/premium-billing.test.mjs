@@ -44,3 +44,11 @@ test('subscription tables are server-only and protected by row-level security', 
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
   assert.match(migration, /REVOKE ALL/i);
 });
+
+test('Stripe Checkout and Portal return to the real HAC+ single-page app route', () => {
+  assert.match(billing, /success_url:\`\$\{appUrl\(\)\}\/\?checkout=success/);
+  assert.match(billing, /cancel_url:\`\$\{appUrl\(\)\}\/\?checkout=cancelled/);
+  assert.match(billing, /return_url:\`\$\{appUrl\(\)\}\/\?billing=return/);
+  assert.match(workspace, /billingReturn/);
+  assert.match(workspace, /data-settings-page="premium"/);
+});
