@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
       if (!customerRow?.stripe_customer_id) return json({ok:false,error:"No Premium billing account exists yet."},404,headers);
       const portal = await stripePost("billing_portal/sessions",new URLSearchParams({
         customer:customerRow.stripe_customer_id,
-        return_url:`${appUrl()}/premium`,
+        return_url:`${appUrl()}/?billing=return`,
       }));
       return json({ok:true,url:portal.url},200,headers);
     }
@@ -100,8 +100,8 @@ Deno.serve(async (req: Request) => {
       customer:customerId,
       "line_items[0][price]":priceId,
       "line_items[0][quantity]":"1",
-      success_url:`${appUrl()}/premium?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url:`${appUrl()}/premium?checkout=cancelled`,
+      success_url:`${appUrl()}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url:`${appUrl()}/?checkout=cancelled`,
       client_reference_id:studentId,
       "metadata[hacplus_student_id]":studentId,
       "subscription_data[metadata][hacplus_student_id]":studentId,
