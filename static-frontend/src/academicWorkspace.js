@@ -85,8 +85,6 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if(tab==='courses'&&courseIndex!=null){
    const c=courses[courseIndex];if(!c)return show('courses');selectedCourseIndex=courseIndex;
    const courseItems=all.filter(a=>a.course===c.name);
-   const qitems=courseItems.filter(a=>quarterOf(a)===selectedQuarter).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
-   const summative=qitems.filter(a=>classify(a)==='summative'),formative=qitems.filter(a=>classify(a)==='formative'),other=qitems.filter(a=>classify(a)==='other');
    if(predictionCourseIndex!==courseIndex){predictionCourseIndex=courseIndex;predictionMode=false;predictionOverrides=new Map();predictionAdds=[];}
    const simulationItems=courseItems.concat(predictionAdds.filter(a=>a.course===c.name));
    const gradeData=a=>{
@@ -205,7 +203,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),eVal=Number(d.earned),pVal=Number(d.possible);
    if(!Number.isFinite(eVal)||!Number.isFinite(pVal)||pVal<=0||eVal<0||eVal>pVal){e.target.reportValidity();return;}
    if(mode==='edit')predictionOverrides.set(stableId(original),{earned:eVal,possible:pVal});
-   else predictionAdds.push({id:'prediction-'+crypto.randomUUID(),course:course.name,name:d.name,category:d.kind==='summative'?'Summative Assessment':'Formative Assessment',earned:eVal,possible:pVal,dateDueText:'Predicted',dateDueISO:''});
+   else predictionAdds.push({id:'prediction-'+crypto.randomUUID(),course:course.name,name:d.name,category:d.kind==='summative'?'Summative Assessment':'Formative Assessment',earned:eVal,possible:pVal,dateDueText:new Date().toISOString().slice(0,10),dateDueISO:new Date().toISOString().slice(0,10)});
    wrap.remove();show('courses',selectedCourseIndex);
   };
  }
