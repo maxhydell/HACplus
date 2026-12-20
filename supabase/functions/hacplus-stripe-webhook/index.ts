@@ -8,9 +8,13 @@ async function verifyStripeSignature(raw:string, header:string, secret:string) {
   const signatures=parts.filter(x=>x.startsWith("v1=")).map(x=>x.slice(3));
   if(!timestamp || !/^\d+$/.test(timestamp) || !signatures.length) return false;
   if(Math.abs(Date.now()/1000-Number(timestamp))>300) return false;
-  const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
-  const expected=hex(new Uint8Array(await crypto.subtle.sign("HMAC",key,enc.encode(`${timestamp}.${raw}`))));
-  return signatures.some(sig=>sig.length===expected.length && sig===expected);
+  const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+  const payload=enc.encode(`${timestamp}.${raw}`);
+  return signatures.some(sig=>{
+    if(!/^[0-9a-f]{64}$/i.test(sig)) return false;
+    const bytes=new Uint8Array(sig.match(/.{2}/g)!.map(part=>parseInt(part,16)));
+    return crypto.subtle.verify("HMAC",key,bytes,payload);
+  });
 }
 function iso(epoch:unknown) { return typeof epoch==="number" && epoch>0 ? new Date(epoch*1000).toISOString() : null; }
 
