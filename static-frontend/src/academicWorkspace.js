@@ -105,12 +105,17 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
     if((!Number.isFinite(earned)||!Number.isFinite(possible)||possible<=0)&&Number.isFinite(pct)){earned=pct;possible=100;}
     return {earned,possible,pct:Number.isFinite(earned)&&Number.isFinite(possible)&&possible>0?100*earned/possible:null};
    };
+   // Quarter navigation must drive BOTH the assignment lists and every displayed average.
+   const qitems=simulationItems.filter(a=>quarterOf(a)===selectedQuarter).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
    const totals={summative:{earned:0,possible:0},formative:{earned:0,possible:0}};
-   simulationItems.forEach(a=>{const kind=classify(a),g=gradeData(a);if((kind==='summative'||kind==='formative')&&g.pct!=null){totals[kind].earned+=g.earned;totals[kind].possible+=g.possible;}});
+   qitems.forEach(a=>{const kind=classify(a),g=gradeData(a);if((kind==='summative'||kind==='formative')&&g.pct!=null){totals[kind].earned+=g.earned;totals[kind].possible+=g.possible;}});
    const categoryValue=kind=>totals[kind].possible>0?100*totals[kind].earned/totals[kind].possible:null;
    const categoryGrade=kind=>categoryValue(kind)==null?'—':categoryValue(kind).toFixed(2);
-   const simulatedTotal=categoryValue('summative')!=null&&categoryValue('formative')!=null?categoryValue('summative')*.7+categoryValue('formative')*.3:gradeOf(c);
-   const qitems=simulationItems.filter(a=>quarterOf(a)===selectedQuarter).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
+   const summativeValue=categoryValue('summative'),formativeValue=categoryValue('formative');
+   // If both categories have grades, apply HAC's 70/30 weighting. If only one
+   // category has grades in this quarter, show that category's average rather
+   // than incorrectly falling back to the all-year course average.
+   const simulatedTotal=summativeValue!=null&&formativeValue!=null?summativeValue*.7+formativeValue*.3:summativeValue??formativeValue;
    const summative=qitems.filter(a=>classify(a)==='summative'),formative=qitems.filter(a=>classify(a)==='formative'),other=qitems.filter(a=>classify(a)==='other');
    const detailAssignment=a=>{
     const g=gradeData(a),score=g.pct==null?'N/A':g.pct.toFixed(1),key=stableId(a);
