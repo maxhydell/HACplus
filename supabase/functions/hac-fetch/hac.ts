@@ -237,74 +237,92 @@ function parseTranscriptGpa(html: string) {
 
 function parseDemographics(html: string) {
   const root = parse(html);
-  const text = clean(root.text);
-  const labels = [
-    "Student ID", "Student Name", "Birth Date", "House/Team", "Counselor",
-    "Building", "Gender", "Calendar", "Grade", "Language",
-    "Comm Service Hours - Volunteer", "Comm Service Hours - Paid"
-  ];
-  const pick = (...names: string[]) => {
-    for (const name of names) {
-      const nextLabels = labels.filter(label => label.toLowerCase() !== name.toLowerCase());
-      const escaped = name.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
-      const lookahead = nextLabels.map(label => label.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&")).join("|");
-      const match = text.match(new RegExp("(?:^|\\s)" + escaped + "\\s*:\\s*(.*?)(?=\\s+(?:" + lookahead + ")\\s*:|\\s+Additional Information|$)", "i"));
-      if (match?.[1]) return clean(match[1]);
+  const text = clean(root.text).replace(/\s*:\s*/g, ":");
+  const labels = ["Student ID","Student Name","Birth Date","House/Team","Counselor","Building","Gender","Calendar","Grade","Language","Comm Service Hours - Volunteer","Comm Service Hours - Paid"];
+  const values: Record<string,string> = {};
+  const lower = text.toLowerCase();
+  for (const label of labels) {
+    const key = label.toLowerCase() + ":";
+    const at = lower.indexOf(key);
+    if (at < 0) { values[label] = ""; continue; }
+    const from = at + key.length;
+    let to = text.length;
+    for (const other of labels) {
+      if (other === label) continue;
+      const next = lower.indexOf(other.toLowerCase() + ":", from);
+      if (next >= 0 && next < to) to = next;
     }
-    return "";
-  };
-  const studentId = pick("Student ID");
-  const rawName = pick("Student Name");
+    const extra = lower.indexOf("additional information", from);
+    if (extra >= 0 && extra < to) to = extra;
+    values[label] = clean(text.slice(from, to));
+  }
+  const studentId = values["Student ID"] || "";
+  const rawName = values["Student Name"] || "";
   return {
-    available: !!(studentId || rawName || pick("Birth Date")),
+    available: !!(studentId || rawName || values["Birth Date"]),
     studentId,
-    name: rawName ? rawName.replace(/^([^,]+),\\s*(.+)$/, "$2 $1") : "",
-    birthDate: pick("Birth Date"),
-    houseTeam: pick("House/Team"),
-    counselor: pick("Counselor"),
-    building: pick("Building"),
-    gender: pick("Gender"),
-    calendar: pick("Calendar"),
-    grade: pick("Grade"),
-    language: pick("Language"),
-    volunteerHours: pick("Comm Service Hours - Volunteer"),
-    paidHours: pick("Comm Service Hours - Paid"),
+    name: rawName ? rawName.replace(/^([^,]+),\s*(.+)$/, "$2 $1") : "",
+    birthDate: values["Birth Date"] || "",
+    houseTeam: values["House/Team"] || "",
+    counselor: values["Counselor"] || "",
+    building: values["Building"] || "",
+    gender: values["Gender"] || "",
+    calendar: values["Calendar"] || "",
+    grade: values["Grade"] || "",
+    language: values["Language"] || "",
+    volunteerHours: values["Comm Service Hours - Volunteer"] || "",
+    paidHours: values["Comm Service Hours - Paid"] || "",
   };
 }
 
 function parseAttendance(html: string) {
   const root = parse(html);
-  const found: Array<{ date: string; code: string; type: string; description: string; course: string }> = [];
-  const add = (rawDate: string, rawCode: string, rawText: string, rawCourse = "") => {
-    const date = isoDate(rawDate) ?? (/^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null);
-    if (!date) return;
-    const text = clean(rawText), code = clean(rawCode).slice(0, 16);
-    const combined = (code + " " + text).toLowerCase();
-    let type = "other";
-    if (/absen|unexcused|excused|\babs\b/.test(combined) || /^a$/i.test(code)) type = "absence";
-    else if (/tard|late|late arrival/.test(combined) || /^t$/i.test(code)) type = "tardy";
-    else if (/early dismiss|early release/.test(combined)) type = "early_dismissal";
-    else if (/present|in attendance/.test(combined) || /^p$/i.test(code)) type = "present";
-    if (type === "other" && !code && !text) return;
-    found.push({ date, code, type, description: text || code || "Attendance record", course: clean(rawCourse) });
-  };
+  const calendar = root.querySelector("#plnMain_cldAttendance");
+  const result = new Map<string, { date: string; code: string; type: string; description: string; course: string; arrival_time?: string }>();
+  if (calendar) {
+    const calendarText = clean(calendar.text);
+    const monthMatch = calendarText.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/i);
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const month = monthMatch ? monthNames.findIndex(x => x.toLowerCase() === monthMatch[1].toLowerCase()) : -1;
+    const year = monthMatch ? Number(monthMatch[2]) : 0;
+    for (const node of calendar.querySelectorAll("[aria-label]")) {
+      const label = clean(node.getAttribute("aria-label") ?? "");
+      const day = label.match(/^(\d{1,2})(?:,|\s|$)/);
+      if (!day || month < 0 || !year) continue;
+      const date = String(year) + "-" + String(month + 1).padStart(2,"0") + "-" + String(Number(day[1])).padStart(2,"0");
+      const records = [...label.matchAll(/Attendance:\s*([^,]+?)(?=,\s*(?:period:|Attendance:|Arrive Time:)|$)/gi)];
+      const arrival = label.match(/Arrive Time:\s*(\d{1,2}:\d{2})(?::\d{2})?\s*(AM|PM)?/i);
+      for (const match of records) {
+        const description = clean(match[1]);
+        const normalized = description.toLowerCase();
+        let type = "other";
+        if (/absence|absent/.test(normalized)) type = "absence";
+        else if (/tardy/.test(normalized)) type = "tardy";
+        else if (/early dismissal/.test(normalized)) type = "early_dismissal";
+        else if (/present/.test(normalized)) type = "present";
+        const arrivalTime = arrival ? arrival[1] + (arrival[2] ? " " + arrival[2].toUpperCase() : "") : "";
+        const key = date + "|" + type + "|" + description.toLowerCase();
+        const item = { date, code: type === "absence" ? "A" : type === "tardy" ? "T" : "", type, description, course: "", ...(arrivalTime ? { arrival_time: arrivalTime } : {}) };
+        const previous = result.get(key);
+        if (!previous || (!previous.arrival_time && item.arrival_time)) result.set(key, item);
+      }
+    }
+    return [...result.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  }
   for (const row of root.querySelectorAll("tr")) {
     const cells = row.querySelectorAll("th,td");
     if (!cells.length) continue;
     const text = clean(row.text);
     const date = text.match(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
     if (!date) continue;
+    const iso = isoDate(date) ?? date;
     const code = cells.map(cell => clean(cell.text)).find(value => /^(A|T|P|UA|EX|E|U|L)$/i.test(value)) ?? "";
-    add(date, code, text);
+    const combined = (code + " " + text).toLowerCase();
+    const type = /tard|late/.test(combined) ? "tardy" : /absen|unexcused|excused/.test(combined) ? "absence" : /early dismiss/.test(combined) ? "early_dismissal" : /present/.test(combined) ? "present" : "other";
+    const description = text || code || "Attendance record";
+    result.set(iso + "|" + type + "|" + description.toLowerCase(), {date:iso,code,type,description,course:""});
   }
-  for (const node of root.querySelectorAll(".fc-event, .attendance-event, [data-attendance-code], [data-attendance-date]")) {
-    const date = node.getAttribute("data-date") ?? node.getAttribute("data-attendance-date") ?? node.getAttribute("title") ?? "";
-    const code = node.getAttribute("data-attendance-code") ?? node.getAttribute("data-code") ?? "";
-    add(date, code, node.text);
-  }
-  const unique = new Map<string, typeof found[number]>();
-  for (const item of found) unique.set([item.date, item.code, item.type, item.description].join("|"), item);
-  return [...unique.values()].sort((a, b) => a.date.localeCompare(b.date));
+  return [...result.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 
 export async function fetchGrades(s: HacSession, recentLimit = 500) {
@@ -365,7 +383,16 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       try {
         const attendancePage = await s.fetch(candidate);
         if (attendancePage.status !== 200 || /\/Account\/LogOn/i.test(new URL(attendancePage.url).pathname)) continue;
-        const parsed = parseAttendance(attendancePage.html);
+        let parsed = parseAttendance(attendancePage.html);
+        if (!parsed.length) {
+          const attendanceRoot = parse(attendancePage.html);
+          const frame = attendanceRoot.querySelector("iframe[src]");
+          const src = frame?.getAttribute("src") ?? "";
+          if (src) {
+            const framePage = await s.fetch(new URL(src, attendancePage.url).toString());
+            if (framePage.status === 200) parsed = parseAttendance(framePage.html);
+          }
+        }
         if (parsed.length) { attendance = parsed; break; }
       } catch { /* Try the next district-compatible attendance route. */ }
     }
