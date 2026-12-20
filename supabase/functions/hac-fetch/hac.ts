@@ -325,7 +325,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   let demographics = { available: false, studentId: "", name: "", birthDate: "", houseTeam: "", counselor: "", building: "", gender: "", calendar: "", grade: "", language: "", volunteerHours: "", paidHours: "" };
   try {
     const demographicPage = await s.fetch(DEMOGRAPHIC);
-    if (demographicPage.status === 200 && !/\\/Account\\/LogOn/i.test(new URL(demographicPage.url).pathname)) {
+    if (demographicPage.status === 200 && !new URL(demographicPage.url).pathname.includes("/Account/LogOn")) {
       const demographicRoot = parse(demographicPage.html);
       const frame = demographicRoot.querySelector("iframe[src]");
       let demographicHtml = demographicPage.html;
