@@ -6,6 +6,17 @@ import { mountAcademicWorkspace } from './academicWorkspace.js';
 
 const root = document.querySelector('#app');
 const base = config.basePath;
+const visitKey = `hacplus.pageview.${location.pathname}`;
+if (location.pathname === base && !sessionStorage.getItem(visitKey)) {
+  sessionStorage.setItem(visitKey, '1');
+  fetch(`${config.supabaseUrl}/functions/v1/site-analytics`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey },
+    body: JSON.stringify({ event_type: 'page_view', page_path: location.pathname, referrer: document.referrer }),
+    credentials: 'omit',
+    keepalive: true
+  }).catch(() => {});
+}
 const callback = () => new URL(base, location.origin).toString();
 const metric = (v) => v && typeof v === 'object' ? (v.provenance === 'missing' ? null : v.value) : v;
 const safeText = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
