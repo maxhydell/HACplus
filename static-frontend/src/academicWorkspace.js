@@ -308,7 +308,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  }
 
  function applyTheme(){
-  const theme=['midnight','aurora','slate','light','system'].includes(prefs.theme)?prefs.theme:'midnight';
+  const theme=['midnight','aurora','slate','light','system','ocean','violet','rose','forest'].includes(prefs.theme)?prefs.theme:'midnight';
   const resolved=theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'midnight'):theme;
   document.documentElement.dataset.hacTheme=resolved;
   document.documentElement.style.colorScheme=resolved==='light'?'light':'dark';
