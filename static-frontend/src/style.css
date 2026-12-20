@@ -1235,3 +1235,33 @@ html[data-hac-theme] .hac-grade-snapshot{transition:background-color .22s ease,b
 .hac-pull-indicator.complete .hac-pull-ring{background:var(--hac-app-a,#20c7b5)}
 .hac-pull-indicator.complete .hac-pull-ring:before{content:"✓";position:absolute;z-index:1;color:#07151b;font-size:13px;font-weight:900}
 @media(prefers-reduced-motion:reduce){.hac-pull-indicator,.hac-pull-ring{transition:none;animation:none!important}}
+
+
+/* Tighten the home layout and prevent long welcome names from clipping. */
+.hac-app-view{box-sizing:border-box;min-height:0;padding:0 0 calc(96px + env(safe-area-inset-bottom));}
+.hac-app-heading{box-sizing:border-box;width:100%;max-width:100%;margin:2px 0 12px;padding:0;}
+.hac-app-heading h1{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;font-size:clamp(24px,6.2vw,32px);line-height:1.16;letter-spacing:-.045em;white-space:normal;overflow-wrap:anywhere;word-break:normal;}
+.hac-app-heading h1 .hac-welcome-shimmer{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;}
+.hac-app-heading>span{margin-bottom:6px;font-size:9px;line-height:1.2;}
+.hac-app-section{margin:13px 0 17px;}
+.hac-app-section-title{margin-bottom:8px;}
+.hac-app-section-title h2{font-size:17px;line-height:1.25;}
+.hac-recent-viewport{margin:0 -1px;}
+.hac-recent-track{gap:9px;padding-bottom:3px;}
+.hac-recent-card{flex-basis:min(70vw,235px);min-height:66px;padding:9px 11px;border-radius:14px;}
+.hac-recent-card b{font-size:12px;line-height:1.25;}
+.hac-recent-card small{font-size:9px;}
+.hac-recent-card strong{padding:7px 9px;font-size:12px;}
+.hac-app-empty{padding:12px 14px;border-radius:13px;font-size:11px;line-height:1.4;}
+.hac-home-courses{margin-top:17px;padding-bottom:calc(88px + env(safe-area-inset-bottom));}
+.hac-home-course-list{gap:8px;}
+.hac-home-course-card{min-height:58px;padding:10px 13px;border-radius:16px;}
+.hac-home-course-card b{font-size:14px;}
+.hac-home-course-card small{font-size:10px;}
+@media(max-width:390px){
+ .hac-app-view{padding-top:0}
+ .hac-app-heading{margin-top:0;margin-bottom:10px}
+ .hac-app-heading h1{font-size:clamp(23px,6vw,29px)}
+ .hac-app-section{margin:11px 0 14px}
+ .hac-home-courses{margin-top:14px}
+}
