@@ -167,7 +167,8 @@ Deno.serve(async (req) => {
       const grades = await fetchGrades(session, 500);
       const checkedAt = new Date().toISOString();
       await publishSnapshot(admin, row.student_id, { ...grades, fetched_at: checkedAt }, checkedAt);
-      await recordHacEvent(admin, req, "student_refresh_success", row.student_id);\n      return reply({ ok: true, fetched_at: checkedAt, ...grades });
+      await recordHacEvent(admin, req, "student_refresh_success", row.student_id);
+      return reply({ ok: true, fetched_at: checkedAt, ...grades });
     } catch (e) {
       if (e instanceof HacError) {
         if (e.code === "INVALID_CREDENTIALS" || e.code === "ACCOUNT_LOCKED") {
@@ -227,7 +228,8 @@ Deno.serve(async (req) => {
       if (saveError) throw saveError;
       const checkedAt = new Date().toISOString();
       await publishSnapshot(admin, owner, { ...grades, fetched_at: checkedAt }, checkedAt);
-      await recordHacEvent(admin, req, "student_login_success", owner);\n      return reply({ ok: true, fetched_at: checkedAt, saved_password: true, ...grades });
+      await recordHacEvent(admin, req, "student_login_success", owner);
+      return reply({ ok: true, fetched_at: checkedAt, saved_password: true, ...grades });
     } catch (e) {
       if (e instanceof HacError) {
         console.error("hac-fetch student login failed:", e.code);
