@@ -18,7 +18,7 @@ The Admin page supports Google OAuth and email magic links. In Supabase Dashboar
 
 1. Enable Google and supply a Google OAuth Client ID and Client Secret.
 2. Enable Email sign-in / magic links.
-3. In Authentication → URL Configuration, set the Site URL to `https://maxhydell.github.io/HACplus/admin/` and add `https://maxhydell.github.io/HACplus/admin/` to Additional Redirect URLs.
+3. In Authentication → URL Configuration, set the Site URL to `https://maxhydell.github.io/HACplus/` and add `https://maxhydell.github.io/HACplus/admin/` to Additional Redirect URLs.
 4. In Google Cloud OAuth settings, add the Supabase callback URL: `https://bxwjrorpvgvuhmbevnnq.supabase.co/auth/v1/callback`.
 
 Google credentials are secrets and must be entered in the Supabase dashboard; they are intentionally not stored in this repository.
