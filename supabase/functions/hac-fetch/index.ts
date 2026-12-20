@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     if (listError) return fail("UPSTREAM_ERROR", "Could not load scheduled accounts.");
     let synced = 0, failed = 0;
     for (const row of rows ?? []) {
-      const { data: saved } = await admin.rpc("hac_student_read_password", { p_user: row.student_id });
+      const { data: saved } = await admin.rpc("hac_student_read_password", { p_student: row.student_id });
       const credential = Array.isArray(saved) ? saved[0] : null;
       if (!credential || credential.status !== "ok") { failed++; continue; }
       const session = new HacSession();
@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
     const { data: access } = await admin.rpc("hac_resolve_student_access", { p_token_hash: tokenHash });
     const row = Array.isArray(access) ? access[0] : null;
     if (!row) return fail("UNAUTHORIZED", "Student session expired. Sign in again.");
-    const { data: saved } = await admin.rpc("hac_student_read_password", { p_user: row.student_id });
+    const { data: saved } = await admin.rpc("hac_student_read_password", { p_student: row.student_id });
     const credential = Array.isArray(saved) ? saved[0] : null;
     if (!credential || credential.status !== "ok") return fail("CREDENTIALS_NEED_UPDATE", "Your HAC password needs to be updated.");
     const session = new HacSession();
