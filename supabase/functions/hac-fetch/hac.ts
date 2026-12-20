@@ -233,7 +233,7 @@ function parseTranscript(html: string) {
   const unweightedEl = root.querySelector("#plnMain_rpTranscriptGroup_lblGPACum2");
   const weightedRankEl = root.querySelector("#plnMain_rpTranscriptGroup_lblGPARank1");
   const unweightedRankEl = root.querySelector("#plnMain_rpTranscriptGroup_lblGPARank2");
-  const weightedFallback = findRow(/weighted\s+gpa/i), unweightedFallback = findRow(/unweighted\s+gpa/i);
+  const weightedFallback = findRow(/\bweighted\s+gpa\b/i), unweightedFallback = findRow(/unweighted\s+gpa/i);
   const groups = root.querySelectorAll("td.sg-transcript-group");
   const years = groups.map((group, index) => {
     const tables = group.querySelectorAll("table"), header = tables[0], coursesTable = tables[1], creditsTable = tables[2];
