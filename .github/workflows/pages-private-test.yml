@@ -1,4 +1,4 @@
-name: Deploy HACplus private test to GitHub Pages
+name: Deploy HAC+ to GitHub Pages
 
 on:
   push:
@@ -40,25 +40,23 @@ jobs:
 
       - name: Test HAC sync module
         working-directory: static-frontend
-        run: node --test ../tests/static-frontend/hac-sync.test.mjs
+        run: npm test
 
-      # The private login only activates at this exact origin and path (see src/main.js privateModeActive),
-      # so these values are fixed here rather than read from variables.
-      - name: Build
+      - name: Build all HAC+ routes
         working-directory: static-frontend
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          VITE_BASE_PATH: /HACplus/private-test/
+          VITE_BASE_PATH: /HACplus/
           VITE_PRIVATE_LOGIN_CONFIGURED: "true"
           VITE_PRIVATE_APP_ORIGIN: https://maxhydell.github.io
-          VITE_PRIVATE_TEST_PATH: /HACplus/private-test/
+          VITE_PRIVATE_TEST_PATH: /HACplus/
         run: npm run build
 
-      - name: Assemble site
+      - name: Assemble GitHub Pages site
         run: |
-          mkdir -p _site/private-test
-          cp -R static-frontend/dist/. _site/private-test/
+          mkdir -p _site
+          cp -R static-frontend/dist/. _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:
