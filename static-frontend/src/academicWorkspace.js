@@ -101,8 +101,9 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   return sum!=null&&form!=null?sum*.7+form*.3:sum??form;
  };
  const semesterGradeForCourse=course=>{
-  const grades=semesterQuarterPair.map(q=>semesterGradeFor(course,q)).filter(n=>n!=null&&Number.isFinite(n));
-  return grades.length?grades.reduce((x,y)=>x+y,0)/grades.length:null;
+  const grades=semesterQuarterPair.map(q=>semesterGradeFor(course,q));
+  // Do not substitute a single quarter for a semester grade.
+  return grades.every(n=>n!=null&&Number.isFinite(n))?(grades[0]+grades[1])/2:null;
  };
  const counted=courses.map(c=>({course:c,grade:semesterGradeForCourse(c)})).filter(x=>x.grade!=null);
  const unweightedGpa=counted.length?counted.reduce((sum,x)=>sum+gpaPoints(x.grade),0)/counted.length:null;
