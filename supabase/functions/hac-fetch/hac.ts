@@ -288,7 +288,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   let transcript = { weighted: { value: null as string | null, rank: null as string | null }, unweighted: { value: null as string | null, rank: null as string | null } };
   try {
     const transcriptPage = await s.fetch(`https://${HOST}/HomeAccess/Grades/Transcript`);
-    if (transcriptPage.status === 200 && !/\\/Account\\/LogOn/i.test(new URL(transcriptPage.url).pathname)) {
+    if (transcriptPage.status === 200 && !/\/Account\/LogOn/i.test(new URL(transcriptPage.url).pathname)) {
       transcript = parseTranscriptGpa(transcriptPage.html);
       if (!transcript.weighted.value && !transcript.unweighted.value) warnings.push("TRANSCRIPT_GPA_NOT_FOUND");
     } else warnings.push("TRANSCRIPT_UNAVAILABLE");
@@ -307,7 +307,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
     for (const candidate of [...new Set(candidates)]) {
       try {
         const attendancePage = await s.fetch(candidate);
-        if (attendancePage.status !== 200 || /\\/Account\\/LogOn/i.test(new URL(attendancePage.url).pathname)) continue;
+        if (attendancePage.status !== 200 || /\/Account\/LogOn/i.test(new URL(attendancePage.url).pathname)) continue;
         const parsed = parseAttendance(attendancePage.html);
         if (parsed.length) { attendance = parsed; break; }
       } catch { /* Try the next district-compatible attendance route. */ }
