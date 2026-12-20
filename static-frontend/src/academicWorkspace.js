@@ -29,7 +29,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   try{
    const response=await fetch(config.supabaseUrl+'/functions/v1/hac-fetch',{method:'POST',headers:{'Content-Type':'application/json',apikey:config.supabaseAnonKey,Authorization:'Bearer '+config.supabaseAnonKey},body:JSON.stringify({student_preferences:true,access_token:token}),cache:'no-store',credentials:'omit'});
    const data=await response.json();if(!response.ok||!data?.ok||!Array.isArray(data.hidden_courses))return;
-   hiddenCourses.clear();data.hidden_courses.filter(x=>typeof x==='string').forEach(x=>hiddenCourses.add(x));write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('home');
+   const merged=new Set([...hiddenCourses,...data.hidden_courses.filter(x=>typeof x==='string')]);hiddenCourses.clear();merged.forEach(x=>hiddenCourses.add(x));write(HIDDEN_COURSES_KEY,[...hiddenCourses]);if(merged.size!==data.hidden_courses.length)saveHiddenCourses();show('home');
   }catch(error){console.warn('[HAC+] Could not load hidden courses from this account.',error);}
  };
  const visibleCourses=courses.filter(c=>!hiddenCourses.has(c.name));
