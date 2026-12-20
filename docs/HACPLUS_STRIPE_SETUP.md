@@ -24,7 +24,13 @@ Supabase project: `bxwjrorpvgvuhmbevnnq`
 
 ## Webhook endpoint
 
-Create a Stripe test-mode webhook destination with this URL:
+Created and active in Stripe test mode:
+
+- Destination ID: `we_1Uon5OLJ3VgJZd9k1IbRepXU`
+- API version: `2024-09-30.acacia`
+- Status: Active
+
+Endpoint URL:
 
 `https://bxwjrorpvgvuhmbevnnq.supabase.co/functions/v1/hacplus-stripe-webhook`
 
@@ -36,6 +42,12 @@ Select snapshot events:
 - `invoice.payment_failed`
 
 The endpoint verifies the Stripe signature, records event IDs for idempotency, and writes subscription state using the Supabase service role only.
+
+## Stripe branding
+
+- Public-facing checkout brand color: `#243246` (HAC+ navy)
+- Accent color: `#A9C9C0` (HAC+ mint)
+- HAC+ icon uploaded and selected for hosted checkout; logo preference disabled so the new icon is used rather than the prior account logo.
 
 ## Edge Functions
 
