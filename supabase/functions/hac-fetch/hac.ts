@@ -329,6 +329,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   if (page.status !== 200) throw new HacError("UPSTREAM_ERROR", `Classwork page returned HTTP ${page.status}.`);
 
   const shellRoot = parse(page.html);
+  const warnings: string[] = [];
   let demographics = { available: false, studentId: "", name: "", birthDate: "", houseTeam: "", counselor: "", building: "", gender: "", calendar: "", grade: "", language: "", volunteerHours: "", paidHours: "" };
   try {
     const demographicPage = await s.fetch(DEMOGRAPHIC);
@@ -348,7 +349,6 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
     } else warnings.push("DEMOGRAPHIC_UNAVAILABLE");
   } catch { warnings.push("DEMOGRAPHIC_UNAVAILABLE"); }
 
-  const warnings: string[] = [];
 
   let transcript = { weighted: { value: null as string | null, rank: null as string | null }, unweighted: { value: null as string | null, rank: null as string | null } };
   try {
