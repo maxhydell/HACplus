@@ -1437,3 +1437,16 @@ html[data-hac-font="rounded"] .hac-app-view{font-family:ui-rounded,"SF Pro Round
 .hac-app-view .hac-toggle:disabled{opacity:.45;cursor:not-allowed}
 .hac-app-view .hac-settings-list .hac-settings-row .hac-settings-row-copy{padding-right:10px}
 @media(prefers-reduced-motion:reduce){.hac-app-dock::before,.hac-app-view .hac-toggle,.hac-app-view .hac-toggle i{transition:none!important}}
+
+/* Invite Friends screen */
+.hac-app-view .hac-referral-hero{text-align:center;padding:24px 12px 20px}
+.hac-app-view .hac-referral-illustration{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 12px;border-radius:18px;color:#8db7ff;background:linear-gradient(145deg,rgba(91,151,225,.2),rgba(31,54,91,.22));font-size:34px}
+.hac-app-view .hac-referral-hero h2{font-size:25px;letter-spacing:-.5px;margin:0 0 8px}
+.hac-app-view .hac-referral-hero p{max-width:360px;margin:0 auto;color:var(--hac-muted);font-size:14px;line-height:1.5}
+.hac-app-view .hac-referral-code{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border:1px solid rgba(148,163,184,.22);border-radius:15px;background:rgba(148,163,184,.08)}
+.hac-app-view .hac-referral-code strong{font-size:22px;letter-spacing:4px;color:#91b9ff}
+.hac-app-view .hac-referral-code button{min-width:42px;width:42px;height:42px;padding:0;font-size:20px}
+.hac-app-view .hac-referral-share{width:100%;margin-top:12px;border-radius:14px;background:linear-gradient(110deg,#637ca7,#3c7891);border-color:rgba(174,203,240,.24)}
+.hac-app-view .hac-referral-progress{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:#a9c5ff;font-size:18px}
+.hac-app-view .hac-referral-progress-track{height:10px;overflow:hidden;border-radius:99px;background:rgba(148,163,184,.2);flex:1;margin-left:15px}
+.hac-app-view .hac-referral-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8da9ff,#55c7dc)}
