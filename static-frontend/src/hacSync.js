@@ -77,7 +77,9 @@ export function toSnapshot(result) {
     source_checked_at: typeof result?.fetched_at === 'string' ? result.fetched_at : '',
     live: true,
     savedPassword: result?.saved_password === true,
-    warnings: Array.isArray(result?.warnings) ? result.warnings : []
+    warnings: Array.isArray(result?.warnings) ? result.warnings : [],
+    transcript: result?.transcript && typeof result.transcript === 'object' ? result.transcript : null,
+    attendance: Array.isArray(result?.attendance) ? result.attendance : []
   };
 }
 
