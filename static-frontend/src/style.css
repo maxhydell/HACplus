@@ -1540,3 +1540,13 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
 
 /* Remove the thin active-tab underline from the bottom dock. */
 .hac-app-dock::before{display:none!important}
+
+
+/* Premium billing state and actions */
+.hac-premium-billing-status{
+  margin:14px 0 18px;padding:13px 15px;border:1px solid #526175;border-radius:12px;
+  background:rgba(36,50,70,.55);color:#e8edf2;font-size:13px;line-height:1.5;
+}
+.hac-premium-billing-status[data-active="true"]{border-color:#A9C9C0;color:#d8eee7}
+.hac-premium-cta[hidden]{display:none!important}
+.hac-premium-cta:disabled{opacity:.65;cursor:wait}
