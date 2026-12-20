@@ -1180,11 +1180,11 @@ html[data-hac-theme] .hac-grade-snapshot{transition:background-color .22s ease,b
   -webkit-background-clip:text;
   background-clip:text;
   -webkit-text-fill-color:transparent;
-  animation:hac-welcome-glint 3.8s ease-in-out infinite;
+  animation:hac-welcome-glint 4.8s ease-in-out infinite;
 }
 @keyframes hac-welcome-glint{
-  0%,24%{background-position:110% 0}
-  66%,100%{background-position:-110% 0}
+  0%,18%{background-position:110% 0}
+  62%,100%{background-position:-24% 0}
 }
 .hac-recent-track.auto-scroll{animation:none!important;transform:none!important;max-width:100%;overflow-x:auto}
 .hac-recent-card{flex-basis:min(76vw,260px);min-height:62px;padding:10px}
@@ -1211,3 +1211,27 @@ html[data-hac-theme] .hac-grade-snapshot{transition:background-color .22s ease,b
 @media(prefers-reduced-motion:reduce){
   .hac-welcome-shimmer{animation:none;background:none;color:var(--hac-text);-webkit-text-fill-color:currentColor}
 }
+
+
+/* Native-feeling pull-down refresh feedback, driven by the actual drag distance. */
+.hac-pull-indicator{
+  position:fixed;z-index:1200;left:50%;top:calc(env(safe-area-inset-top) + 8px);
+  display:flex;align-items:center;gap:10px;max-width:calc(100vw - 36px);
+  padding:10px 15px;border:1px solid var(--hac-line,#35465c);border-radius:999px;
+  background:var(--hac-panel,#172230);color:var(--hac-text,#f4f7fc);
+  box-shadow:0 10px 32px #0005;opacity:0;pointer-events:none;
+  transform:translate(-50%,-145%);transition:opacity .16s ease,transform .16s ease;
+  font:600 12px/1.2 system-ui,-apple-system,sans-serif;white-space:nowrap;
+}
+.hac-pull-indicator.visible{opacity:1;transform:translate(-50%,0)}
+.hac-pull-ring{
+  width:22px;height:22px;flex:0 0 22px;border-radius:50%;
+  background:conic-gradient(var(--hac-app-a,#20c7b5) calc(var(--pull-progress,0)*1turn),var(--hac-line,#35465c) 0);
+  display:grid;place-items:center;position:relative;
+}
+.hac-pull-ring:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--hac-panel,#172230)}
+.hac-pull-indicator.ready .hac-pull-ring{filter:drop-shadow(0 0 5px var(--hac-app-a,#20c7b5))}
+.hac-pull-indicator.refreshing .hac-pull-ring{background:conic-gradient(var(--hac-app-a,#20c7b5) 25%,var(--hac-line,#35465c) 0);animation:hac-refresh-spin .75s linear infinite}
+.hac-pull-indicator.complete .hac-pull-ring{background:var(--hac-app-a,#20c7b5)}
+.hac-pull-indicator.complete .hac-pull-ring:before{content:"✓";position:absolute;z-index:1;color:#07151b;font-size:13px;font-weight:900}
+@media(prefers-reduced-motion:reduce){.hac-pull-indicator,.hac-pull-ring{transition:none;animation:none!important}}
