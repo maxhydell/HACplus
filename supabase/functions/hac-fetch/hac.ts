@@ -16,6 +16,7 @@ const LOGIN = `https://${HOST}/HomeAccess/Account/LogOn`;
 const LOGOFF = `https://${HOST}/HomeAccess/Account/LogOff`;
 const GRADES = `https://${HOST}/HomeAccess/Classes/Classwork`;
 const COURSE_GRADES = `https://${HOST}/HomeAccess/Content/Student/Assignments.aspx`;
+const DEMOGRAPHIC = `https://${HOST}/HomeAccess/Registration/Demographic`;
 
 const UA = "Mozilla/5.0 (compatible; HACplus/1.0)";
 const MAX_REDIRECTS = 6; // a cap on redirect hops, not a retry
@@ -234,6 +235,51 @@ function parseTranscriptGpa(html: string) {
   return { weighted: findRow(/weighted\s+gpa/i), unweighted: findRow(/unweighted\s+gpa/i) };
 }
 
+function parseDemographics(html: string) {
+  const root = parse(html);
+  const rows = root.querySelectorAll("tr");
+  const values = new Map<string, string>();
+  const normalize = (s: string) => clean(s).replace(/\\s*:\\s*$/, "").toLowerCase();
+  for (const row of rows) {
+    const cells = row.querySelectorAll("th,td").map(cell => clean(cell.text));
+    if (cells.length >= 2) {
+      for (let i = 0; i < cells.length - 1; i++) {
+        const key = normalize(cells[i]);
+        if (key && cells[i + 1]) values.set(key, cells[i + 1]);
+      }
+    }
+  }
+  const text = clean(root.text);
+  const pick = (...labels: string[]) => {
+    for (const label of labels) {
+      const direct = values.get(label.toLowerCase());
+      if (direct) return direct;
+      const escaped = label.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+      const match = text.match(new RegExp("(?:^|\\\\s)" + escaped + "\\\\s*:\\\\s*(.+?)(?=\\\\s+[A-Z][A-Za-z /&()-]{2,32}\\\\s*:|$)", "i"));
+      if (match?.[1]) return clean(match[1]);
+    }
+    return "";
+  };
+  const studentId = pick("Student ID", "Student Number");
+  const rawName = pick("Student Name", "Name");
+  const birthDate = pick("Birth Date", "Date of Birth");
+  return {
+    available: !!(studentId || rawName || birthDate),
+    studentId,
+    name: rawName ? rawName.replace(/^([^,]+),\\s*(.+)$/, "$2 $1") : "",
+    birthDate,
+    houseTeam: pick("House/Team", "House / Team"),
+    counselor: pick("Counselor"),
+    building: pick("Building", "School"),
+    gender: pick("Gender"),
+    calendar: pick("Calendar"),
+    grade: pick("Grade"),
+    language: pick("Language"),
+    volunteerHours: pick("Comm Service Hours - Volunteer", "Community Service Hours - Volunteer"),
+    paidHours: pick("Comm Service Hours - Paid", "Community Service Hours - Paid"),
+  };
+}
+
 function parseAttendance(html: string) {
   const root = parse(html);
   const found: Array<{ date: string; code: string; type: string; description: string; course: string }> = [];
@@ -283,6 +329,25 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   if (page.status !== 200) throw new HacError("UPSTREAM_ERROR", `Classwork page returned HTTP ${page.status}.`);
 
   const shellRoot = parse(page.html);
+  let demographics = { available: false, studentId: "", name: "", birthDate: "", houseTeam: "", counselor: "", building: "", gender: "", calendar: "", grade: "", language: "", volunteerHours: "", paidHours: "" };
+  try {
+    const demographicPage = await s.fetch(DEMOGRAPHIC);
+    if (demographicPage.status === 200 && !/\\/Account\\/LogOn/i.test(new URL(demographicPage.url).pathname)) {
+      const demographicRoot = parse(demographicPage.html);
+      const frame = demographicRoot.querySelector("iframe[src]");
+      let demographicHtml = demographicPage.html;
+      if (frame) {
+        const src = frame.getAttribute("src") ?? "";
+        if (src) {
+          const framePage = await s.fetch(new URL(src, demographicPage.url).toString());
+          if (framePage.status === 200) demographicHtml = framePage.html;
+        }
+      }
+      demographics = parseDemographics(demographicHtml);
+      if (!demographics.available) warnings.push("DEMOGRAPHIC_PROFILE_NOT_FOUND");
+    } else warnings.push("DEMOGRAPHIC_UNAVAILABLE");
+  } catch { warnings.push("DEMOGRAPHIC_UNAVAILABLE"); }
+
   const warnings: string[] = [];
 
   let transcript = { weighted: { value: null as string | null, rank: null as string | null }, unweighted: { value: null as string | null, rank: null as string | null } };
@@ -441,5 +506,5 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   });
   const shellText = clean(shellRoot.text);
   const studentName = shellText.match(/Skip to main content\\s+(.+?)\\s+My Account/i)?.[1] ?? "";
-  return { courses, warnings, transcript, attendance, ...(studentName ? { student_name: studentName } : {}) };
+  return { courses, warnings, transcript, attendance, demographics, ...(studentName ? { student_name: studentName } : {}) };
 }
