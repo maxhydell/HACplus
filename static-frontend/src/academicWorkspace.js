@@ -1,5 +1,6 @@
 const MANUAL_KEY='hacplus.manual-assignments.v1';
 const SEEN_KEY='hacplus.recently-seen.v1';
+const NOTIFIED_KEY='hacplus.grade-notification-baseline.v1';
 const PREF_KEY='hacplus.preferences.v1';
 const HIDDEN_COURSES_KEY='hacplus.hidden-courses.v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,6 +38,18 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  const prefs=read(PREF_KEY,{theme:'midnight',colors:{a:'#14b8a6',b:'#60a5fa',c:'#f59e0b',d:'#f97316',f:'#ef4444'}});
  const all=courses.flatMap(c=>(c.assignments||[]).map(a=>({...a,course:c.name,source:'HAC',dateDueText:a.dateDue?.raw??a.dateDue??'',dateDueISO:a.dateDue?.iso??a.dateDue??'',earned:val(a.score?.earned),possible:val(a.score?.possible),percent:val(a.percentage)}))).concat(manual.map(a=>({...a,source:'Manual',dateDueText:a.dateDue||'',dateDueISO:a.dateDue||'',course:a.course||'Manual'})));
  const seen=new Set(read(SEEN_KEY,[]));
+ const gradedIds=all.filter(a=>assignmentPercent(a)!=null).map(stableId);
+ const notifiedState=read(NOTIFIED_KEY,null);
+ if(notifiedState===null){write(NOTIFIED_KEY,gradedIds);}
+ else{
+  const previous=new Set(notifiedState);
+  const additions=all.filter(a=>assignmentPercent(a)!=null&&!previous.has(stableId(a)));
+  if(additions.length&&'Notification' in window&&Notification.permission==='granted'){
+   const first=additions[0],body=additions.length===1?displayCourseName(first.name)+' · '+displayCourseName(first.course):additions.map(a=>displayCourseName(a.name)).slice(0,3).join(', ');
+   try{const n=new Notification('New grade added',{body,tag:'hacplus-new-grades'});n.onclick=()=>{window.focus();show('home');n.close();};}catch(error){console.warn('[HAC+] Could not display grade notification.',error);}
+  }
+  write(NOTIFIED_KEY,gradedIds);
+ }
  const newGraded=all.filter(a=>(a.earned!=null||a.percent!=null||a.score?.earned?.value!=null)&&!seen.has(stableId(a))).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
  const upcoming=all.filter(a=>{const d=Date.parse(dateValue(a));return Number.isFinite(d)&&d>=Date.now()&&a.earned==null&&a.percent==null});
  const name=(snapshot?.student?.name||snapshot?.student_name||snapshot?.studentName||'there').split(' ')[0];
@@ -47,10 +60,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  const syncMount=shell.querySelector('#hac-sync-mount');
  shell.replaceChildren(panel,nav);
  if(syncMount)panel.append(syncMount);
- const gpaPoints=n=>n>=90?4:n>=80?3:n>=70?2:n>=60?1:0;
- const counted=courses.filter(c=>gradeOf(c)!=null);
- const unweightedGpa=counted.length?counted.reduce((sum,c)=>sum+gpaPoints(gradeOf(c)),0)/counted.length:null;
- const weightedGpa=counted.length?counted.reduce((sum,c)=>sum+gpaPoints(gradeOf(c))+(levelOf(c.name)==='ap'?1:levelOf(c.name)==='honors'?.5:0),0)/counted.length:null;
+ const gpaPoints=n=>{const rounded=Math.round(n);return rounded>=90?4:rounded>=80?3:rounded>=70?2:rounded>=60?1:0;};
  const gradeColor=n=>prefs.colors[gradeBand(n)]||prefs.colors.a;
  const assignmentPercent=a=>{
   const earnedRaw=val(a.score?.earned??a.earned),possibleRaw=val(a.score?.possible??a.possible),pctRaw=val(a.percentage??a.percent);
@@ -73,6 +83,30 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  };
  const quarterOf=a=>{const d=new Date(dateValue(a));if(!Number.isFinite(d.getTime()))return 0;const m=d.getMonth();return m>=7&&m<=9?1:m>=10?2:m<=2?3:4;};
  const currentQuarter=()=>{const m=new Date().getMonth();return m>=7&&m<=9?1:m>=10?2:m<=2?3:4;};
+ // GPA is semester-based: Q1+Q2 for semester 1, Q3+Q4 for semester 2.
+ const semesterQuarterPair=currentQuarter()<=2?[1,2]:[3,4];
+ const semesterGradeFor=(course,q)=>{
+  const items=all.filter(a=>a.course===course.name&&quarterOf(a)===q);
+  const totals={summative:{earned:0,possible:0},formative:{earned:0,possible:0}};
+  items.forEach(a=>{
+   const kind=classify(a),earned=Number(val(a.score?.earned??a.earned)),possible=Number(val(a.score?.possible??a.possible)),pct=assignmentPercent(a);
+   if((kind==='summative'||kind==='formative')&&pct!=null){
+    const p=Number.isFinite(possible)&&possible>0?possible:100;
+    const e=Number.isFinite(earned)&&Number.isFinite(possible)&&possible>0?earned:p*pct/100;
+    totals[kind].earned+=e;totals[kind].possible+=p;
+   }
+  });
+  const sum=totals.summative.possible?100*totals.summative.earned/totals.summative.possible:null;
+  const form=totals.formative.possible?100*totals.formative.earned/totals.formative.possible:null;
+  return sum!=null&&form!=null?sum*.7+form*.3:sum??form;
+ };
+ const semesterGradeForCourse=course=>{
+  const grades=semesterQuarterPair.map(q=>semesterGradeFor(course,q)).filter(n=>n!=null&&Number.isFinite(n));
+  return grades.length?grades.reduce((x,y)=>x+y,0)/grades.length:null;
+ };
+ const counted=courses.map(c=>({course:c,grade:semesterGradeForCourse(c)})).filter(x=>x.grade!=null);
+ const unweightedGpa=counted.length?counted.reduce((sum,x)=>sum+gpaPoints(x.grade),0)/counted.length:null;
+ const weightedGpa=counted.length?counted.reduce((sum,x)=>sum+gpaPoints(x.grade)+(levelOf(x.course.name)==='ap'?1:levelOf(x.course.name)==='honors'?.5:0),0)/counted.length:null;
  let selectedQuarter=currentQuarter(),selectedCourseIndex=null;
  let predictionMode=false,predictionCourseIndex=null,predictionOverrides=new Map(),predictionAdds=[];
 
@@ -89,7 +123,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    const track=panel.querySelector('.hac-recent-track');if(track){if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{const ids=entries.filter(x=>x.isIntersecting&&x.intersectionRatio>=0.55).map(x=>x.target.dataset.seenId).filter(Boolean);if(ids.length){markSeen(ids.map(id=>({id})));ids.forEach(id=>{seen.add(id);});}}, {root:panel.querySelector('.hac-recent-viewport'),threshold:[0.55]});track.querySelectorAll('.hac-recent-card').forEach(card=>observer.observe(card));}track.addEventListener('touchstart',()=>{track.style.animationPlayState='paused';},{passive:true});track.addEventListener('touchend',()=>{track.style.animationPlayState='running';},{passive:true});}
   }
   if(tab==='courses'&&courseIndex==null){
-   panel.innerHTML=heading('YOUR CLASSES','Courses','Choose a course to view its current grade and every assignment.')+'<section class="hac-gpa-summary"><div><small>UNWEIGHTED GPA</small><b>'+(unweightedGpa==null?'—':unweightedGpa.toFixed(2))+'</b></div><div><small>WEIGHTED GPA</small><b>'+(weightedGpa==null?'—':weightedGpa.toFixed(2))+'</b></div><p>Estimated on a 4.0 scale. AP courses receive +1.0 and Honors +0.5 based on course names. Each course currently counts as 1 credit.</p></section><div class="hac-app-course-list">'+courses.filter(c=>!hiddenCourses.has(c.name)).map(c=>{const i=courses.indexOf(c);return '<div class="hac-course-row" data-course-row="'+i+'"><div class="hac-course-delete-wrap"><button class="hac-course-delete" type="button" aria-label="Hold for 3 seconds to delete '+esc(displayCourseName(c.name))+'" title="Hold to delete"><span class="hac-delete-ring" aria-hidden="true"></span><small>Hold to delete</small></button></div><button class="hac-app-course" data-course="'+i+'"><span><b>'+esc(displayCourseName(c.name))+'</b><small>'+(c.assignments?.length||0)+' grades</small></span>'+gradePill(gradeOf(c))+'<i>›</i></button></div>';}).join('')+'</div>';
+   panel.innerHTML=heading('YOUR CLASSES','Courses','Choose a course to view its current grade and every assignment.')+'<section class="hac-gpa-summary"><div><small>UNWEIGHTED GPA</small><b>'+(unweightedGpa==null?'—':unweightedGpa.toFixed(2))+'</b></div><div><small>WEIGHTED GPA</small><b>'+(weightedGpa==null?'—':weightedGpa.toFixed(2))+'</b></div><p>Semester '+(semesterQuarterPair[0]===1?'1':'2')+' GPA · Q'+semesterQuarterPair[0]+' and Q'+semesterQuarterPair[1]+' averaged per course. Grades round to the nearest whole percent (89.5 rounds to an A). AP +1.0, Honors +0.5. Each course counts as 1 credit.</p></section><div class="hac-app-course-list">'+courses.filter(c=>!hiddenCourses.has(c.name)).map(c=>{const i=courses.indexOf(c);return '<div class="hac-course-row" data-course-row="'+i+'"><div class="hac-course-delete-wrap"><button class="hac-course-delete" type="button" aria-label="Hold for 3 seconds to delete '+esc(displayCourseName(c.name))+'" title="Hold to delete"><span class="hac-delete-ring" aria-hidden="true"></span><small>Hold to delete</small></button></div><button class="hac-app-course" data-course="'+i+'"><span><b>'+esc(displayCourseName(c.name))+'</b><small>'+(c.assignments?.length||0)+' grades</small></span>'+gradePill(gradeOf(c))+'<i>›</i></button></div>';}).join('')+'</div>';
   }
 
   if(tab==='courses'&&courseIndex!=null){
@@ -130,7 +164,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   }
   if(tab==='settings'){
    const syncMount=shell.querySelector('#hac-sync-mount');
-   panel.innerHTML=heading('PERSONALIZE','Settings','Make HAC+ feel the way you want.')+'<section class="hac-settings-group"><h2>App theme</h2><div class="hac-theme-grid">'+[['midnight','Midnight'],['aurora','Aurora'],['slate','Slate'],['light','Light']].map(([v,l])=>'<button data-theme="'+v+'" class="'+(prefs.theme===v?'selected':'')+'"><i class="theme-swatch '+v+'"></i>'+l+'</button>').join('')+'</div></section><section class="hac-settings-group"><h2>Grade colors</h2>'+[['a','A · 90–100'],['b','B · 80–89'],['c','C · 70–79'],['d','D · 60–69'],['f','F · Below 60']].map(([k,l])=>'<label class="hac-color-setting">'+l+'<input type="color" data-color="'+k+'" value="'+esc(prefs.colors[k])+'"></label>').join('')+'</section><section class="hac-settings-group"><h2>Recently graded</h2><p>Assignments appear once when first graded. Reset to show the current graded assignments again.</p><button class="hac-app-secondary" data-reset-seen>Reset recently graded</button></section><section class="hac-settings-group"><h2>Manual assignments</h2><p>Personal entries are kept separate from official HAC records.</p><button class="hac-app-primary" data-add-manual>Add manual assignment</button></section><section class="hac-settings-group"><h2>Hidden courses</h2><div id="hac-hidden-course-list"></div></section><section class="hac-settings-group"><h2>HAC connection</h2><div id="hac-sync-slot"></div></section>';
+   panel.innerHTML=heading('PERSONALIZE','Settings','Make HAC+ feel the way you want.')+'<section class="hac-settings-group"><h2>App theme</h2><div class="hac-theme-grid">'+[['midnight','Midnight'],['aurora','Aurora'],['slate','Slate'],['light','Light']].map(([v,l])=>'<button data-theme="'+v+'" class="'+(prefs.theme===v?'selected':'')+'"><i class="theme-swatch '+v+'"></i>'+l+'</button>').join('')+'</div></section><section class="hac-settings-group"><h2>Grade colors</h2>'+[['a','A · 90–100'],['b','B · 80–89'],['c','C · 70–79'],['d','D · 60–69'],['f','F · Below 60']].map(([k,l])=>'<label class="hac-color-setting">'+l+'<input type="color" data-color="'+k+'" value="'+esc(prefs.colors[k])+'"></label>').join('')+'</section><section class="hac-settings-group"><h2>Grade notifications</h2><p>Get a notification when a newly added grade is detected while HAC+ is open.</p><button class="hac-app-secondary" data-enable-grade-notifications>Enable grade notifications</button><small class="hac-notification-status" role="status" aria-live="polite"></small></section><section class="hac-settings-group"><h2>Recently graded</h2><p>Assignments appear once when first graded. Reset to show the current graded assignments again.</p><button class="hac-app-secondary" data-reset-seen>Reset recently graded</button></section><section class="hac-settings-group"><h2>Manual assignments</h2><p>Personal entries are kept separate from official HAC records.</p><button class="hac-app-primary" data-add-manual>Add manual assignment</button></section><section class="hac-settings-group"><h2>Hidden courses</h2><div id="hac-hidden-course-list"></div></section><section class="hac-settings-group"><h2>HAC connection</h2><div id="hac-sync-slot"></div></section>';
   }
   const hiddenList=panel.querySelector('#hac-hidden-course-list');if(hiddenList)hiddenList.innerHTML=hiddenCourses.size?[...hiddenCourses].map(n=>'<div class="hac-hidden-course"><span>'+esc(displayCourseName(n))+'</span><button data-restore-course="'+esc(n)+'">Restore</button></div>').join(''):'<p>No courses removed.</p>';
   if(syncMount){const slot=panel.querySelector('#hac-sync-slot');if(tab==='settings'&&slot)slot.append(syncMount);else panel.append(syncMount);}
@@ -150,6 +184,14 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if(b.dataset.quarter){selectedQuarter=Math.max(1,Math.min(4,selectedQuarter+Number(b.dataset.quarter)));show('courses',selectedCourseIndex);}
   if(b.dataset.theme){prefs.theme=b.dataset.theme;write(PREF_KEY,prefs);applyTheme();show('settings');}
   if(b.hasAttribute('data-reset-seen')){write(SEEN_KEY,[]);location.reload();}
+  if(b.hasAttribute('data-enable-grade-notifications')){
+   const status=panel.querySelector('.hac-notification-status');
+   if(!('Notification' in window)){if(status)status.textContent='This browser does not support notifications.';return;}
+   Notification.requestPermission().then(permission=>{
+    if(status)status.textContent=permission==='granted'?'Grade notifications enabled.':'Notifications were not enabled. Change this in your browser settings.';
+    b.textContent=permission==='granted'?'Notifications enabled':'Enable grade notifications';
+   });
+  }
   if(b.hasAttribute('data-add-manual'))openManualEditor();
  });
 
