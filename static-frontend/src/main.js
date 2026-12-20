@@ -6,6 +6,21 @@ import { mountAcademicWorkspace } from './academicWorkspace.js';
 
 const root = document.querySelector('#app');
 const base = config.basePath;
+function trackHacAnalytics(event_type, metadata = {}) {
+  if (!config.supabaseUrl || !config.supabaseAnonKey) return;
+  fetch(`${config.supabaseUrl}/functions/v1/site-analytics`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey },
+    body: JSON.stringify({ event_type, page_path: '/HACplus/', ...metadata }),
+    credentials: 'omit',
+    keepalive: true
+  }).catch(() => {});
+}
+window.addEventListener('hacplus:refresh-complete', event => {
+  trackHacAnalytics(event.detail?.ok ? 'student_refresh_success' : 'student_refresh_failed', {
+    code: event.detail?.ok ? 'OK' : 'REFRESH_FAILED'
+  });
+});
 const visitKey = `hacplus.pageview.${location.pathname}`;
 if (location.pathname === base && !sessionStorage.getItem(visitKey)) {
   sessionStorage.setItem(visitKey, '1');
@@ -561,6 +576,7 @@ async function signInPrivate(event) {
   const status = root.querySelector('#private-login-status');
   if (button) button.disabled = true;
   renderHacLoading();
+  let loginEventTracked = false;
   try {
     const response = await fetch(`${config.supabaseUrl}/functions/v1/hac-fetch`, {
       method: 'POST',
@@ -572,6 +588,8 @@ async function signInPrivate(event) {
     try { result = await response.json(); } catch { throw new Error(`HACplus returned an unreadable response (HTTP ${response.status}).`); }
     if (!response.ok || !result?.ok) {
       const code = result?.error?.code || 'UPSTREAM_ERROR';
+      trackHacAnalytics('student_login_failed', { code });
+      loginEventTracked = true;
       const messages = {
         BAD_REQUEST: 'Enter a valid St. Johns HAC S# and password.',
         INVALID_CREDENTIALS: 'HAC did not accept that S# or password. Check them and try again.',
@@ -583,12 +601,15 @@ async function signInPrivate(event) {
       };
       throw new Error(messages[code] || `HAC sign-in failed (HTTP ${response.status}).`);
     }
+    trackHacAnalytics('student_login_success', { code: 'OK' });
+    loginEventTracked = true;
     localStorage.setItem(STUDENT_TOKEN_KEY, studentAccessToken());
     currentSnapshot = toSnapshot(result);
     localStorage.setItem('hacplus.snapshot.v1', JSON.stringify(currentSnapshot));
     busy = false;
     renderDashboard(currentSnapshot);
   } catch (error) {
+    if (!loginEventTracked) trackHacAnalytics('student_login_failed', { code: 'NETWORK' });
     busy = false;
     renderPrivateLogin(error?.message || 'Could not connect to HACplus. Try again.');
   }
