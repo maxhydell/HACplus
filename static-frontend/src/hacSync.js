@@ -135,7 +135,7 @@ export function mountHacSync(container, { config, isCurrent, onResult }) {
         status.textContent = errorMessage(result?.error?.code, result?.error?.message);
       } else {
         onResult(toSnapshot(result));
-        status.textContent = 'Grades are up to date.';
+        status.textContent = 'HAC refresh complete. Grades are up to date.';
       }
     } catch {
       status.textContent = errorMessage('NETWORK');
@@ -145,6 +145,7 @@ export function mountHacSync(container, { config, isCurrent, onResult }) {
       button.removeAttribute('aria-busy');
       button.innerHTML = '↻ <span>Refresh from HAC</span>';
       overlay.remove();
+      window.dispatchEvent(new CustomEvent('hacplus:refresh-complete', { detail: { ok: status.textContent.startsWith('HAC refresh complete.') } }));
     }
   });
 }
