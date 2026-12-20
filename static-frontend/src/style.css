@@ -1536,3 +1536,7 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
 .hac-app-view button.hac-premium-plan{width:100%;min-width:0;text-align:left;color:inherit;font:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;transition:border-color .2s,background .2s,transform .2s}
 .hac-app-view button.hac-premium-plan:active{transform:scale(.985)}
 .hac-app-view button.hac-premium-plan.is-selected{border-color:#9db2ff;background:linear-gradient(145deg,rgba(112,137,225,.28),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(157,178,255,.3),0 0 0 2px rgba(130,152,231,.08)}
+
+
+/* Remove the thin active-tab underline from the bottom dock. */
+.hac-app-dock::before{display:none!important}
