@@ -12,11 +12,26 @@ const gradeBand=n=>n>=90?'a':n>=80?'b':n>=70?'c':n>=60?'d':'f';
 const dateValue=a=>a.dateDue?.iso||a.dateDue?.raw||a.dateDueISO||a.dateDueText||a.dateAssigned?.iso||a.dateAssigned?.raw||'';
 const stableId=a=>String(a.id||[a.course,a.name,dateValue(a),val(a.score),val(a.totalPoints)].join('|'));
 const gradeScore=a=>{const earned=val(a.score?.earned??a.earned),possible=val(a.score?.possible??a.possible),pct=val(a.percentage??a.percent);return earned!=null&&possible!=null?earned+' / '+possible:pct!=null?pct+'%':earned!=null?earned:'N/A'};
-export function mountAcademicWorkspace(root,snapshot){
+export function mountAcademicWorkspace(root,snapshot,config={}){
  const shell=root.querySelector('.hac-grade-content');if(!shell)return;
  const courses=(Array.isArray(snapshot?.courses)?snapshot.courses:[]).filter(c=>c&&c.name&&!/^unassigned course$/i.test(c.name));
  const manual=read(MANUAL_KEY,[]);
  const hiddenCourses=new Set(read(HIDDEN_COURSES_KEY,[]));
+ const saveHiddenCourses=async()=>{
+  const list=[...hiddenCourses];write(HIDDEN_COURSES_KEY,list);
+  const token=localStorage.getItem('hacplus.student-session.v1');
+  if(!token||!config?.supabaseUrl||!config?.supabaseAnonKey)return;
+  try{await fetch(config.supabaseUrl+'/functions/v1/hac-fetch',{method:'POST',headers:{'Content-Type':'application/json',apikey:config.supabaseAnonKey,Authorization:'Bearer '+config.supabaseAnonKey},body:JSON.stringify({student_preferences:true,access_token:token,hidden_courses:list}),cache:'no-store',credentials:'omit'});}catch(error){console.warn('[HAC+] Could not sync hidden courses to this account.',error);}
+ };
+ const loadHiddenCourses=async()=>{
+  const token=localStorage.getItem('hacplus.student-session.v1');
+  if(!token||!config?.supabaseUrl||!config?.supabaseAnonKey)return;
+  try{
+   const response=await fetch(config.supabaseUrl+'/functions/v1/hac-fetch',{method:'POST',headers:{'Content-Type':'application/json',apikey:config.supabaseAnonKey,Authorization:'Bearer '+config.supabaseAnonKey},body:JSON.stringify({student_preferences:true,access_token:token}),cache:'no-store',credentials:'omit'});
+   const data=await response.json();if(!response.ok||!data?.ok||!Array.isArray(data.hidden_courses))return;
+   hiddenCourses.clear();data.hidden_courses.filter(x=>typeof x==='string').forEach(x=>hiddenCourses.add(x));write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('home');
+  }catch(error){console.warn('[HAC+] Could not load hidden courses from this account.',error);}
+ };
  const visibleCourses=courses.filter(c=>!hiddenCourses.has(c.name));
  const displayCourseName=name=>String(name||'').replace(/^\s*\d{5,}\s*-\s*\d+\s*/,'').trim();
  const prefs=read(PREF_KEY,{theme:'midnight',colors:{a:'#14b8a6',b:'#60a5fa',c:'#f59e0b',d:'#f97316',f:'#ef4444'}});
@@ -92,12 +107,12 @@ export function mountAcademicWorkspace(root,snapshot){
  nav.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)show(b.dataset.tab);});
  panel.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.classList.contains('hac-course-delete')){if(e.detail===0){const row=b.closest('.hac-course-row');const course=courses[Number(row?.dataset.courseRow)];if(course&&confirm('Delete '+displayCourseName(course.name)+' from your Courses list?')){hiddenCourses.add(course.name);write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('courses');}}return;}
+  if(b.classList.contains('hac-course-delete')){if(e.detail===0){const row=b.closest('.hac-course-row');const course=courses[Number(row?.dataset.courseRow)];if(course&&confirm('Delete '+displayCourseName(course.name)+' from your Courses list?')){hiddenCourses.add(course.name);saveHiddenCourses();show('courses');}}return;}
   if(b.dataset.tab)show(b.dataset.tab);
   if(b.dataset.open)show(b.dataset.open);
   if(b.dataset.course!=null){if(Date.now()<suppressCourseClickUntil)return;show('courses',Number(b.dataset.course));}
   if(b.hasAttribute('data-predict'))panel.querySelector('#hac-predict-panel')?.scrollIntoView({behavior:'smooth',block:'center'});
-  if(b.dataset.restoreCourse){hiddenCourses.delete(b.dataset.restoreCourse);write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('settings');}
+  if(b.dataset.restoreCourse){hiddenCourses.delete(b.dataset.restoreCourse);saveHiddenCourses();show('settings');}
   if(b.hasAttribute('data-back')){selectedCourseIndex=null;show('courses');}
   if(b.dataset.quarter){selectedQuarter=Math.max(1,Math.min(4,selectedQuarter+Number(b.dataset.quarter)));show('courses',selectedCourseIndex);}
   if(b.dataset.theme){prefs.theme=b.dataset.theme;write(PREF_KEY,prefs);applyTheme();show('settings');}
@@ -118,7 +133,7 @@ export function mountAcademicWorkspace(root,snapshot){
   if(!course)return;
   const started=performance.now();
   button.classList.add('is-holding');
-  const update=()=>{if(!deleteHold)return;const progress=Math.min(1,(performance.now()-started)/3000);button.style.setProperty('--hold-progress',String(progress));if(progress>=1){clearInterval(deleteHold.interval);clearTimeout(deleteHold.timeout);deleteHold=null;hiddenCourses.add(course.name);write(HIDDEN_COURSES_KEY,[...hiddenCourses]);show('courses');}};
+  const update=()=>{if(!deleteHold)return;const progress=Math.min(1,(performance.now()-started)/3000);button.style.setProperty('--hold-progress',String(progress));if(progress>=1){clearInterval(deleteHold.interval);clearTimeout(deleteHold.timeout);deleteHold=null;hiddenCourses.add(course.name);saveHiddenCourses();show('courses');}};
   deleteHold={button,interval:setInterval(update,25),timeout:setTimeout(update,3020)};
   update();
  };
@@ -180,5 +195,5 @@ export function mountAcademicWorkspace(root,snapshot){
   const wrap=document.createElement('div');wrap.className='hac-manual-modal';wrap.innerHTML='<form><button type="button" class="close">×</button><h2>Add manual assignment</h2><label>Assignment<input name="name" required maxlength="120"></label><label>Course<select name="course">'+courses.map(c=>'<option>'+esc(c.name)+'</option>').join('')+'</select></label><label>Category<input name="category" placeholder="Homework, quiz, test"></label><label>Due date<input name="dateDue" type="date"></label><label>Points earned<input name="earned" type="number" step="any"></label><label>Points possible<input name="possible" type="number" step="any"></label><button class="hac-app-primary">Save manual assignment</button></form>';
   document.body.append(wrap);wrap.querySelector('.close').onclick=()=>wrap.remove();wrap.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));manual.push({...d,id:'manual-'+crypto.randomUUID(),earned:d.earned===''?null:Number(d.earned),possible:d.possible===''?null:Number(d.possible)});write(MANUAL_KEY,manual);wrap.remove();show('settings');};
  }
- applyTheme();show('home');
+ applyTheme();show('home');loadHiddenCourses();
 }
