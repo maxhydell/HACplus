@@ -13,3 +13,12 @@ document.querySelector('#app').innerHTML=`
 <section class="privacy section" id="privacy"><div class="privacy-mark">H<span>+</span></div><div><div class="eyebrow">YOUR RECORDS STAY YOURS</div><h2>Private by design.<br><em>Clear by default.</em></h2><p>HAC+ is designed to show your school information securely. Your dashboard is personal, read-only and connected to your authorized school records.</p><a href="${appUrl}" class="text-link">Continue to HAC+ ↗</a></div></section>
 <section class="final-cta"><div class="eyebrow">READY WHEN YOU ARE</div><h2>Make your grades<br><em>make sense.</em></h2><a class="primary" href="${appUrl}">Open HAC+ <span>↗</span></a></section></main>
 <footer><a class="brand" href="${base}"><span class="brand-mark">H<span>+</span></span><b>HAC<span>+</span></b></a><span>School, simplified.</span><a href="${base}admin/">Admin ↗</a><small>© ${new Date().getFullYear()} HAC+</small></footer>`;
+
+const pageViewKey='hacplus.pageview.'+location.pathname;
+if(!sessionStorage.getItem(pageViewKey)){
+ sessionStorage.setItem(pageViewKey,'1');
+ fetch('https://bxwjrorpvgvuhmbevnnq.supabase.co/functions/v1/site-analytics',{
+  method:'POST',headers:{'Content-Type':'application/json','apikey':import.meta.env.VITE_SUPABASE_ANON_KEY||''},
+  body:JSON.stringify({event_type:'page_view',page_path:location.pathname,referrer:document.referrer}),credentials:'omit',keepalive:true
+ }).catch(()=>{});
+}
