@@ -239,7 +239,7 @@ function parseDemographics(html: string) {
   const root = parse(html);
   const rows = root.querySelectorAll("tr");
   const values = new Map<string, string>();
-  const normalize = (s: string) => clean(s).replace(/\\s*:\\s*$/, "").toLowerCase();
+  const normalize = (s: string) => clean(s).replace(/\s*:\s*$/, "").toLowerCase();
   for (const row of rows) {
     const cells = row.querySelectorAll("th,td").map(cell => clean(cell.text));
     if (cells.length >= 2) {
@@ -254,8 +254,8 @@ function parseDemographics(html: string) {
     for (const label of labels) {
       const direct = values.get(label.toLowerCase());
       if (direct) return direct;
-      const escaped = label.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-      const match = text.match(new RegExp("(?:^|\\\\s)" + escaped + "\\\\s*:\\\\s*(.+?)(?=\\\\s+[A-Z][A-Za-z /&()-]{2,32}\\\\s*:|$)", "i"));
+      const escaped = label.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
+      const match = text.match(new RegExp("(?:^|\\s)" + escaped + "\\s*:\\s*(.+?)(?=\\s+[A-Z][A-Za-z /&()-]{2,32}\\s*:|$)", "i"));
       if (match?.[1]) return clean(match[1]);
     }
     return "";
@@ -266,7 +266,7 @@ function parseDemographics(html: string) {
   return {
     available: !!(studentId || rawName || birthDate),
     studentId,
-    name: rawName ? rawName.replace(/^([^,]+),\\s*(.+)$/, "$2 $1") : "",
+    name: rawName ? rawName.replace(/^([^,]+),\s*(.+)$/, "$2 $1") : "",
     birthDate,
     houseTeam: pick("House/Team", "House / Team"),
     counselor: pick("Counselor"),
