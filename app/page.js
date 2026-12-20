@@ -7,8 +7,8 @@ import Pricing from "@/components/Pricing";
 import Testimonials from "@/components/Testimonials";
 
 export const metadata = {
-  title: "GradeMate",
-  description: "Check your Home Access Account Grades Easily",
+  title: "HAC+",
+  description: "Your grades, insights, and academic planning in one place.",
   // other metadata
 };
 
