@@ -98,9 +98,7 @@ function Dashboard() {
                   width={165.26}
                   priority={true}
                 />
-                <span className="self-center text-xl font-semibold sm:text-2xl whitespace-nowrap dark:text-white -ml-20">
-                  GradeMate
-                </span>
+                <span className="self-center ml-3 text-xl font-semibold sm:text-2xl whitespace-nowrap dark:text-white">HAC+</span>
               </Link>
             </div>
             <div className="flex items-center">
