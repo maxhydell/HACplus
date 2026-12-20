@@ -237,46 +237,38 @@ function parseTranscriptGpa(html: string) {
 
 function parseDemographics(html: string) {
   const root = parse(html);
-  const rows = root.querySelectorAll("tr");
-  const values = new Map<string, string>();
-  const normalize = (s: string) => clean(s).replace(/\s*:\s*$/, "").toLowerCase();
-  for (const row of rows) {
-    const cells = row.querySelectorAll("th,td").map(cell => clean(cell.text));
-    if (cells.length >= 2) {
-      for (let i = 0; i < cells.length - 1; i++) {
-        const key = normalize(cells[i]);
-        if (key && cells[i + 1]) values.set(key, cells[i + 1]);
-      }
-    }
-  }
   const text = clean(root.text);
-  const pick = (...labels: string[]) => {
-    for (const label of labels) {
-      const direct = values.get(label.toLowerCase());
-      if (direct) return direct;
-      const escaped = label.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
-      const match = text.match(new RegExp("(?:^|\\s)" + escaped + "\\s*:\\s*(.+?)(?=\\s+[A-Z][A-Za-z /&()-]{2,32}\\s*:|$)", "i"));
+  const labels = [
+    "Student ID", "Student Name", "Birth Date", "House/Team", "Counselor",
+    "Building", "Gender", "Calendar", "Grade", "Language",
+    "Comm Service Hours - Volunteer", "Comm Service Hours - Paid"
+  ];
+  const pick = (...names: string[]) => {
+    for (const name of names) {
+      const nextLabels = labels.filter(label => label.toLowerCase() !== name.toLowerCase());
+      const escaped = name.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
+      const lookahead = nextLabels.map(label => label.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&")).join("|");
+      const match = text.match(new RegExp("(?:^|\\\\s)" + escaped + "\\\\s*:\\\\s*(.*?)(?=\\\\s+(?:" + lookahead + ")\\\\s*:|\\\\s+Additional Information|$)", "i"));
       if (match?.[1]) return clean(match[1]);
     }
     return "";
   };
-  const studentId = pick("Student ID", "Student Number");
-  const rawName = pick("Student Name", "Name");
-  const birthDate = pick("Birth Date", "Date of Birth");
+  const studentId = pick("Student ID");
+  const rawName = pick("Student Name");
   return {
-    available: !!(studentId || rawName || birthDate),
+    available: !!(studentId || rawName || pick("Birth Date")),
     studentId,
-    name: rawName ? rawName.replace(/^([^,]+),\s*(.+)$/, "$2 $1") : "",
-    birthDate,
-    houseTeam: pick("House/Team", "House / Team"),
+    name: rawName ? rawName.replace(/^([^,]+),\\s*(.+)$/, "$2 $1") : "",
+    birthDate: pick("Birth Date"),
+    houseTeam: pick("House/Team"),
     counselor: pick("Counselor"),
-    building: pick("Building", "School"),
+    building: pick("Building"),
     gender: pick("Gender"),
     calendar: pick("Calendar"),
     grade: pick("Grade"),
     language: pick("Language"),
-    volunteerHours: pick("Comm Service Hours - Volunteer", "Community Service Hours - Volunteer"),
-    paidHours: pick("Comm Service Hours - Paid", "Community Service Hours - Paid"),
+    volunteerHours: pick("Comm Service Hours - Volunteer"),
+    paidHours: pick("Comm Service Hours - Paid"),
   };
 }
 
