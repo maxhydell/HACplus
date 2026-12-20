@@ -79,6 +79,31 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return fail("BAD_REQUEST", "Body must be JSON."); }
 
+  if (body.student_preferences === true) {
+    const token = str(body.access_token, 256);
+    if (!token || token.length < 40) return fail("UNAUTHORIZED", "Student session is missing.");
+    const tokenHash = await sha256(token);
+    const { data: access, error: accessError } = await admin.rpc("hac_resolve_student_access", { p_token_hash: tokenHash });
+    const row = Array.isArray(access) ? access[0] : null;
+    if (accessError || !row) return fail("UNAUTHORIZED", "Student session expired. Sign in again.");
+    if (Array.isArray(body.hidden_courses)) {
+      const hidden = [...new Set(body.hidden_courses.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 180))].slice(0, 100);
+      const { error } = await admin.from("hac_student_preferences").upsert({
+        owner_id: row.student_id, hidden_courses: hidden, updated_at: new Date().toISOString()
+      }, { onConflict: "owner_id" });
+      if (error) {
+        console.error("hac-fetch preferences save failed:", error.message);
+        return fail("UPSTREAM_ERROR", "Could not save course preferences.");
+      }
+      return reply({ ok: true, hidden_courses: hidden });
+    }
+    const { data: preferences, error } = await admin.from("hac_student_preferences")
+      .select("hidden_courses").eq("owner_id", row.student_id).maybeSingle();
+    if (error) return fail("UPSTREAM_ERROR", "Could not load course preferences.");
+    return reply({ ok: true, hidden_courses: Array.isArray(preferences?.hidden_courses) ? preferences.hidden_courses : [] });
+  }
+
+
 
   // Background job: the cron secret is stored in Vault and never exposed to the browser.
   if (body.background_sync === true) {
