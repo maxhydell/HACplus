@@ -71,7 +71,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  const assignmentCard=a=>'<article class="hac-app-assignment"><div><b>'+esc(displayCourseName(a.name||'Untitled assignment'))+'</b><small>'+esc(displayCourseName(a.course))+' · '+esc(a.category||'Assignment')+' · '+esc(dateValue(a)||'No date')+' · '+(a.source||'HAC')+'</small></div><strong'+gradeColorStyle(assignmentPercent(a))+'>'+esc(gradeScore(a))+'</strong></article>';
  const markSeen=items=>{const ids=items.map(a=>a.id||stableId(a));write(SEEN_KEY,[...new Set([...seen,...ids])].slice(-1500));};
  const show=(tab,courseIndex=null)=>{
-  if(tab!=='courses'||courseIndex==null)selectedCourseIndex=null;
+  if(tab!=='courses'||courseIndex==null){selectedCourseIndex=null;predictionMode=false;predictionCourseIndex=null;predictionOverrides=new Map();predictionAdds=[];}
   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   if(tab==='home'){
    const visible=newGraded;
