@@ -213,7 +213,62 @@ export type Course = {
   weights?: Record<string, number>;
 };
 
-export async function fetchGrades(s: HacSession, recentLimit = 500) {
+
+
+// Transcript GPA reflects completed semesters; the current semester is not included.
+function parseTranscriptGpa(html: string) {
+  const root = parse(html);
+  const rows = root.querySelectorAll("tr");
+  const findRow = (label: RegExp) => {
+    for (const row of rows) {
+      const cells = row.querySelectorAll("th,td").map(cell => clean(cell.text));
+      const text = clean(row.text);
+      if (!label.test(text)) continue;
+      const gpa = cells.find(cell => /^\\d+\\.\\d{1,4}$/.test(cell));
+      const rank = cells.find(cell => /^\\d+\\s*\\/\\s*\\d+$/.test(cell));
+      const fallback = text.match(/(\\d+\\.\\d{1,4})\\s+(\\d+\\s*\\/\\s*\\d+)/);
+      return { value: gpa ?? fallback?.[1] ?? null, rank: rank ?? fallback?.[2]?.replace(/\\s+/g, " ") ?? null };
+    }
+    return { value: null, rank: null };
+  };
+  return { weighted: findRow(/weighted\\s+gpa/i), unweighted: findRow(/unweighted\\s+gpa/i) };
+}
+
+function parseAttendance(html: string) {
+  const root = parse(html);
+  const found: Array<{ date: string; code: string; type: string; description: string; course: string }> = [];
+  const add = (rawDate: string, rawCode: string, rawText: string, rawCourse = "") => {
+    const date = isoDate(rawDate) ?? (/^\\d{4}-\\d{2}-\\d{2}$/.test(rawDate) ? rawDate : null);
+    if (!date) return;
+    const text = clean(rawText), code = clean(rawCode).slice(0, 16);
+    const combined = (code + " " + text).toLowerCase();
+    let type = "other";
+    if (/absen|unexcused|excused|\\babs\\b/.test(combined) || /^a$/i.test(code)) type = "absence";
+    else if (/tard|late|late arrival/.test(combined) || /^t$/i.test(code)) type = "tardy";
+    else if (/early dismiss|early release/.test(combined)) type = "early_dismissal";
+    else if (/present|in attendance/.test(combined) || /^p$/i.test(code)) type = "present";
+    if (type === "other" && !code && !text) return;
+    found.push({ date, code, type, description: text || code || "Attendance record", course: clean(rawCourse) });
+  };
+  for (const row of root.querySelectorAll("tr")) {
+    const cells = row.querySelectorAll("th,td");
+    if (!cells.length) continue;
+    const text = clean(row.text);
+    const date = text.match(/\\d{1,2}\\/\\d{1,2}\\/\\d{4}|\\d{4}-\\d{2}-\\d{2}/)?.[0] ?? "";
+    if (!date) continue;
+    const code = cells.map(cell => clean(cell.text)).find(value => /^(A|T|P|UA|EX|E|U|L)$/i.test(value)) ?? "";
+    add(date, code, text);
+  }
+  for (const node of root.querySelectorAll(".fc-event, .attendance-event, [data-attendance-code], [data-attendance-date]")) {
+    const date = node.getAttribute("data-date") ?? node.getAttribute("data-attendance-date") ?? node.getAttribute("title") ?? "";
+    const code = node.getAttribute("data-attendance-code") ?? node.getAttribute("data-code") ?? "";
+    add(date, code, node.text);
+  }
+  const unique = new Map<string, typeof found[number]>();
+  for (const item of found) unique.set([item.date, item.code, item.type, item.description].join("|"), item);
+  return [...unique.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+\nexport async function fetchGrades(s: HacSession, recentLimit = 500) {
   const gradesPage = await s.fetch(COURSE_GRADES);
   if (/\/Account\/LogOn/i.test(new URL(gradesPage.url).pathname)) {
     throw new HacError("SESSION_EXPIRED", "HAC session was not accepted.");
@@ -228,6 +283,37 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
 
   const shellRoot = parse(page.html);
   const warnings: string[] = [];
+
+  let transcript = { weighted: { value: null as string | null, rank: null as string | null }, unweighted: { value: null as string | null, rank: null as string | null } };
+  try {
+    const transcriptPage = await s.fetch(`https://${HOST}/HomeAccess/Grades/Transcript`);
+    if (transcriptPage.status === 200 && !/\\/Account\\/LogOn/i.test(new URL(transcriptPage.url).pathname)) {
+      transcript = parseTranscriptGpa(transcriptPage.html);
+      if (!transcript.weighted.value && !transcript.unweighted.value) warnings.push("TRANSCRIPT_GPA_NOT_FOUND");
+    } else warnings.push("TRANSCRIPT_UNAVAILABLE");
+  } catch { warnings.push("TRANSCRIPT_UNAVAILABLE"); }
+
+  let attendance: Array<{ date: string; code: string; type: string; description: string; course: string }> = [];
+  try {
+    const links = [...shellRoot.querySelectorAll("a"), ...root.querySelectorAll("a")];
+    const attendanceHref = links.map(a => a.getAttribute("href") ?? "").find(href => /attendance/i.test(href) && !/^javascript:/i.test(href));
+    const candidates = [
+      ...(attendanceHref ? [new URL(attendanceHref, page.url).toString()] : []),
+      `https://${HOST}/HomeAccess/Attendance/Attendance`,
+      `https://${HOST}/HomeAccess/Attendance/MonthView`,
+      `https://${HOST}/HomeAccess/Home/WeekView`,
+    ];
+    for (const candidate of [...new Set(candidates)]) {
+      try {
+        const attendancePage = await s.fetch(candidate);
+        if (attendancePage.status !== 200 || /\\/Account\\/LogOn/i.test(new URL(attendancePage.url).pathname)) continue;
+        const parsed = parseAttendance(attendancePage.html);
+        if (parsed.length) { attendance = parsed; break; }
+      } catch { /* Try the next district-compatible attendance route. */ }
+    }
+    if (!attendance.length) warnings.push("ATTENDANCE_RECORDS_NOT_FOUND");
+  } catch { warnings.push("ATTENDANCE_UNAVAILABLE"); }
+
   const coursesByName = new Map<string, { name: string; average: Measure; assignments: Assignment[]; weights: Record<string, number> }>();
   const courseKey = (name: string) => clean(name).match(/^(\d{5,})/)?.[1] ?? clean(name).toLowerCase();
   for (const div of root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]")) {
@@ -354,5 +440,5 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   });
   const shellText = clean(shellRoot.text);
   const studentName = shellText.match(/Skip to main content\\s+(.+?)\\s+My Account/i)?.[1] ?? "";
-  return { courses, warnings, ...(studentName ? { student_name: studentName } : {}) };
+  return { courses, warnings, transcript, attendance, ...(studentName ? { student_name: studentName } : {}) };
 }
