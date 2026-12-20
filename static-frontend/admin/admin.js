@@ -29,7 +29,7 @@ async function renderDashboard(admin){
 async function loadData(){
  const since=new Date(Date.now()-7*86400000).toISOString(),day=new Date(Date.now()-86400000).toISOString();
  const [students,admins,events,active,visits,failures]=await Promise.all([
-  supabase.from('hac_student_access').select('student_id,username,enabled,created_at,last_seen_at').order('last_seen_at',{ascending:false}).limit(100),
+  supabase.from('hac_student_access').select('student_id,enabled,created_at,last_seen_at',{count:'exact'}).order('last_seen_at',{ascending:false}).limit(100),
   supabase.from('hacplus_admins').select('email,role,enabled,created_at').order('created_at'),
   supabase.from('hacplus_events').select('id,event_type,student_id,actor_email,ip_address,page_path,metadata,created_at').order('created_at',{ascending:false}).limit(100),
   supabase.from('hac_student_access').select('student_id',{count:'exact',head:true}).eq('enabled',true).gte('last_seen_at',since),
@@ -38,11 +38,11 @@ async function loadData(){
  ]);
  const err=[students,admins,events,active,visits,failures].find(x=>x.error);
  if(err){status(err.error.message);return;}
- root.querySelector('#users').textContent=students.data.length;
+ root.querySelector('#users').textContent=students.count??students.data.length;
  root.querySelector('#active').textContent=active.count??0;
  root.querySelector('#visits').textContent=visits.count??0;
  root.querySelector('#failures').textContent=failures.count??0;
- root.querySelector('#students').innerHTML=students.data.map(s=>`<tr><td>${safe(String(s.student_id).slice(0,8))}…<small>S# ${safe(s.username)}</small></td><td>${new Date(s.created_at).toLocaleDateString()}</td><td>${new Date(s.last_seen_at).toLocaleString()}</td><td><span class="tag">${s.enabled?'Enabled':'Disabled'}</span></td></tr>`).join('')||'<tr><td colspan="4" class="empty">No student accounts yet.</td></tr>';
+ root.querySelector('#students').innerHTML=students.data.map(s=>`<tr><td>${safe(String(s.student_id).slice(0,8))}…</td><td>${new Date(s.created_at).toLocaleDateString()}</td><td>${new Date(s.last_seen_at).toLocaleString()}</td><td><span class="tag">${s.enabled?'Enabled':'Disabled'}</span></td></tr>`).join('')||'<tr><td colspan="4" class="empty">No student accounts yet.</td></tr>';
  root.querySelector('#admins').innerHTML=admins.data.map(a=>`<tr><td>${safe(a.email)}</td><td>${safe(a.role)}</td><td>${a.role==='owner'?'Owner':`<button class="btn small remove-admin" data-email="${safe(a.email)}">Remove</button>`}</td></tr>`).join('');
  root.querySelectorAll('.remove-admin').forEach(b=>b.onclick=()=>removeAdmin(b.dataset.email));
  root.querySelector('#events').innerHTML=events.data.map(e=>`<tr><td>${new Date(e.created_at).toLocaleString()}</td><td>${safe(e.event_type)}</td><td>${safe(e.actor_email||String(e.student_id||'').slice(0,8)||'—')}</td><td>${safe(e.ip_address||'Not recorded')}</td><td>${safe(e.page_path||e.metadata?.source||'—')}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No activity recorded yet.</td></tr>';
