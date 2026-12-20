@@ -1281,6 +1281,15 @@ html[data-hac-theme] .hac-grade-snapshot{transition:background-color .22s ease,b
 @media(max-width:390px){
  .hac-app-view:has(.hac-app-back){padding-top:2px!important}
  .hac-detail-hero{margin:3px 0 14px!important}
+/* Keep the complete course summary centered, including the title, date, average and Predict control. */
+.hac-app-view>.hac-detail-hero{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important;text-align:center!important}
+.hac-app-view>.hac-detail-hero>.hac-detail-course-name,
+.hac-app-view>.hac-detail-hero>small,
+.hac-app-view>.hac-detail-hero>strong,
+.hac-app-view>.hac-detail-hero>button{align-self:center!important;justify-self:center!important;text-align:center!important;margin-left:auto!important;margin-right:auto!important}
+.hac-app-view>.hac-detail-hero>.hac-detail-course-name{width:100%!important}
+.hac-app-view>.hac-detail-hero>strong{width:100%!important;display:block!important}
+.hac-app-view>.hac-detail-hero>.hac-detail-predict-button{width:max-content!important;min-width:0!important}
  .hac-detail-category-card{min-height:82px;padding:12px}
  .hac-detail-category-card>strong{min-width:72px;min-height:52px}
 }
