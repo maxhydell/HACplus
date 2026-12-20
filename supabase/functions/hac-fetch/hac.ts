@@ -426,9 +426,7 @@ async function fetchAttendanceHistory(s: HacSession) {
       normalized.set(key, {
         ...event,
         ...(isAbsence && event.period != null ? { periods: [event.period], period: null } : {}),
-        ...(event.type === "tardy" && event.arrival_time
-          ? { description: event.description + " · Arrived at " + event.arrival_time }
-          : {}),
+        
       });
     }
   }
