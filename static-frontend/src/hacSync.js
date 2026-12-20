@@ -145,7 +145,7 @@ export function mountHacSync(container, { config, isCurrent, onResult }) {
       button.removeAttribute('aria-busy');
       button.innerHTML = '↻ <span>Refresh from HAC</span>';
       overlay.remove();
-      window.dispatchEvent(new CustomEvent('hacplus:refresh-complete', { detail: { ok: status.textContent.startsWith('HAC refresh complete.') } }));
+      window.dispatchEvent(new CustomEvent('hacplus:refresh-complete', { detail: { ok: status.textContent.startsWith('HAC refresh complete.'), message: status.textContent } }));
     }
   });
 }
