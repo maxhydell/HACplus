@@ -443,7 +443,7 @@ function renderDashboard(snapshot, stale = false) {
     } (${earned} / ${possible}) in ${category}. Estimate only; original records are unchanged.`;
   });
 
-  mountAcademicWorkspace(root, snapshot);
+  mountAcademicWorkspace(root, snapshot, config);
 
   if (focusCourseIndex !== null) {
     root.querySelector(
