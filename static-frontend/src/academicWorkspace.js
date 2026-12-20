@@ -60,7 +60,17 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   return null;
  };
  const gradeColorStyle=n=>n==null||!Number.isFinite(Number(n))?'':' style="--grade-color:'+gradeColor(Number(n))+'"';
- const classify=a=>{const s=(String(a.category||'')+' '+String(a.name||'')).toLowerCase();return /summative|test|exam|quiz|assessment/.test(s)?'summative':/formative|homework|practice|classwork/.test(s)?'formative':'other';};
+ const classify=a=>{
+  // HAC labels both categories as an "Assessment"; test the specific category first.
+  const category=[a.category,a.assignmentType,a.assignment_type,a.gradeCategory,a.grade_category,a.categoryName,a.category_name,a.type].filter(Boolean).join(' ').toLowerCase();
+  const name=String(a.name||a.title||'').toLowerCase();
+  if(/\bformative\b/.test(category))return 'formative';
+  if(/\bsummative\b/.test(category))return 'summative';
+  // Only use assignment-name hints when HAC did not provide an explicit category.
+  if(/\b(formative|homework|practice|classwork|bell\s*work|warm\s*up)\b/.test(category+' '+name))return 'formative';
+  if(/\b(summative|test|exam|quiz|unit\s*test|progress\s*check)\b/.test(category+' '+name))return 'summative';
+  return 'other';
+ };
  const quarterOf=a=>{const d=new Date(dateValue(a));if(!Number.isFinite(d.getTime()))return 0;const m=d.getMonth();return m>=7&&m<=9?1:m>=10?2:m<=2?3:4;};
  const currentQuarter=()=>{const m=new Date().getMonth();return m>=7&&m<=9?1:m>=10?2:m<=2?3:4;};
  let selectedQuarter=currentQuarter(),selectedCourseIndex=null;
