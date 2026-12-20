@@ -224,26 +224,26 @@ function parseTranscriptGpa(html: string) {
       const cells = row.querySelectorAll("th,td").map(cell => clean(cell.text));
       const text = clean(row.text);
       if (!label.test(text)) continue;
-      const gpa = cells.find(cell => /^\\d+\\.\\d{1,4}$/.test(cell));
-      const rank = cells.find(cell => /^\\d+\\s*\\/\\s*\\d+$/.test(cell));
-      const fallback = text.match(/(\\d+\\.\\d{1,4})\\s+(\\d+\\s*\\/\\s*\\d+)/);
-      return { value: gpa ?? fallback?.[1] ?? null, rank: rank ?? fallback?.[2]?.replace(/\\s+/g, " ") ?? null };
+      const gpa = cells.find(cell => /^\d+\.\d{1,4}$/.test(cell));
+      const rank = cells.find(cell => /^\d+\s*\/\s*\d+$/.test(cell));
+      const fallback = text.match(/(\d+\.\d{1,4})\s+(\d+\s*\/\s*\d+)/);
+      return { value: gpa ?? fallback?.[1] ?? null, rank: rank ?? fallback?.[2]?.replace(/\s+/g, " ") ?? null };
     }
     return { value: null, rank: null };
   };
-  return { weighted: findRow(/weighted\\s+gpa/i), unweighted: findRow(/unweighted\\s+gpa/i) };
+  return { weighted: findRow(/weighted\s+gpa/i), unweighted: findRow(/unweighted\s+gpa/i) };
 }
 
 function parseAttendance(html: string) {
   const root = parse(html);
   const found: Array<{ date: string; code: string; type: string; description: string; course: string }> = [];
   const add = (rawDate: string, rawCode: string, rawText: string, rawCourse = "") => {
-    const date = isoDate(rawDate) ?? (/^\\d{4}-\\d{2}-\\d{2}$/.test(rawDate) ? rawDate : null);
+    const date = isoDate(rawDate) ?? (/^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null);
     if (!date) return;
     const text = clean(rawText), code = clean(rawCode).slice(0, 16);
     const combined = (code + " " + text).toLowerCase();
     let type = "other";
-    if (/absen|unexcused|excused|\\babs\\b/.test(combined) || /^a$/i.test(code)) type = "absence";
+    if (/absen|unexcused|excused|\babs\b/.test(combined) || /^a$/i.test(code)) type = "absence";
     else if (/tard|late|late arrival/.test(combined) || /^t$/i.test(code)) type = "tardy";
     else if (/early dismiss|early release/.test(combined)) type = "early_dismissal";
     else if (/present|in attendance/.test(combined) || /^p$/i.test(code)) type = "present";
@@ -254,7 +254,7 @@ function parseAttendance(html: string) {
     const cells = row.querySelectorAll("th,td");
     if (!cells.length) continue;
     const text = clean(row.text);
-    const date = text.match(/\\d{1,2}\\/\\d{1,2}\\/\\d{4}|\\d{4}-\\d{2}-\\d{2}/)?.[0] ?? "";
+    const date = text.match(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
     if (!date) continue;
     const code = cells.map(cell => clean(cell.text)).find(value => /^(A|T|P|UA|EX|E|U|L)$/i.test(value)) ?? "";
     add(date, code, text);
