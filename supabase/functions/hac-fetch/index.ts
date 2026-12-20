@@ -199,7 +199,8 @@ Deno.serve(async (req) => {
     const { data: snap } = await admin.from("protected_snapshots")
       .select("payload,source_checked_at").eq("snapshot_id", head.snapshot_id).eq("owner_id", row.student_id).maybeSingle();
     if (!snap) return reply({ ok: true, cached: false, username: row.username });
-    await recordHacEvent(admin, req, "page_view", row.student_id, { source: "dashboard_open" });\n    return reply({ ok: true, cached: true, username: row.username, fetched_at: snap.source_checked_at, ...snap.payload });
+    await recordHacEvent(admin, req, "page_view", row.student_id, { source: "dashboard_open" });
+    return reply({ ok: true, cached: true, username: row.username, fetched_at: snap.source_checked_at, ...snap.payload });
   }
 
   // Verify credentials directly with HAC, then save them in Supabase Vault for hourly checks.
