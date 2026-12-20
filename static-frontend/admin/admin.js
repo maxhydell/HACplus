@@ -41,7 +41,7 @@ async function loadData(){
  root.querySelector('#users').textContent=students.count??students.data.length;
  root.querySelector('#active').textContent=active.count??0;
  root.querySelector('#visits').textContent=visits.count??0;
- root.querySelector('#failures').textContent=failures.count??0;
+ root.querySelector('#failures').textContent=failures.count?failures.count:'—';
  root.querySelector('#students').innerHTML=students.data.map(s=>`<tr><td>${safe(String(s.student_id).slice(0,8))}…</td><td>${new Date(s.created_at).toLocaleDateString()}</td><td>${new Date(s.last_seen_at).toLocaleString()}</td><td><span class="tag">${s.enabled?'Enabled':'Disabled'}</span></td></tr>`).join('')||'<tr><td colspan="4" class="empty">No student accounts yet.</td></tr>';
  root.querySelector('#admins').innerHTML=admins.data.map(a=>`<tr><td>${safe(a.email)}</td><td>${safe(a.role)}</td><td>${a.role==='owner'?'Owner':`<button class="btn small remove-admin" data-email="${safe(a.email)}">Remove</button>`}</td></tr>`).join('');
  root.querySelectorAll('.remove-admin').forEach(b=>b.onclick=()=>removeAdmin(b.dataset.email));
