@@ -37,6 +37,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  const displayCourseName=name=>String(name||'').replace(/^\s*\d{5,}\s*-\s*\d+\s*/,'').trim();
  const prefs=read(PREF_KEY,{theme:'midnight',colors:{a:'#14b8a6',b:'#60a5fa',c:'#f59e0b',d:'#f97316',f:'#ef4444'}});
  const all=courses.flatMap(c=>(c.assignments||[]).map(a=>({...a,course:c.name,source:'HAC',dateDueText:a.dateDue?.raw??a.dateDue??'',dateDueISO:a.dateDue?.iso??a.dateDue??'',earned:val(a.score?.earned),possible:val(a.score?.possible),percent:val(a.percentage)}))).concat(manual.map(a=>({...a,source:'Manual',dateDueText:a.dateDue||'',dateDueISO:a.dateDue||'',course:a.course||'Manual'})));
+ const seen=new Set(read(SEEN_KEY,[]));
  const newGraded=all.filter(a=>(a.earned!=null||a.percent!=null||a.score?.earned?.value!=null)&&!seen.has(stableId(a))).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
  const upcoming=all.filter(a=>{const d=Date.parse(dateValue(a));return Number.isFinite(d)&&d>=Date.now()&&a.earned==null&&a.percent==null});
  const name=(snapshot?.student?.name||snapshot?.student_name||snapshot?.studentName||'there').split(' ')[0];
@@ -56,7 +57,6 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if(pctRaw!=null&&Number.isFinite(pct))return pct;
   return null;
  };
- const seen=new Set(read(SEEN_KEY,[]));
  const gradedIds=all.filter(a=>assignmentPercent(a)!=null).map(stableId);
  const notifiedState=read(NOTIFIED_KEY,null);
  if(notifiedState===null){write(NOTIFIED_KEY,gradedIds);}
