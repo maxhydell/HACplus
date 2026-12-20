@@ -17,23 +17,30 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: cors });
   try {
     const body = await req.json();
-    if (body?.event_type !== "page_view" || !["/HACplus/app/","/HACplus/"].includes(body?.page_path)) {
+    const allowedTypes = new Set(["page_view","student_login_success","student_login_failed","student_refresh_success","student_refresh_failed"]);
+    const type = body?.event_type;
+    const path = body?.page_path;
+    const validPageView = type === "page_view" && ["/HACplus/app/","/HACplus/"].includes(path);
+    const validStudentEvent = ["student_login_success","student_login_failed","student_refresh_success","student_refresh_failed"].includes(type) && path === "/HACplus/";
+    if (!allowedTypes.has(type) || (!validPageView && !validStudentEvent)) {
       return new Response(JSON.stringify({ ok: false }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
     }
     const ip = ipFrom(req);
     const ua = (req.headers.get("user-agent") || "").slice(0, 512);
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-    // Count one visit per IP/path per 30 minutes to reduce accidental refresh inflation.
-    if (ip) {
+    // Deduplicate passive page views for 30 minutes; retain distinct login/refresh events.
+    if (ip && type === "page_view") {
       const { data: recent } = await admin.from("hacplus_events").select("id")
-        .eq("event_type", "page_view").eq("ip_address", ip).eq("page_path", body.page_path)
+        .eq("event_type", "page_view").eq("ip_address", ip).eq("page_path", path)
         .gte("created_at", new Date(Date.now() - 30 * 60 * 1000).toISOString()).limit(1);
       if (recent?.length) return new Response(JSON.stringify({ ok: true, deduplicated: true }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
     const { error } = await admin.rpc("hacplus_record_event", {
-      p_event_type: "page_view", p_student_id: null, p_actor_email: null,
-      p_ip_address: ip || null, p_user_agent: ua, p_page_path: body.page_path,
-      p_metadata: { referrer: String(body.referrer || "").slice(0, 300) }
+      p_event_type: type, p_student_id: null, p_actor_email: null,
+      p_ip_address: ip || null, p_user_agent: ua, p_page_path: path,
+      p_metadata: type === "page_view"
+        ? { referrer: String(body.referrer || "").slice(0, 300) }
+        : { code: String(body.code || "").slice(0, 48) }
     });
     if (error) throw error;
     return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, "Content-Type": "application/json" } });
