@@ -348,7 +348,9 @@ function parseAttendanceMonth(html: string) {
   const root = parse(html), calendar = root.querySelector("#plnMain_cldAttendance");
   if (!calendar) return { month: null as string | null, events: [] as any[], previous: null as { target: string; argument: string } | null };
   const header = calendar.querySelector(".sg-asp-calendar-header")?.text ?? "";
-  const month = header.match(/([A-Za-z]+\s+\d{4})/)?.[1] ?? null;
+  // HAC can omit the header class on the legacy calendar; the month is still present in its text.
+  const monthText = header || clean(calendar.text);
+  const month = monthText.match(/([A-Za-z]+\s+\d{4})/)?.[1] ?? null;
   if (!month) return { month, events: [], previous: null };
   const monthDate = new Date(month + " 1"), year = monthDate.getFullYear(), monthIndex = monthDate.getMonth();
   const events: any[] = [];
