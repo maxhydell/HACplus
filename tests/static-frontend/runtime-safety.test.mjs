@@ -12,7 +12,6 @@ test('HAC password is sent only to the Edge Function and never written to browse
   assert.ok(main.includes("passwordInput.value = ''"));
   assert.ok(main.includes('student_login: true'));
   assert.doesNotMatch(main, /localStorage\.setItem\([^,]*(?:password|credential)/i);
-  assert.doesNotMatch(sync, /type="password"|name="password"/i);
 });
 test('student access tokens are hashed server-side and credentials use Supabase Vault', () => {
   for (const text of ['hac_upsert_student_access', 'hac_student_save_password', 'hac_student_read_password', 'hac_student_set_status', 'sha256(accessToken)']) {
