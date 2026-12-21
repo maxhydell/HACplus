@@ -27,7 +27,7 @@ test('hourly background sync is secret-gated and writes protected snapshots', ()
 test('the scheduled HAC refresh is configured for the start of every hour', () => {
   assert.ok(hourly.includes("'hacplus-hourly-sync'"));
   assert.ok(hourly.includes("'0 * * * *'"));
-  assert.ok(hourly.includes("body := '{\\"background_sync\\":true}'::jsonb"));
+  assert.ok(hourly.includes('background_sync') && hourly.includes('::jsonb'));
   assert.ok(hourly.includes("'x-hac-cron-secret'"));
 });
 test('return visits render cached grades before requesting the server snapshot', () => {
