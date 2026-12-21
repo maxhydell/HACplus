@@ -344,7 +344,7 @@ function parseAttendance(html: string) {
   return [...result.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 
-function parseAttendanceMonth(html: string) {
+export function parseAttendanceMonth(html: string) {
   const root = parse(html), calendar = root.querySelector("#plnMain_cldAttendance");
   if (!calendar) return { month: null as string | null, events: [] as any[], previous: null as { target: string; argument: string } | null };
   const header = calendar.querySelector(".sg-asp-calendar-header")?.text ?? "";
