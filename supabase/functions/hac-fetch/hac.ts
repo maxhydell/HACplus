@@ -479,11 +479,11 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   };
   try {
     const transcriptShell = await s.fetch("https://" + HOST + "/HomeAccess/Grades/Transcript");
-    if (transcriptShell.status !== 200 || /\\/Account\\/LogOn/i.test(new URL(transcriptShell.url).pathname)) throw new Error("Transcript shell unavailable");
+    if (transcriptShell.status !== 200 || /\/Account\/LogOn/i.test(new URL(transcriptShell.url).pathname)) throw new Error("Transcript shell unavailable");
     const transcriptRoot = parse(transcriptShell.html);
     const transcriptSrc = transcriptRoot.querySelector("iframe[src*='Transcript.aspx']")?.getAttribute("src");
     const transcriptPage = transcriptSrc ? await s.fetch(new URL(transcriptSrc, transcriptShell.url).toString()) : transcriptShell;
-    if (transcriptPage.status !== 200 || /\\/Account\\/LogOn/i.test(new URL(transcriptPage.url).pathname)) throw new Error("Transcript content unavailable");
+    if (transcriptPage.status !== 200 || /\/Account\/LogOn/i.test(new URL(transcriptPage.url).pathname)) throw new Error("Transcript content unavailable");
     transcript = parseTranscript(transcriptPage.html);
     if (!transcript.weighted.value && !transcript.unweighted.value) warnings.push("TRANSCRIPT_GPA_NOT_FOUND");
     if (!transcript.years.length) warnings.push("TRANSCRIPT_COURSE_HISTORY_NOT_FOUND");
