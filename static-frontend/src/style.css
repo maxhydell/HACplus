@@ -1662,3 +1662,25 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
     grid-row:1 / span 2;
   }
 }
+
+/* Premium member state and trial action. */
+.hac-app-view .hac-premium-billing-card [hidden]{display:none!important}
+.hac-app-view .hac-premium-member-card{padding:16px;border:1px solid rgba(123,153,227,.35);border-radius:17px;background:radial-gradient(ellipse at 100% 0,rgba(121,143,231,.18),transparent 45%),linear-gradient(145deg,rgba(31,46,72,.88),rgba(17,25,41,.96))}
+.hac-app-view .hac-premium-member-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hac-app-view .hac-premium-member-badge{display:inline-flex;align-items:center;min-height:27px;padding:5px 10px;border:1px solid rgba(125,211,190,.35);border-radius:99px;background:rgba(77,177,151,.12);color:#a4ead7;font-size:11px;font-weight:750}
+.hac-app-view .hac-premium-member-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:rgba(145,164,255,.16);color:#c4ceff;font-size:21px}
+.hac-app-view .hac-premium-member-card h4{margin:14px 0 6px;color:#f4f6ff;font-size:18px;letter-spacing:-.02em}
+.hac-app-view .hac-premium-member-date{margin:0;color:#c9d4ec;font-size:13px;font-weight:700}
+.hac-app-view .hac-premium-member-note{margin:10px 0 14px;color:#aebbd0;font-size:12px;line-height:1.55}
+.hac-app-view .hac-premium-member-card .hac-premium-cta{width:100%;min-height:46px}
+.hac-app-view .hac-premium-member-help{display:block;margin-top:9px;color:#aebbd0;font-size:10px;line-height:1.45}
+.hac-app-view .hac-premium-welcome{margin:12px 0;padding:12px;border:1px solid rgba(125,211,190,.35);border-radius:12px;background:rgba(77,177,151,.12);color:#b7f2de;font-size:13px;font-weight:700;line-height:1.45}
+.hac-app-view .hac-premium-enrollment[hidden],.hac-app-view .hac-premium-member-card[hidden]{display:none!important}
+.hac-app-view .hac-premium-trial{padding:13px;border:1px solid rgba(125,211,190,.26);border-radius:14px;background:linear-gradient(145deg,rgba(55,128,119,.13),rgba(255,255,255,.025))}
+.hac-app-view .hac-premium-trial [data-premium-checkout]{width:100%;min-height:48px;margin-top:12px}
+.hac-app-view .hac-premium-trial [data-premium-promo-error]{margin:9px 0 0;color:#ffb9c2;font-size:12px;line-height:1.45}
+.hac-premium-confetti{position:fixed;inset:0;z-index:99999;overflow:hidden;pointer-events:none}
+.hac-premium-confetti span{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;animation:hacPremiumConfettiDrop 2.2s cubic-bezier(.16,.64,.32,1) both}
+@keyframes hacPremiumConfettiDrop{0%{transform:translate3d(0,-10px,0) rotate(0);opacity:0}12%{opacity:1}100%{transform:translate3d(0,var(--fall),0) rotate(var(--spin));opacity:0}}
+@media(max-width:760px){.hac-app-view .hac-premium-member-card{padding:14px}.hac-app-view .hac-premium-member-card h4{font-size:17px}.hac-app-view .hac-premium-trial{padding:12px}.hac-app-view .hac-premium-trial [data-premium-checkout]{min-height:50px}}
+@media(prefers-reduced-motion:reduce){.hac-premium-confetti{display:none!important}}
