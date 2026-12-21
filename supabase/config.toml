@@ -13,3 +13,12 @@ verify_jwt = false
 # The function verifies the user's session and the owner allowlist itself, and must answer
 # CORS preflight (OPTIONS) requests, which carry no Authorization header.
 verify_jwt = false
+
+[functions.hacplus-billing]
+# The function validates the opaque HAC+ student access token itself; the
+# browser sends the public anon key, not a Supabase user JWT.
+verify_jwt = false
+
+[functions.hacplus-stripe-webhook]
+# Stripe sends no Supabase JWT; the function verifies the Stripe signature.
+verify_jwt = false

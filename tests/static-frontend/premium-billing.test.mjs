@@ -52,3 +52,15 @@ test('Stripe Checkout and Portal return to the real HAC+ single-page app route',
   assert.match(workspace, /billingReturn/);
   assert.match(workspace, /data-settings-page="premium"/);
 });
+
+test('webhook signature verification awaits the HMAC result and requires live events', () => {
+  assert.match(webhook, /await crypto\.subtle\.verify/);
+  assert.doesNotMatch(webhook, /signatures\.some/);
+  assert.match(webhook, /event\.livemode!==true/);
+});
+
+test('billing blocks duplicate active subscriptions and reports trial eligibility', () => {
+  assert.match(billing, /already have an active Premium subscription/);
+  assert.match(billing, /trial_eligible/);
+  assert.match(workspace, /result\.trial_eligible/);
+});

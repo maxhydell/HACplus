@@ -61,7 +61,10 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       const current = (rows ?? []).find((r: {status:string}) => ["active","trialing","past_due"].includes(r.status)) ?? (rows ?? [])[0] ?? null;
       const premium = !!current && ["active","trialing"].includes(current.status);
-      return json({ok:true,premium,subscription:current},200,headers);
+      const {data: trialCustomer} = await admin.from("hacplus_stripe_customers")
+        .select("trial_used_at").eq("student_id",studentId).maybeSingle();
+      const trialEligible = !trialCustomer?.trial_used_at && (rows ?? []).length === 0;
+      return json({ok:true,premium,subscription:current,trial_eligible:trialEligible},200,headers);
     }
 
     const {data: customerRow,error: customerError} = await admin.from("hacplus_stripe_customers")
@@ -79,6 +82,10 @@ Deno.serve(async (req: Request) => {
     const interval = body.interval === "year" ? "year" : body.interval === "month" ? "month" : null;
     if (!interval) return json({ok:false,error:"Choose monthly or annual billing."},400,headers);
     const priceId = requiredEnv(interval === "month" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_ANNUAL");
+    const {data: existingRows,error: existingError} = await admin.from("hacplus_subscriptions")
+      .select("status").eq("student_id",studentId).in("status",["active","trialing"]).limit(1);
+    if (existingError) throw existingError;
+    if ((existingRows ?? []).length > 0) return json({ok:false,error:"You already have an active Premium subscription. Use Manage subscription to change or cancel it."},409,headers);
     let customerId = customerRow?.stripe_customer_id as string | undefined;
     if (!customerId) {
       const customer = await stripePost("customers",new URLSearchParams({

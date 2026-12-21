@@ -10,11 +10,12 @@ async function verifyStripeSignature(raw:string, header:string, secret:string) {
   if(Math.abs(Date.now()/1000-Number(timestamp))>300) return false;
   const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
   const payload=enc.encode(`${timestamp}.${raw}`);
-  return signatures.some(sig=>{
-    if(!/^[0-9a-f]{64}$/i.test(sig)) return false;
+  for(const sig of signatures){
+    if(!/^[0-9a-f]{64}$/i.test(sig)) continue;
     const bytes=new Uint8Array(sig.match(/.{2}/g)!.map(part=>parseInt(part,16)));
-    return crypto.subtle.verify("HMAC",key,bytes,payload);
-  });
+    if(await crypto.subtle.verify("HMAC",key,bytes,payload)) return true;
+  }
+  return false;
 }
 function iso(epoch:unknown) { return typeof epoch==="number" && epoch>0 ? new Date(epoch*1000).toISOString() : null; }
 
@@ -22,9 +23,12 @@ Deno.serve(async(req:Request)=>{
   if(req.method!=="POST") return new Response("Method not allowed",{status:405});
   const raw=await req.text();
   const signature=req.headers.get("stripe-signature") ?? "";
-  if(!await verifyStripeSignature(raw,signature,env("STRIPE_WEBHOOK_SECRET"))) return new Response("Invalid signature",{status:400});
+  let webhookSecret:string;
+  try { webhookSecret=env("STRIPE_WEBHOOK_SECRET"); } catch { console.error("STRIPE_WEBHOOK_SECRET is not configured"); return new Response("Webhook is not configured",{status:500}); }
+  if(!await verifyStripeSignature(raw,signature,webhookSecret)) return new Response("Invalid signature",{status:400});
   let event:Record<string,any>;
   try { event=JSON.parse(raw); } catch { return new Response("Invalid JSON",{status:400}); }
+  if(event.livemode!==true) return new Response("Ignoring non-live event",{status:400});
   const admin=createClient(env("SUPABASE_URL"),env("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false}});
   const {error: ledgerError}=await admin.from("hacplus_stripe_events").insert({stripe_event_id:event.id,event_type:event.type});
   if(ledgerError) {
@@ -72,7 +76,7 @@ Deno.serve(async(req:Request)=>{
       }
     } else if(event.type==="invoice.payment_failed") {
       const invoice=event.data?.object ?? {};
-      const subId=typeof invoice.subscription==="string" ? invoice.subscription : invoice.subscription?.id;
+      const subId=typeof invoice.subscription==="string" ? invoice.subscription : invoice.subscription?.id ?? invoice.parent?.subscription_details?.subscription ?? invoice.lines?.data?.[0]?.parent?.subscription_item_details?.subscription;
       if(subId) {
         const {error}=await admin.from("hacplus_subscriptions").update({status:"past_due",updated_at:new Date().toISOString()}).eq("stripe_subscription_id",subId);
         if(error) throw error;
