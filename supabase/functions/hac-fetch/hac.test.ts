@@ -1,4 +1,4 @@
-import { HacSession, signIn } from "./hac.ts";
+import { HacSession, signIn, parseAttendanceMonth } from "./hac.ts";
 
 const LOGIN_HTML = `<!doctype html>
 <html><body>
@@ -69,4 +69,17 @@ Deno.test("St. Johns HAC login submits the real fields, preserves hidden fields,
   }
   if (!post.cookie.includes("HACSESSION=fixture-session")) throw new Error("Initial HAC session cookie was not preserved");
   if (requests.filter((r) => r.method === "POST").length !== 1) throw new Error("Login must not be retried");
+});
+
+
+Deno.test("attendance parser reads HAC month text and groups period activity by date", () => {
+  const html = `<table id="plnMain_cldAttendance">
+    <tr><td>November 2026</td></tr>
+    <tr><td><span aria-label="13, period: 2, Attendance: School Activity on Campus, period: 3, Attendance: School Activity on Campus, period: 4, Attendance: School Activity on Campus">13</span></td></tr>
+  </table>`;
+  const parsed = parseAttendanceMonth(html);
+  if (parsed.month !== "November 2026") throw new Error("Calendar month was not detected");
+  if (parsed.events.length !== 1) throw new Error("Same-day school activity should be grouped into one record");
+  if (parsed.events[0].date !== "2026-11-13") throw new Error("Attendance date was not parsed");
+  if (parsed.events[0].attendance_type !== "School Activity on Campus") throw new Error("Attendance label was not preserved");
 });
