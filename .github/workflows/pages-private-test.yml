@@ -40,7 +40,7 @@ jobs:
 
       - name: Test HAC sync and Premium billing
         working-directory: static-frontend
-        run: node --test ../tests/static-frontend/hac-sync.test.mjs ../tests/static-frontend/premium-billing.test.mjs
+        run: node --test ../tests/static-frontend/hac-sync.test.mjs ../tests/static-frontend/premium-billing.test.mjs ../tests/static-frontend/runtime-safety.test.mjs
 
       - name: Build all HAC+ routes
         working-directory: static-frontend
