@@ -25,6 +25,13 @@ test('billing function resolves the opaque HAC+ access token server-side', () =>
   assert.match(billing, /STRIPE_PRICE_ANNUAL/);
   assert.match(billing, /subscription_data\[trial_period_days\]/);
   assert.match(billing, /payment_method_collection/);
+  assert.match(billing, /promoCodes/);
+  assert.match(billing, /HAC20/);
+  assert.match(billing, /FREEHAC/);
+  assert.match(billing, /HACPLUSFREE/);
+  assert.match(billing, /discounts\[0\]\[coupon\]/);
+  assert.match(workspace, /data-premium-promo/);
+  assert.match(workspace, /promo_code/);
   assert.match(billing, /missing_payment_method/);
   assert.match(billing, /hacplus_stripe_customers/);
   assert.match(billing, /hacplus_subscriptions/);

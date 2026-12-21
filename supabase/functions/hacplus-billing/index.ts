@@ -82,6 +82,14 @@ Deno.serve(async (req: Request) => {
     const interval = body.interval === "year" ? "year" : body.interval === "month" ? "month" : null;
     if (!interval) return json({ok:false,error:"Choose monthly or annual billing."},400,headers);
     const priceId = requiredEnv(interval === "month" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_ANNUAL");
+    const promoCodes: Record<string, string[]> = {
+      month: ["HAC20", "HAC50", "FREEHAC"],
+      year: ["HACPLUS20", "HACPLUS50", "HACPLUSFREE"],
+    };
+    const promoCode = typeof body.promo_code === "string" ? body.promo_code.trim().toUpperCase() : "";
+    if (promoCode && !promoCodes[interval].includes(promoCode)) {
+      return json({ok:false,error:"That promo code isn't valid for the selected plan."},400,headers);
+    }
     const {data: existingRows,error: existingError} = await admin.from("hacplus_subscriptions")
       .select("status").eq("student_id",studentId).in("status",["active","trialing"]).limit(1);
     if (existingError) throw existingError;
@@ -116,6 +124,10 @@ Deno.serve(async (req: Request) => {
       "subscription_data[trial_settings][end_behavior][missing_payment_method]":"cancel",
       payment_method_collection:"always",
     });
+    if (promoCode) {
+      params.set("discounts[0][coupon]", promoCode);
+      params.set("metadata[hacplus_promo_code]", promoCode);
+    }
     if (trialEligible) params.set("subscription_data[trial_period_days]","14");
     const session = await stripePost("checkout/sessions",params);
     return json({ok:true,url:session.url,trial_offered:trialEligible},200,headers);

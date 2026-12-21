@@ -40,3 +40,10 @@ The endpoint verifies the Stripe signature, rejects non-live events, records eve
 - Browser roles `anon` and `authenticated` have no direct table privileges.
 - Only server-side service-role functions can write subscription state.
 - Premium access is granted only for `active` or `trialing` status.
+
+## Promo codes
+
+Codes are entered in HAC+ (not Stripe Checkout) and validated server-side against the selected plan, then applied as Stripe coupons with matching IDs. Monthly codes discount for 1 month; yearly codes discount for 12 months; full price after that.
+
+- Monthly: `HAC20` (20%), `HAC50` (50%), `FREEHAC` (100%)
+- Yearly: `HACPLUS20` (20%), `HACPLUS50` (50%), `HACPLUSFREE` (100%)
