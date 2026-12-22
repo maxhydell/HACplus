@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowed = new Set(["https://maxhydell.github.io"]);
+const allowed = new Set(["https://hacplus.app", "https://www.hacplus.app", "https://maxhydell.github.io"]);
 function ipFrom(req: Request) {
   const raw = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "";
   return raw.split(",")[0].trim().slice(0, 64);
@@ -8,7 +8,7 @@ function ipFrom(req: Request) {
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   const cors = {
-    "Access-Control-Allow-Origin": allowed.has(origin) ? origin : "https://maxhydell.github.io",
+    "Access-Control-Allow-Origin": allowed.has(origin) ? origin : "https://hacplus.app",
     "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
@@ -20,8 +20,8 @@ Deno.serve(async (req: Request) => {
     const allowedTypes = new Set(["page_view","student_login_success","student_login_failed","student_refresh_success","student_refresh_failed"]);
     const type = body?.event_type;
     const path = body?.page_path;
-    const validPageView = type === "page_view" && ["/HACplus/app/","/HACplus/"].includes(path);
-    const validStudentEvent = ["student_login_success","student_login_failed","student_refresh_success","student_refresh_failed"].includes(type) && path === "/HACplus/";
+    const validPageView = type === "page_view" && ["/app/","/","/HACplus/app/","/HACplus/"].includes(path);
+    const validStudentEvent = ["student_login_success","student_login_failed","student_refresh_success","student_refresh_failed"].includes(type) && ["/","/HACplus/"].includes(path);
     if (!allowedTypes.has(type) || (!validPageView && !validStudentEvent)) {
       return new Response(JSON.stringify({ ok: false }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
     }

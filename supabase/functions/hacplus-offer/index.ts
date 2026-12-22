@@ -1,10 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-const allowedOrigin="https://maxhydell.github.io";
-const headers=(req:Request)=>({"Access-Control-Allow-Origin":req.headers.get("Origin")===allowedOrigin?allowedOrigin:"null","Access-Control-Allow-Headers":"authorization,content-type,apikey,x-client-info","Access-Control-Allow-Methods":"POST,OPTIONS","Vary":"Origin","Content-Type":"application/json","Cache-Control":"no-store"});
+const allowedOrigins=new Set(["https://hacplus.app","https://www.hacplus.app","https://maxhydell.github.io"]);
+const headers=(req:Request)=>({"Access-Control-Allow-Origin":allowedOrigins.has(req.headers.get("Origin")??"")?req.headers.get("Origin"):"null","Access-Control-Allow-Headers":"authorization,content-type,apikey,x-client-info","Access-Control-Allow-Methods":"POST,OPTIONS","Vary":"Origin","Content-Type":"application/json","Cache-Control":"no-store"});
 const reply=(req:Request,body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:headers(req)});
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:headers(req)});
- if(req.headers.get("Origin")&&req.headers.get("Origin")!==allowedOrigin)return reply(req,{ok:false,error:"Origin not allowed."},403);
+ if(req.headers.get("Origin")&&!allowedOrigins.has(req.headers.get("Origin")??""))return reply(req,{ok:false,error:"Origin not allowed."},403);
  if(req.method!=="POST")return reply(req,{ok:false,error:"Use POST."},405);
  try{
   const body=await req.json(),slug=typeof body.slug==="string"?body.slug.trim().toLowerCase():"";

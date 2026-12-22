@@ -5,6 +5,8 @@ import { HacError, HacSession, diagnoseLoginPage, fetchGrades, signIn, signOut }
 // adds more; the two HACplus private-test hosts are always included.
 const ALLOWED_ORIGINS = [
   ...new Set([
+    "https://hacplus.app",
+    "https://www.hacplus.app",
     "https://hacplus-private-access.pages.dev",
     "https://maxhydell.github.io",
     ...(Deno.env.get("ALLOWED_ORIGIN") ?? "").split(",").map((o) => o.trim()).filter(Boolean),
@@ -52,7 +54,7 @@ async function recordHacEvent(admin: ReturnType<typeof createClient>, req: Reque
     await admin.rpc("hacplus_record_event", {
       p_event_type: eventType, p_student_id: student, p_actor_email: null,
       p_ip_address: requestIp(req) || null, p_user_agent: req.headers.get("user-agent") || "",
-      p_page_path: "/HACplus/", p_metadata: metadata
+      p_page_path: "/", p_metadata: metadata
     });
   } catch { /* Analytics must never interrupt grade access. */ }
 }

@@ -15,7 +15,7 @@ function trackHacAnalytics(event_type, metadata = {}) {
   fetch(`${config.supabaseUrl}/functions/v1/site-analytics`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey },
-    body: JSON.stringify({ event_type, page_path: '/HACplus/', ...metadata }),
+    body: JSON.stringify({ event_type, page_path: location.pathname, ...metadata }),
     credentials: 'omit',
     keepalive: true
   }).catch(() => {});
@@ -630,9 +630,8 @@ async function signInPrivate(event) {
 }
 function privateModeActive() {
   return config.privateLoginConfigured === true &&
-    config.privateTestPath === '/HACplus/' &&
-    config.basePath === '/HACplus/' &&
-    location.pathname === '/HACplus/' &&
+    config.privateTestPath === config.basePath &&
+    location.pathname === config.basePath &&
     location.origin === config.privateAppOrigin &&
     location.protocol === 'https:' &&
     Boolean(config.supabaseUrl.startsWith('https://') && config.supabaseAnonKey && config.privateAppOrigin);

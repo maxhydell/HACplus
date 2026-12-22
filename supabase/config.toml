@@ -2,8 +2,8 @@ project_id = "grade-mate-synthetic-bridge"
 
 [auth]
 enable_signup = false
-site_url = "https://maxhydell.github.io/HACplus/"
-additional_redirect_urls = ["https://maxhydell.github.io/HACplus/admin/"]
+site_url = "https://hacplus.app/"
+additional_redirect_urls = ["https://hacplus.app/admin/", "https://hacplus.app/app/", "https://www.hacplus.app/", "https://www.hacplus.app/admin/", "https://maxhydell.github.io/HACplus/", "https://maxhydell.github.io/HACplus/admin/"]
 
 [functions.snapshot-ingest]
 # The function performs its own constant-time machine-token check. No public anonymous writes.

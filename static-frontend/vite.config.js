@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
-// The Pages deployment is published at the repository root: /HACplus/.
-const base = process.env.VITE_BASE_PATH || '/HACplus/';
+// The Pages deployment is published at the hacplus.app domain root.
+const base = process.env.VITE_BASE_PATH || '/';
 if (!base.startsWith('/') || !base.endsWith('/') || base.includes('..')) {
   throw new Error('VITE_BASE_PATH must be an exact absolute path ending in /.');
 }

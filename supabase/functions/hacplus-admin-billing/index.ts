@@ -1,8 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigin = "https://maxhydell.github.io";
+const allowedOrigins = new Set(["https://hacplus.app", "https://www.hacplus.app", "https://maxhydell.github.io"]);
 const headers = (req: Request) => ({
-  "Access-Control-Allow-Origin": req.headers.get("Origin") === allowedOrigin ? allowedOrigin : "null",
+  "Access-Control-Allow-Origin": allowedOrigins.has(req.headers.get("Origin") ?? "") ? req.headers.get("Origin") : "null",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -46,7 +46,7 @@ function date(value: unknown) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: headers(req) });
-  if (req.headers.get("Origin") && req.headers.get("Origin") !== allowedOrigin) return json(req, { ok: false, error: "Origin not allowed." }, 403);
+  if (req.headers.get("Origin") && !allowedOrigins.has(req.headers.get("Origin") ?? "")) return json(req, { ok: false, error: "Origin not allowed." }, 403);
   if (req.method !== "POST") return json(req, { ok: false, error: "Use POST." }, 405);
   try {
     const authorization = req.headers.get("Authorization") ?? "";
@@ -155,7 +155,7 @@ Deno.serve(async (req: Request) => {
       if (!customer?.stripe_customer_id) return json(req, { ok: false, error: "No billing account is linked to this subscription." }, 404);
       const portal = await stripePost("billing_portal/sessions", new URLSearchParams({
         customer: customer.stripe_customer_id,
-        return_url: "https://maxhydell.github.io/HACplus/admin/",
+        return_url: "https://hacplus.app/admin/",
       }));
       return json(req, { ok: true, url: portal.url });
     }
