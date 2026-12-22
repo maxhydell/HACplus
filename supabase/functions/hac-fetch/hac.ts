@@ -16,6 +16,7 @@ const LOGIN = `https://${HOST}/HomeAccess/Account/LogOn`;
 const LOGOFF = `https://${HOST}/HomeAccess/Account/LogOff`;
 const GRADES = `https://${HOST}/HomeAccess/Classes/Classwork`;
 const COURSE_GRADES = `https://${HOST}/HomeAccess/Content/Student/Assignments.aspx`;
+const DEMOGRAPHIC = `https://${HOST}/HomeAccess/Registration/Demographic`;
 
 const UA = "Mozilla/5.0 (compatible; HACplus/1.0)";
 const MAX_REDIRECTS = 6; // a cap on redirect hops, not a retry
@@ -211,7 +212,78 @@ export type Course = {
   assignmentCount: number;
   assignments: Assignment[];
   weights?: Record<string, number>;
+  gradeBreakdown?: {
+    available: boolean;
+    formative: { label: string; average: number | null; weight: number | null; assignments: number };
+    summative: { label: string; average: number | null; weight: number | null; assignments: number };
+    calculatedAverage: number | null;
+    sourceAverage: Measure;
+    difference: number | null;
+    note: string;
+  };
 };
+
+type GradeBucket = { earned: number; possible: number; count: number };
+
+function calculateGradeBreakdown(assignments: Assignment[], sourceAverage: Measure) {
+  // HAC/Skyward commonly labels Progress Check for Learning (formative) and
+  // Assessment of Learning (summative). If the exact column/category labels
+  // aren't both present, leave the calculation unavailable rather than guessing.
+  const formativeNames = new Set(["progress check for learning", "formative"]);
+  const summativeNames = new Set(["assessment of learning", "summative"]);
+  const formative: GradeBucket = { earned: 0, possible: 0, count: 0 };
+  const summative: GradeBucket = { earned: 0, possible: 0, count: 0 };
+
+  for (const assignment of assignments) {
+    const category = normalizeCategory(assignment.category);
+    const bucket = formativeNames.has(category) ? formative
+      : summativeNames.has(category) ? summative
+      : null;
+    if (!bucket) continue;
+    const earned = assignment.score.value;
+    const possible = assignment.totalPoints.value;
+    // Missing, nonnumeric and zero-possible assignments are not scored work.
+    if (earned === null || possible === null || possible <= 0) continue;
+    bucket.earned += earned;
+    bucket.possible += possible;
+    bucket.count += 1;
+  }
+
+  const formativeAverage = formative.possible > 0 ? (formative.earned / formative.possible) * 100 : null;
+  const summativeAverage = summative.possible > 0 ? (summative.earned / summative.possible) * 100 : null;
+  const hasBoth = formativeAverage !== null && summativeAverage !== null;
+  const calculatedAverage = hasBoth
+    ? (formativeAverage * 0.3) + (summativeAverage * 0.7)
+    : null;
+  const sourceValue = sourceAverage.value;
+  return {
+    available: hasBoth,
+    formative: {
+      label: "Formative",
+      average: formativeAverage === null ? null : Math.round(formativeAverage * 100) / 100,
+      weight: formativeAverage === null ? null : 0.3,
+      assignments: formative.count,
+    },
+    summative: {
+      label: "Summative",
+      average: summativeAverage === null ? null : Math.round(summativeAverage * 100) / 100,
+      weight: summativeAverage === null ? null : 0.7,
+      assignments: summative.count,
+    },
+    calculatedAverage: calculatedAverage === null ? null : Math.round(calculatedAverage * 100) / 100,
+    sourceAverage,
+    difference: calculatedAverage !== null && sourceValue !== null
+      ? Math.round((calculatedAverage - sourceValue) * 100) / 100
+      : null,
+    note: hasBoth
+      ? "Calculated from scored assignment points using 30% formative and 70% summative. HAC's displayed course average remains authoritative."
+      : "A weighted comparison is unavailable until both formative and summative categories have scored assignments with valid possible points.",
+  };
+}
+
+function normalizeCategory(value: string) {
+  return clean(value).toLowerCase().replace(/\\s+/g, " ");
+}
 
 
 
@@ -253,15 +325,114 @@ function parseTranscript(html: string) {
   };
 }
 
-function parseAttendanceMonth(html: string) {
+export function parseDemographics(html: string) {
+  const root = parse(html);
+  const text = clean(root.text).replace(/\s*:\s*/g, ":");
+  const labels = ["Student ID","Student Name","Birth Date","House/Team","Counselor","Building","Gender","Calendar","Grade","Language","Comm Service Hours - Volunteer","Comm Service Hours - Paid"];
+  const values: Record<string,string> = {};
+  const lower = text.toLowerCase();
+  for (const label of labels) {
+    const key = label.toLowerCase() + ":";
+    const at = lower.indexOf(key);
+    if (at < 0) { values[label] = ""; continue; }
+    const from = at + key.length;
+    let to = text.length;
+    for (const other of labels) {
+      if (other === label) continue;
+      const next = lower.indexOf(other.toLowerCase() + ":", from);
+      if (next >= 0 && next < to) to = next;
+    }
+    const extra = lower.indexOf("additional information", from);
+    if (extra >= 0 && extra < to) to = extra;
+    const fieldValue = clean(text.slice(from, to));
+    // HAC's paid-hours field can be followed by unrelated page text and inline scripts.
+    // Keep only the numeric value immediately following the service-hours label.
+    if (label === "Comm Service Hours - Volunteer" || label === "Comm Service Hours - Paid") {
+      values[label] = fieldValue.match(/^\s*(\d+(?:\.\d+)?)/)?.[1] || "";
+    } else {
+      values[label] = fieldValue;
+    }
+  }
+  const studentId = values["Student ID"] || "";
+  const rawName = values["Student Name"] || "";
+  return {
+    available: !!(studentId || rawName || values["Birth Date"]),
+    studentId,
+    name: rawName ? rawName.replace(/^([^,]+),\s*(.+)$/, "$2 $1") : "",
+    birthDate: values["Birth Date"] || "",
+    houseTeam: values["House/Team"] || "",
+    counselor: values["Counselor"] || "",
+    building: values["Building"] || "",
+    gender: values["Gender"] || "",
+    calendar: values["Calendar"] || "",
+    grade: values["Grade"] || "",
+    language: values["Language"] || "",
+    volunteerHours: values["Comm Service Hours - Volunteer"] || "",
+    paidHours: values["Comm Service Hours - Paid"] || "",
+  };
+}
+
+function parseAttendance(html: string) {
+  const root = parse(html);
+  const calendar = root.querySelector("#plnMain_cldAttendance");
+  const result = new Map<string, { date: string; code: string; type: string; description: string; course: string; arrival_time?: string }>();
+  if (calendar) {
+    const calendarText = clean(calendar.text);
+    const monthMatch = calendarText.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/i);
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const month = monthMatch ? monthNames.findIndex(x => x.toLowerCase() === monthMatch[1].toLowerCase()) : -1;
+    const year = monthMatch ? Number(monthMatch[2]) : 0;
+    for (const node of calendar.querySelectorAll("[aria-label]")) {
+      const label = clean(node.getAttribute("aria-label") ?? "");
+      const day = label.match(/^(\d{1,2})(?:,|\s|$)/);
+      if (!day || month < 0 || !year) continue;
+      const date = String(year) + "-" + String(month + 1).padStart(2,"0") + "-" + String(Number(day[1])).padStart(2,"0");
+      const records = [...label.matchAll(/Attendance:\s*([^,]+?)(?=,\s*(?:period:|Attendance:|Arrive Time:)|$)/gi)];
+      const arrival = label.match(/Arrive Time:\s*(\d{1,2}:\d{2})(?::\d{2})?\s*(AM|PM)?/i);
+      for (const match of records) {
+        const description = clean(match[1]);
+        const normalized = description.toLowerCase();
+        let type = "other";
+        if (/absence|absent/.test(normalized)) type = "absence";
+        else if (/tardy/.test(normalized)) type = "tardy";
+        else if (/early dismissal/.test(normalized)) type = "early_dismissal";
+        else if (/present/.test(normalized)) type = "present";
+        const arrivalTime = arrival ? arrival[1] + (arrival[2] ? " " + arrival[2].toUpperCase() : "") : "";
+        const key = date + "|" + type + "|" + description.toLowerCase();
+        const item = { date, code: type === "absence" ? "A" : type === "tardy" ? "T" : "", type, description, course: "", ...(arrivalTime ? { arrival_time: arrivalTime } : {}) };
+        const previous = result.get(key);
+        if (!previous || (!previous.arrival_time && item.arrival_time)) result.set(key, item);
+      }
+    }
+    return [...result.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  }
+  for (const row of root.querySelectorAll("tr")) {
+    const cells = row.querySelectorAll("th,td");
+    if (!cells.length) continue;
+    const text = clean(row.text);
+    const date = text.match(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
+    if (!date) continue;
+    const iso = isoDate(date) ?? date;
+    const code = cells.map(cell => clean(cell.text)).find(value => /^(A|T|P|UA|EX|E|U|L)$/i.test(value)) ?? "";
+    const combined = (code + " " + text).toLowerCase();
+    const type = /tard|late/.test(combined) ? "tardy" : /absen|unexcused|excused/.test(combined) ? "absence" : /early dismiss/.test(combined) ? "early_dismissal" : /present/.test(combined) ? "present" : "other";
+    const description = text || code || "Attendance record";
+    result.set(iso + "|" + type + "|" + description.toLowerCase(), {date:iso,code,type,description,course:""});
+  }
+  return [...result.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+export function parseAttendanceMonth(html: string) {
   const root = parse(html), calendar = root.querySelector("#plnMain_cldAttendance");
   if (!calendar) return { month: null as string | null, events: [] as any[], previous: null as { target: string; argument: string } | null };
   const header = calendar.querySelector(".sg-asp-calendar-header")?.text ?? "";
-  const month = header.match(/([A-Za-z]+\s+\d{4})/)?.[1] ?? null;
+  // HAC can omit the header class on the legacy calendar; the month is still present in its text.
+  const monthText = header || clean(calendar.text);
+  const month = monthText.match(/([A-Za-z]+\s+\d{4})/)?.[1] ?? null;
   if (!month) return { month, events: [], previous: null };
   const monthDate = new Date(month + " 1"), year = monthDate.getFullYear(), monthIndex = monthDate.getMonth();
   const events: any[] = [];
-  for (const span of calendar.querySelectorAll("span[aria-label]")) {
+  for (const span of calendar.querySelectorAll("[aria-label]")) {
     const label = clean(span.getAttribute("aria-label"));
     if (!label || /previous month|next month|school closed/i.test(label)) continue;
     const day = Number(label.match(/^(\d{1,2})\s*,/)?.[1]);
@@ -274,7 +445,7 @@ function parseAttendanceMonth(html: string) {
     while ((match = pairPattern.exec(label)) !== null) {
       foundPair = true;
       const attendanceType = clean(match[2]), rawArrivalTime = clean(match[3]) || null;
-      const arrivalTime = rawArrivalTime ? rawArrivalTime.replace(/(:\\d{2}):\\d{2}(\\s*[AP]M)$/i, "$1$2") : null;
+      const arrivalTime = rawArrivalTime ? rawArrivalTime.replace(/(:\d{2}):\d{2}(\s*[AP]M)$/i, "$1$2") : null;
       const type = /tardy/i.test(attendanceType) ? "tardy" : /absence/i.test(attendanceType) ? "absence" : /dismiss/i.test(attendanceType) ? "early_dismissal" : /suspension/i.test(attendanceType) ? "suspension" : "other";
       events.push({ date, period: Number(match[1]), attendance_type: attendanceType, type, arrival_time: arrivalTime, background_color: background, raw_label: label, code: "", description: attendanceType, course: "" });
     }
@@ -291,8 +462,9 @@ function parseAttendanceMonth(html: string) {
 async function fetchAttendanceHistory(s: HacSession) {
   const shell = await s.fetch("https://" + HOST + "/HomeAccess/Attendance/MonthView");
   if (shell.status !== 200 || /\/Account\/LogOn/i.test(new URL(shell.url).pathname)) throw new HacError("UPSTREAM_ERROR", "HAC attendance calendar could not be loaded.");
-  const shellRoot = parse(shell.html), src = shellRoot.querySelector("iframe[src*='MonthlyView.aspx']")?.getAttribute("src");
-  if (!src) return [];
+  const shellRoot = parse(shell.html), src = shellRoot.querySelector("iframe[src*='MonthlyView.aspx'], iframe[src*='MonthlyView'], iframe[src*='Attendance']")?.getAttribute("src");
+  // Some HAC layouts render the calendar directly in the shell instead of the legacy iframe.
+  if (!src) return parseAttendance(shell.html);
   let page = await s.fetch(new URL(src, shell.url).toString());
   const collected = new Map<string, any>(), visited = new Set<string>();
   for (let monthCount = 0; monthCount < 60; monthCount++) {
@@ -335,9 +507,7 @@ async function fetchAttendanceHistory(s: HacSession) {
       normalized.set(key, {
         ...event,
         ...(isAbsence && event.period != null ? { periods: [event.period], period: null } : {}),
-        ...(event.type === "tardy" && event.arrival_time
-          ? { description: event.description + " · Arrived at " + event.arrival_time }
-          : {}),
+        
       });
     }
   }
@@ -359,6 +529,25 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
 
   const shellRoot = parse(page.html);
   const warnings: string[] = [];
+  let demographics = { available: false, studentId: "", name: "", birthDate: "", houseTeam: "", counselor: "", building: "", gender: "", calendar: "", grade: "", language: "", volunteerHours: "", paidHours: "" };
+  try {
+    const demographicPage = await s.fetch(DEMOGRAPHIC);
+    if (demographicPage.status === 200 && !new URL(demographicPage.url).pathname.includes("/Account/LogOn")) {
+      const demographicRoot = parse(demographicPage.html);
+      const frame = demographicRoot.querySelector("iframe[src]");
+      let demographicHtml = demographicPage.html;
+      if (frame) {
+        const src = frame.getAttribute("src") ?? "";
+        if (src) {
+          const framePage = await s.fetch(new URL(src, demographicPage.url).toString());
+          if (framePage.status === 200) demographicHtml = framePage.html;
+        }
+      }
+      demographics = parseDemographics(demographicHtml);
+      if (!demographics.available) warnings.push("DEMOGRAPHIC_PROFILE_NOT_FOUND");
+    } else warnings.push("DEMOGRAPHIC_UNAVAILABLE");
+  } catch { warnings.push("DEMOGRAPHIC_UNAVAILABLE"); }
+
 
   let transcript = {
     weighted: { value: null as string | null, rank: null as string | null },
@@ -384,6 +573,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
     attendance = await fetchAttendanceHistory(s);
     if (!attendance.length) warnings.push("ATTENDANCE_RECORDS_NOT_FOUND");
   } catch { warnings.push("ATTENDANCE_UNAVAILABLE"); }
+
   const coursesByName = new Map<string, { name: string; average: Measure; assignments: Assignment[]; weights: Record<string, number> }>();
   const courseKey = (name: string) => clean(name).match(/^(\d{5,})/)?.[1] ?? clean(name).toLowerCase();
   for (const div of root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]")) {
@@ -499,6 +689,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       average: course.average,
       assignmentCount: sorted.length,
       assignments: sorted.slice(0, Math.max(1, recentLimit)),
+      gradeBreakdown: calculateGradeBreakdown(sorted, course.average),
     };
   });
 
@@ -510,5 +701,5 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
   });
   const shellText = clean(shellRoot.text);
   const studentName = shellText.match(/Skip to main content\\s+(.+?)\\s+My Account/i)?.[1] ?? "";
-  return { courses, warnings, transcript, attendance, ...(studentName ? { student_name: studentName } : {}) };
+  return { courses, warnings, transcript, attendance, demographics, ...(studentName ? { student_name: studentName } : {}) };
 }
