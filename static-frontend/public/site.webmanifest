@@ -1,9 +1,9 @@
 {
-  "id": "/app/",
+  "id": "/",
   "name": "HAC+ — Your school, in one place",
   "short_name": "HAC+",
   "description": "Your grades, courses, GPA and academic planning in one place.",
-  "start_url": "/app/",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
