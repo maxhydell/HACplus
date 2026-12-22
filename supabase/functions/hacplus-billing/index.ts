@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     const token = typeof body.access_token === "string" ? body.access_token : "";
     if (token.length < 40 || token.length > 256) return json({ok:false,error:"Your HAC+ session is missing. Sign in again."},401,headers);
     const action = body.action;
-    if (!["checkout","portal","status","billing_data","cancel","resume","change_plan","setup_intent","set_default_payment_method"].includes(action)) return json({ok:false,error:"Unknown billing action."},400,headers);
+    if (!["checkout","trial","portal","status","billing_data","cancel","resume","change_plan","setup_intent","set_default_payment_method"].includes(action)) return json({ok:false,error:"Unknown billing action."},400,headers);
 
     const supabaseUrl = requiredEnv("SUPABASE_URL");
     const serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
