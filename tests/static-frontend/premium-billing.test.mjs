@@ -121,7 +121,7 @@ test('referral rewards use server-owned codes, new-account attribution, and serv
   assert.match(referrals, /hacplus_referral_codes/);
   assert.match(referrals, /hacplus_referrals/);
   assert.match(referrals, /hacplus_premium_grants/);
-  assert.match(referrals, /owner\?\.student_id!==studentId/);
+  assert.match(referrals, /owner\.student_id!==studentId/);
   assert.match(referrals, /7\*86400000/);
   assert.match(referrals, /grantDays\(admin,studentId,"referral_friend".*30\)/);
   assert.match(referrals, /grantDays\(admin,String\(owner\.student_id\),"referral_milestone".*90\)/);
