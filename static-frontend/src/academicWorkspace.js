@@ -189,9 +189,21 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    const sub=data.subscription||null,dateValue=sub?.trial_end||sub?.current_period_end;
    const dateLabel=dateValue?new Date(dateValue).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):'Not available';
    const methods=(data.payment_methods||[]).map(pm=>'<article class="hac-billing-method"><span><b>'+esc((pm.brand||'Card').toUpperCase())+' •••• '+esc(pm.last4||'—')+'</b><small>Expires '+esc(String(pm.exp_month||'').padStart(2,'0'))+'/'+esc(pm.exp_year||'')+(pm.id===data.default_payment_method?' · Default':'')+'</small></span>'+(pm.id!==data.default_payment_method?'<button class="hac-app-secondary" data-billing-default="'+esc(pm.id)+'">Make default</button>':'<span class="hac-billing-default">Default</span>')+'</article>').join('');
-   const invoices=(data.invoices||[]).map(inv=>'<article class="hac-billing-invoice"><span><b>Invoice '+esc(inv.number||inv.id)+'</b><small>'+esc(new Date(inv.created*1000).toLocaleDateString())+' · '+esc(inv.status||'')+'</small></span><strong>'+esc(new Intl.NumberFormat(undefined,{style:'currency',currency:(inv.currency||'usd').toUpperCase()}).format((inv.amount_paid||0)/100))+'</strong><span>'+(inv.invoice_pdf?'<a href="'+esc(inv.invoice_pdf)+'" target="_blank" rel="noopener">PDF</a>':'')+(inv.hosted_invoice_url?'<a href="'+esc(inv.hosted_invoice_url)+'" target="_blank" rel="noopener">Receipt</a>':'')+'</span></article>').join('');
+   const invoices=(data.invoices||[]).map(inv=>'<article class="hac-billing-invoice"><span><b>Invoice '+esc(inv.number||inv.id)+'</b><small>'+esc(new Date(inv.created*1000).toLocaleDateString())+' · '+esc(inv.status||'')+'</small></span><strong>'+esc(new Intl.NumberFormat(undefined,{style:'currency',currency:(inv.currency||'usd').toUpperCase()}).format((inv.amount_paid||0)/100))+'</strong><span>'+(inv.invoice_pdf?'<button class="hac-app-secondary" data-billing-pdf="'+esc(inv.id)+'">Download PDF</button>':'')+'</span></article>').join('');
    mount.innerHTML='<div class="hac-billing-plan-row"><div><small>CURRENT PLAN</small><b>'+(sub?.billing_interval==='year'?'Annual':'Monthly')+' Premium</b><span>Next billing date · '+esc(dateLabel)+'</span></div><span class="hac-billing-state">'+esc(sub?.status||'No subscription')+'</span></div><div class="hac-billing-plan-actions"><button class="hac-app-secondary" data-billing-change="month">Switch to monthly · $1.99</button><button class="hac-app-secondary" data-billing-change="year">Switch to annual · $11.99</button>'+(sub?.cancel_at_period_end?'<button class="hac-app-primary" data-billing-action="resume">Resume subscription</button>':'<button class="hac-app-secondary" data-billing-action="cancel">Cancel at renewal</button>')+'</div><section class="hac-billing-inner"><h4>Payment methods</h4>'+(methods||'<p class="hac-settings-note">No saved card found.</p>')+'</section><section class="hac-billing-inner"><h4>Invoices & receipts</h4>'+(invoices||'<p class="hac-settings-note">No invoices are available yet.</p>')+'</section>';
   }catch(error){mount.innerHTML='<p class="hac-settings-note" role="alert">'+esc(error?.message||'Could not load billing details.')+'</p><button class="hac-app-secondary" data-billing-retry>Try again</button>';}
+ }
+ async function downloadBillingInvoice(invoiceId,button) {
+  if(button)button.disabled=true;
+  try{
+   const result=await billingRequest('invoice_pdf',{invoice_id:invoiceId});
+   const binary=atob(result.pdf_base64||''),bytes=new Uint8Array(binary.length);
+   for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+   const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+   const link=document.createElement('a');link.href=url;link.download=result.filename||'HACplus-invoice.pdf';document.body.append(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }catch(error){const node=panel.querySelector('[data-premium-status]');if(node)node.textContent=error?.message||'Could not download invoice.';}
+  finally{if(button)button.disabled=false;}
  }
  async function runBillingAction(action,button,extra={}) {
   if(button)button.disabled=true;
@@ -334,6 +346,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if(b.dataset.billingAction){const action=b.dataset.billingAction;if(action==='cancel'&&!confirm('Cancel Premium at the end of the current billing period? You will keep access until then.'))return;runBillingAction(action,b);return;}
   if(b.dataset.billingChange){const interval=b.dataset.billingChange;if(!confirm('Switch your Premium plan to '+(interval==='year'?'annual ($11.99/year)':'monthly ($1.99/month)')+'? The change will apply without an immediate prorated charge.'))return;runBillingAction('change_plan',b,{interval});return;}
   if(b.dataset.billingDefault){runBillingAction('set_default_payment_method',b,{payment_method_id:b.dataset.billingDefault});return;}
+  if(b.dataset.billingPdf){downloadBillingInvoice(b.dataset.billingPdf,b);return;}
   if(b.hasAttribute('data-billing-retry')){loadBillingData();return;}
 
   if(b.dataset.open)show(b.dataset.open);
