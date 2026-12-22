@@ -70,6 +70,13 @@ Deno.serve(async(req:Request)=>{
       };
       const {error:upsertError}=await admin.from("hacplus_subscriptions").upsert(row,{onConflict:"stripe_subscription_id"});
       if(upsertError) throw upsertError;
+      const campaignOfferId=typeof sub.metadata?.hacplus_campaign_offer_id==="string"?sub.metadata.hacplus_campaign_offer_id:null;
+      if(campaignOfferId) {
+        const {error:offerError}=await admin.rpc("hac_complete_campaign_offer",{
+          p_offer_id:campaignOfferId,p_student_id:String(studentId),p_subscription_id:String(sub.id)
+        });
+        if(offerError)throw offerError;
+      }
       if(sub.trial_start || sub.trial_end) {
         const {error}=await admin.from("hacplus_stripe_customers").update({trial_used_at:customer?.trial_used_at ?? new Date().toISOString(),updated_at:new Date().toISOString()}).eq("student_id",studentId);
         if(error) throw error;
