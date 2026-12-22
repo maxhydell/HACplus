@@ -1779,3 +1779,24 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
 .hac-app-view [data-payment-element]{min-width:0}
 .hac-app-view [data-card-error]:empty{display:none}
 .hac-app-view [data-card-form] button{min-height:43px;border-radius:11px}
+
+/* HAC+ accessible, theme-aware controls */
+.hac-app-view .hac-toggle{appearance:none!important;-webkit-appearance:none!important;position:relative!important;display:inline-flex!important;align-items:center!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:34px!important;padding:3px!important;border:1px solid rgba(163,181,211,.34)!important;border-radius:999px!important;background:linear-gradient(180deg,#263449,#1a2638)!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.34),0 1px 1px rgba(255,255,255,.04)!important;cursor:pointer!important;transition:background .22s ease,border-color .22s ease,box-shadow .22s ease!important}
+.hac-app-view .hac-toggle i{display:block!important;width:26px!important;height:26px!important;flex:0 0 26px!important;border-radius:50%!important;background:linear-gradient(180deg,#fff,#dce5f3)!important;box-shadow:0 2px 5px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.9)!important;transform:translateX(0)!important;transition:transform .22s cubic-bezier(.2,.8,.2,1)!important}
+.hac-app-view .hac-toggle.is-on{justify-content:flex-end!important;background:linear-gradient(135deg,#70b4ff,#287de9)!important;border-color:rgba(127,185,255,.8)!important;box-shadow:0 0 0 3px rgba(65,145,245,.13),inset 0 1px 3px rgba(0,0,0,.14)!important}
+.hac-app-view .hac-toggle.is-on i{transform:translateX(0)!important;background:linear-gradient(180deg,#fff,#e9f1ff)!important}
+.hac-app-view .hac-toggle:focus-visible{outline:3px solid rgba(117,174,255,.8)!important;outline-offset:3px!important}
+.hac-app-view .hac-setting-row select[data-font],.hac-app-view select[data-font]{appearance:none!important;-webkit-appearance:none!important;min-width:148px!important;padding:12px 42px 12px 15px!important;border:1px solid rgba(133,163,205,.35)!important;border-radius:13px!important;color:var(--hac-text,#eef3ff)!important;background-color:rgba(32,48,70,.95)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b9c9e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;box-shadow:0 3px 10px rgba(0,0,0,.12)!important}
+.hac-app-view select[data-font]:focus-visible{outline:3px solid rgba(117,174,255,.55)!important;outline-offset:2px!important}
+.hac-app-view .hac-service-goal-dialog{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(4,9,18,.72);backdrop-filter:blur(8px)}
+.hac-app-view .hac-service-goal-modal{width:min(100%,440px);padding:22px;border:1px solid rgba(143,170,211,.3);border-radius:22px;background:linear-gradient(145deg,#1c2b41,#101a2a);box-shadow:0 24px 80px rgba(0,0,0,.42)}
+.hac-app-view .hac-service-goal-modal h3{margin:0 0 8px}.hac-app-view .hac-service-goal-modal p{color:#aebbd0}
+.hac-app-view .hac-service-goal-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.hac-app-view .hac-service-goal-presets button,.hac-app-view .hac-service-goal-actions button{min-height:42px;padding:9px 12px;border:1px solid rgba(143,170,211,.28);border-radius:12px;background:#24364f;color:#eef3ff}
+.hac-app-view .hac-service-goal-modal label{display:grid;gap:8px;margin:12px 0;color:#d9e4f6}
+.hac-app-view .hac-service-goal-modal input{width:100%;padding:12px;border:1px solid rgba(143,170,211,.35);border-radius:12px;background:#101a2a;color:#fff;font:inherit}
+.hac-app-view .hac-service-goal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.hac-app-view .hac-service-goal-actions [data-goal-save]{background:linear-gradient(135deg,#2d8ef0,#1767d3);border-color:#5da9ff}
+.hac-app-view .hac-premium-checkout-card{padding-bottom:26px!important}
+.hac-app-view .hac-embedded-checkout{padding:14px!important;margin-bottom:12px!important;border-radius:18px!important}
+@media(prefers-reduced-motion:reduce){.hac-app-view .hac-toggle,.hac-app-view .hac-toggle i{transition:none!important}}
