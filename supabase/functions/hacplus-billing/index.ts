@@ -205,13 +205,13 @@ Deno.serve(async (req: Request) => {
     let campaignOffer:any = null;
     if (offerSlug) {
       if (promoCode) return json({ok:false,error:"A personalized offer cannot be combined with another promo code."},400,headers);
+      const {data:offerPreview,error:previewError}=await admin.from("hacplus_campaign_links").select("offer_type").eq("slug",offerSlug).maybeSingle();
+      if(previewError)throw previewError;
+      if(!offerPreview)return json({ok:false,error:"This personalized offer could not be found."},404,headers);
+      if(offerPreview.offer_type==="trial"&&!trialEligible)return json({ok:false,error:"This personalized trial is only available to new Premium subscribers."},409,headers);
       const {data:reserved,error:reserveError}=await admin.rpc("hac_reserve_campaign_offer",{p_slug:offerSlug,p_student_id:studentId});
       if(reserveError) return json({ok:false,error:reserveError.message||"This personalized offer could not be reserved."},409,headers);
       campaignOffer=reserved;
-      if(campaignOffer?.offer_type==="trial"&&!trialEligible) {
-        await admin.from("hacplus_campaign_redemptions").update({status:"failed"}).eq("offer_id",campaignOffer.id).eq("student_id",studentId).eq("status","pending");
-        return json({ok:false,error:"This personalized trial is only available to new Premium subscribers."},409,headers);
-      }
     }
     const params = new URLSearchParams({
       mode:"subscription",
