@@ -1,3 +1,4 @@
+import './app.css';
 const base=import.meta.env.BASE_URL;
 const appUrl=location.pathname.replace(/\/$/,'')===base.replace(/\/$/,'')?`${base}app/`:base;
 const shots=[
