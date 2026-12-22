@@ -99,7 +99,18 @@ async function subscriptionAction(action,id,days){
 }
 async function adminOfferRequest(body){
  const {data,error}=await supabase.functions.invoke('hacplus-admin-billing',{body});
- if(error||!data?.ok)throw new Error(data?.error||error?.message||'Offer request failed.');
+ if(error){
+  let message=error.message||'Request failed.';
+  try{
+   const context=error.context;
+   if(context&&typeof context.json==='function'){
+    const details=await context.json();
+    if(details?.error)message=details.error;
+   }
+  }catch{}
+  throw new Error(message);
+ }
+ if(!data?.ok)throw new Error(data?.error||'Offer request failed.');
  return data;
 }
 function updateCampaignFields(){
@@ -130,11 +141,12 @@ async function createCampaign(event){
  button.disabled=true;button.textContent='Creating secure offer…';campaignStatus('');
  try{
   const data=await adminOfferRequest(payload);
+  if(!data.offer?.slug)throw new Error('The offer was saved but the server did not return its link. Refresh links to check it.');
   const href=location.origin+base+'app/?offer='+encodeURIComponent(data.offer.slug);
   campaignStatus('Created: '+href);
   await navigator.clipboard?.writeText(href).catch(()=>{});
   root.querySelector('#campaign-form').reset();updateCampaignFields();await loadOffers();
- }catch(e){campaignStatus(e.message);}
+ }catch(e){campaignStatus(e.message||'Could not create the offer.');}
  finally{button.disabled=false;button.textContent='Create personalized link ↗';}
 }
 async function loadAllStudents(){
