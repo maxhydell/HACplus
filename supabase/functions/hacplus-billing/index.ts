@@ -81,10 +81,13 @@ Deno.serve(async (req: Request) => {
           if(syncError)throw syncError;
         }
       }
-      const premium=!!current&&["active","trialing"].includes(current.status);
+      const {data:grantRows,error:grantError}=await admin.from("hacplus_premium_grants").select("expires_at").eq("student_id",studentId).lte("starts_at",new Date().toISOString()).gt("expires_at",new Date().toISOString()).order("expires_at",{ascending:false}).limit(1);
+      if(grantError)throw grantError;
+      const grantActive=Array.isArray(grantRows)&&grantRows.length>0;
+      const premium=(!!current&&["active","trialing"].includes(current.status))||grantActive;
       const {count:priorCount}=await admin.from("hacplus_subscriptions").select("id",{count:"exact",head:true}).eq("student_id",studentId);
       const trialEligible=!customer?.trial_used_at&&(priorCount??0)===0;
-      return json({ok:true,premium,subscription:current,trial_eligible:trialEligible},200,headers);
+      return json({ok:true,premium,subscription:current,premium_grant:grantActive?(grantRows[0].expires_at):null,trial_eligible:trialEligible},200,headers);
     }
 
     const {data: customerRow,error: customerError} = await admin.from("hacplus_stripe_customers")
