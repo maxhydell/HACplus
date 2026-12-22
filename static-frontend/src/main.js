@@ -6,6 +6,10 @@ import { mountAcademicWorkspace } from './academicWorkspace.js';
 
 const root = document.querySelector('#app');
 const base = config.basePath;
+const referralAtEntry = new URLSearchParams(location.search).get('ref');
+if (referralAtEntry && /^HAC[A-Z0-9]{6,10}$/i.test(referralAtEntry)) {
+  localStorage.setItem('hacplus.pending-referral.v1', referralAtEntry.toUpperCase());
+}
 function trackHacAnalytics(event_type, metadata = {}) {
   if (!config.supabaseUrl || !config.supabaseAnonKey) return;
   fetch(`${config.supabaseUrl}/functions/v1/site-analytics`, {
@@ -70,6 +74,11 @@ function renderLogin(message = '') {
         </div>
         <p class="district-note" id="district-note">Currently the only supported district.</p>
       </div>
+      <div class="hac-referral-entry">
+        <label for="hac-referral-code">Referral code <span>(optional)</span></label>
+        <input id="hac-referral-code" type="text" maxlength="13" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter a friend's HAC+ code" value="${safeText(localStorage.getItem('hacplus.pending-referral.v1') || '')}">
+        <small>If someone invited you, enter their code before continuing.</small>
+      </div>
       <div class="continue-block">
         <p class="continue-label">DISTRICT ACCOUNT</p>
         <button id="signin" class="hacplus-continue" ${!supabase || busy ? 'disabled' : ''}><span>Continue with Microsoft</span><span class="continue-arrow" aria-hidden="true">↗</span></button>
@@ -81,6 +90,11 @@ function renderLogin(message = '') {
     </section>
   </main>`;
   document.querySelector('#signin')?.addEventListener('click', signIn);
+  document.querySelector('#hac-referral-code')?.addEventListener('input', event => {
+    const value = String(event.target.value || '').trim().toUpperCase();
+    if (/^HAC[A-Z0-9]{6,10}$/.test(value)) localStorage.setItem('hacplus.pending-referral.v1', value);
+    else localStorage.removeItem('hacplus.pending-referral.v1');
+  });
   const change = document.querySelector('#change-district');
   const picker = document.querySelector('#district-choice');
   change?.addEventListener('click', () => {
