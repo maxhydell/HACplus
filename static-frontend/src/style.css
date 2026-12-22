@@ -1824,3 +1824,53 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
 .hac-app-view .hac-referral-progress-track{width:100%;height:11px;overflow:hidden;border-radius:999px;background:rgba(148,163,184,.2)}
 .hac-app-view .hac-referral-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4f8ee8,#68c8c2);transition:width .55s ease}
 .hac-app-view .hac-referral-copy.is-copied{border-color:rgba(91,190,166,.7)!important;color:#9ce5d1!important}
+
+
+/* Theme palettes now color the page canvas as well as elevated panels. */
+html[data-hac-theme="ocean"]{--hac-page-bg:#061522;--hac-page-glow:#0d4960}
+html[data-hac-theme="violet"]{--hac-page-bg:#100d1d;--hac-page-glow:#38275c}
+html[data-hac-theme="rose"]{--hac-page-bg:#1a101b;--hac-page-glow:#563047}
+html[data-hac-theme="forest"]{--hac-page-bg:#081711;--hac-page-glow:#194b38}
+html[data-hac-theme="slate"]{--hac-page-bg:#101820;--hac-page-glow:#35495e}
+html[data-hac-theme="light"]{--hac-page-bg:#edf2f8;--hac-page-glow:#d7e3f3}
+html[data-hac-theme="system"]{--hac-page-bg:#080d18;--hac-page-glow:#1b2c42}
+html[data-hac-theme] .hac-grade-shell{background:radial-gradient(ellipse at 50% -18%,var(--hac-page-glow) 0%,var(--hac-page-bg) 70%)!important}
+html[data-hac-theme] .hac-grade-content{background:transparent!important}
+
+/* Reliable compact switch geometry for every settings subsection. */
+.hac-toggle,.hac-app-view .hac-toggle,.hac-settings-row .hac-toggle,.hac-setting-row .hac-toggle{
+ appearance:none!important;-webkit-appearance:none!important;position:relative!important;
+ display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
+ flex:0 0 58px!important;width:58px!important;min-width:58px!important;max-width:58px!important;
+ height:34px!important;min-height:34px!important;max-height:34px!important;padding:3px!important;
+ margin:0!important;border:1px solid rgba(163,181,211,.38)!important;border-radius:999px!important;
+ background:linear-gradient(180deg,#263449,#1a2638)!important;
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.34),0 1px 1px rgba(255,255,255,.04)!important;
+ color:transparent!important;line-height:1!important;vertical-align:middle!important;
+ cursor:pointer!important;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease!important;
+}
+.hac-toggle>i,.hac-app-view .hac-toggle>i,.hac-settings-row .hac-toggle>i,.hac-setting-row .hac-toggle>i{
+ display:block!important;position:static!important;inset:auto!important;width:26px!important;height:26px!important;
+ min-width:26px!important;max-width:26px!important;flex:0 0 26px!important;border-radius:50%!important;
+ background:linear-gradient(180deg,#fff,#dce5f3)!important;box-shadow:0 2px 5px rgba(0,0,0,.3),inset 0 1px 1px #ffffff!important;
+ transform:translateX(0)!important;transition:transform .2s cubic-bezier(.2,.8,.2,1)!important;
+}
+.hac-toggle.is-on,.hac-app-view .hac-toggle.is-on,.hac-settings-row .hac-toggle.is-on,.hac-setting-row .hac-toggle.is-on{
+ justify-content:flex-end!important;background:linear-gradient(135deg,#70b4ff,#287de9)!important;
+ border-color:rgba(127,185,255,.8)!important;box-shadow:0 0 0 3px rgba(65,145,245,.13),inset 0 1px 3px rgba(0,0,0,.14)!important;
+}
+.hac-toggle:focus-visible{outline:3px solid rgba(117,174,255,.8)!important;outline-offset:3px!important}
+
+/* Premium font library (Google Fonts, OFL-licensed families). */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+html[data-hac-font="inter"] .hac-app-view{font-family:Inter,system-ui,sans-serif}
+html[data-hac-font="manrope"] .hac-app-view{font-family:Manrope,system-ui,sans-serif}
+html[data-hac-font="dm-sans"] .hac-app-view{font-family:"DM Sans",system-ui,sans-serif}
+html[data-hac-font="space-grotesk"] .hac-app-view{font-family:"Space Grotesk",system-ui,sans-serif}
+html[data-hac-font="outfit"] .hac-app-view{font-family:Outfit,system-ui,sans-serif}
+html[data-hac-font="nunito"] .hac-app-view{font-family:Nunito,system-ui,sans-serif}
+html[data-hac-font="lora"] .hac-app-view{font-family:Lora,Georgia,serif}
+.hac-premium-tag{display:inline-flex;align-items:center;margin-left:6px;padding:3px 6px;border:1px solid rgba(129,164,240,.3);border-radius:6px;background:rgba(83,125,210,.12);color:#9dbdff;font-size:9px;font-style:normal;font-weight:800;letter-spacing:.08em}
+.hac-theme-reset{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%;min-height:43px;margin-top:13px!important;padding:10px 14px!important;border:1px solid var(--hac-line)!important;border-radius:13px!important;background:var(--hac-panel-raised)!important;color:var(--hac-text)!important;font-size:12px!important;font-weight:750!important}
+.hac-theme-reset:hover{border-color:var(--hac-app-a)!important;background:color-mix(in srgb,var(--hac-app-a) 12%,var(--hac-panel-raised))!important}
+@media(prefers-reduced-motion:reduce){.hac-toggle,.hac-toggle>i{transition:none!important}}
