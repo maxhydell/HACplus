@@ -361,7 +361,7 @@ export function parseAttendanceMonth(html: string) {
   if (!month) return { month, events: [], previous: null };
   const monthDate = new Date(month + " 1"), year = monthDate.getFullYear(), monthIndex = monthDate.getMonth();
   const events: any[] = [];
-  for (const span of calendar.querySelectorAll("span[aria-label]")) {
+  for (const span of calendar.querySelectorAll("[aria-label]")) {
     const label = clean(span.getAttribute("aria-label"));
     if (!label || /previous month|next month|school closed/i.test(label)) continue;
     const day = Number(label.match(/^(\d{1,2})\s*,/)?.[1]);
@@ -391,8 +391,9 @@ export function parseAttendanceMonth(html: string) {
 async function fetchAttendanceHistory(s: HacSession) {
   const shell = await s.fetch("https://" + HOST + "/HomeAccess/Attendance/MonthView");
   if (shell.status !== 200 || /\/Account\/LogOn/i.test(new URL(shell.url).pathname)) throw new HacError("UPSTREAM_ERROR", "HAC attendance calendar could not be loaded.");
-  const shellRoot = parse(shell.html), src = shellRoot.querySelector("iframe[src*='MonthlyView.aspx']")?.getAttribute("src");
-  if (!src) return [];
+  const shellRoot = parse(shell.html), src = shellRoot.querySelector("iframe[src*='MonthlyView.aspx'], iframe[src*='MonthlyView'], iframe[src*='Attendance']")?.getAttribute("src");
+  // Some HAC layouts render the calendar directly in the shell instead of the legacy iframe.
+  if (!src) return parseAttendance(shell.html);
   let page = await s.fetch(new URL(src, shell.url).toString());
   const collected = new Map<string, any>(), visited = new Set<string>();
   for (let monthCount = 0; monthCount < 60; monthCount++) {
