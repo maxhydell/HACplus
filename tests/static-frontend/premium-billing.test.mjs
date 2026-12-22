@@ -132,6 +132,8 @@ test('referral rewards use server-owned codes, new-account attribution, and serv
   assert.match(main, /hac-referral-code/);
   assert.match(billing, /hacplus_premium_grants/);
   assert.match(billing, /grantActive/);
+  assert.match(workspace, /memberPanel\.hidden=!hasSubscription&&!isPremium/);
+  assert.match(workspace, /Premium reward active/);
 });
 
 test('community goal save rerenders the correct Home view and all prediction entry points are Premium-gated', () => {
