@@ -8,13 +8,20 @@ const billing = readFileSync(new URL('supabase/functions/hacplus-billing/index.t
 const webhook = readFileSync(new URL('supabase/functions/hacplus-stripe-webhook/index.ts', root), 'utf8');
 const migration = readFileSync(new URL('supabase/migrations/20261220000000_hacplus_stripe_subscriptions.sql', root), 'utf8');
 
-test('Premium page calls the server billing function for status, checkout, and portal', () => {
+test('Premium page calls the server billing function for status, checkout, and in-app billing data', () => {
   assert.match(workspace, /functions\/v1\/hacplus-billing/);
   assert.match(workspace, /billingRequest\('status'\)/);
   assert.match(workspace, /billingRequest\('checkout'/);
   assert.match(workspace, /billingRequest\('portal'/);
   assert.match(workspace, /data-premium-checkout/);
   assert.match(workspace, /data-premium-portal/);
+  assert.match(workspace, /data-billing-action/);
+  assert.match(workspace, /data-billing-change/);
+  assert.match(workspace, /billingRequest\('billing_data'\)/);
+  assert.match(workspace, /set_default_payment_method/);
+  assert.match(billing, /billing_data/);
+  assert.match(billing, /change_plan/);
+  assert.match(billing, /set_default_payment_method/);
   assert.doesNotMatch(workspace, /data-premium-placeholder/);
 });
 
@@ -74,10 +81,17 @@ test('billing blocks duplicate active subscriptions and reports trial eligibilit
 });
 
 
-test('student billing center is reachable from settings and uses the verified Stripe portal', () => {
+test('student billing center is reachable from settings and keeps subscription management inside HAC+', () => {
   assert.match(workspace, /data-settings-page="billing"/);
   assert.match(workspace, /billing:heading\('ACCOUNT BILLING','Billing center'/);
   assert.match(workspace, /data-premium-portal/);
+  assert.match(workspace, /data-billing-action/);
+  assert.match(workspace, /data-billing-change/);
+  assert.match(workspace, /billingRequest\('billing_data'\)/);
+  assert.match(workspace, /set_default_payment_method/);
+  assert.match(billing, /billing_data/);
+  assert.match(billing, /change_plan/);
+  assert.match(billing, /set_default_payment_method/);
   assert.match(workspace, /data-billing-empty/);
   assert.match(workspace, /key === 'premium' \|\| key === 'billing'/);
 });

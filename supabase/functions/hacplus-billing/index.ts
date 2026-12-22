@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     const token = typeof body.access_token === "string" ? body.access_token : "";
     if (token.length < 40 || token.length > 256) return json({ok:false,error:"Your HAC+ session is missing. Sign in again."},401,headers);
     const action = body.action;
-    if (!["checkout","portal","status"].includes(action)) return json({ok:false,error:"Unknown billing action."},400,headers);
+    if (!["checkout","trial","portal","status","billing_data","cancel","resume","change_plan","setup_intent","set_default_payment_method"].includes(action)) return json({ok:false,error:"Unknown billing action."},400,headers);
 
     const supabaseUrl = requiredEnv("SUPABASE_URL");
     const serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
@@ -70,6 +70,60 @@ Deno.serve(async (req: Request) => {
     const {data: customerRow,error: customerError} = await admin.from("hacplus_stripe_customers")
       .select("stripe_customer_id,trial_used_at").eq("student_id",studentId).maybeSingle();
     if (customerError) throw customerError;
+    if (["billing_data","cancel","resume","change_plan","setup_intent","set_default_payment_method"].includes(action)) {
+      if (!customerRow?.stripe_customer_id) return json({ok:false,error:"No Premium billing account exists yet."},404,headers);
+      const customerId = customerRow.stripe_customer_id as string;
+      const {data: rows,error: rowsError} = await admin.from("hacplus_subscriptions")
+        .select("id,stripe_subscription_id,status,billing_interval,current_period_end,trial_end,cancel_at_period_end")
+        .eq("student_id",studentId).order("updated_at",{ascending:false}).limit(10);
+      if (rowsError) throw rowsError;
+      const current = (rows ?? []).find((r: {status:string}) => ["active","trialing","past_due"].includes(r.status)) ?? (rows ?? [])[0] ?? null;
+      if (action === "billing_data") {
+        const [invoices, methods, customer] = await Promise.all([
+          stripeGet("invoices?customer=" + encodeURIComponent(customerId) + "&limit=20"),
+          stripeGet("payment_methods?customer=" + encodeURIComponent(customerId) + "&type=card&limit=20"),
+          stripeGet("customers/" + encodeURIComponent(customerId)),
+        ]);
+        return json({ok:true,subscription:current,invoices:(invoices.data ?? []).map((x:Record<string,any>)=>({id:x.id,number:x.number,status:x.status,created:x.created,amount_paid:x.amount_paid,currency:x.currency,hosted_invoice_url:x.hosted_invoice_url,invoice_pdf:x.invoice_pdf,period_end:x.period_end})),payment_methods:(methods.data ?? []).map((x:Record<string,any>)=>({id:x.id,brand:x.card?.brand,last4:x.card?.last4,exp_month:x.card?.exp_month,exp_year:x.card?.exp_year})),default_payment_method:typeof customer.invoice_settings?.default_payment_method==="string"?customer.invoice_settings.default_payment_method:customer.invoice_settings?.default_payment_method?.id ?? null},200,headers);
+      }
+      if (action === "setup_intent") {
+        const intent = await stripePost("setup_intents",new URLSearchParams({customer:customerId,usage:"off_session","automatic_payment_methods[enabled]":"true","metadata[hacplus_student_id]":studentId}));
+        return json({ok:true,client_secret:intent.client_secret},200,headers);
+      }
+      if (action === "set_default_payment_method") {
+        const methodId = typeof body.payment_method_id === "string" ? body.payment_method_id : "";
+        if (!/^pm_[A-Za-z0-9]+$/.test(methodId)) return json({ok:false,error:"Choose a valid saved payment method."},400,headers);
+        const method = await stripeGet("payment_methods/" + encodeURIComponent(methodId));
+        if ((typeof method.customer === "string" ? method.customer : method.customer?.id) !== customerId) return json({ok:false,error:"That payment method does not belong to this account."},403,headers);
+        await stripePost("customers/" + encodeURIComponent(customerId),new URLSearchParams({"invoice_settings[default_payment_method]":methodId}));
+        if (current?.stripe_subscription_id && ["active","trialing","past_due"].includes(current.status)) {
+          await stripePost("subscriptions/" + encodeURIComponent(current.stripe_subscription_id),new URLSearchParams({default_payment_method:methodId}));
+        }
+        return json({ok:true},200,headers);
+      }
+      if (!current?.stripe_subscription_id || !["active","trialing","past_due"].includes(current.status)) return json({ok:false,error:"There is no active subscription to change."},409,headers);
+      const sub = await stripeGet("subscriptions/" + encodeURIComponent(current.stripe_subscription_id));
+      if (action === "cancel" || action === "resume") {
+        const updated = await stripePost("subscriptions/" + encodeURIComponent(current.stripe_subscription_id),new URLSearchParams({cancel_at_period_end:action==="cancel"?"true":"false"}));
+        const patch={status:updated.status ?? current.status,cancel_at_period_end:updated.cancel_at_period_end===true,current_period_end:updated.items?.data?.[0]?.current_period_end?new Date(updated.items.data[0].current_period_end*1000).toISOString():current.current_period_end,updated_at:new Date().toISOString()};
+        const {error}=await admin.from("hacplus_subscriptions").update(patch).eq("id",current.id);
+        if(error) throw error;
+        return json({ok:true,subscription:{...current,...patch}},200,headers);
+      }
+      if (action === "change_plan") {
+        const interval = body.interval === "year" ? "year" : body.interval === "month" ? "month" : null;
+        if (!interval) return json({ok:false,error:"Choose monthly or annual billing."},400,headers);
+        const priceId = requiredEnv(interval === "month" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_ANNUAL");
+        const itemId = sub.items?.data?.[0]?.id;
+        if (!itemId) throw new Error("The current subscription item could not be found.");
+        if (sub.items.data[0].price?.id === priceId) return json({ok:true,unchanged:true},200,headers);
+        const updated = await stripePost("subscriptions/" + encodeURIComponent(current.stripe_subscription_id),new URLSearchParams({"items[0][id]":itemId,"items[0][price]":priceId,proration_behavior:"none",billing_cycle_anchor:"unchanged"}));
+        const patch={stripe_price_id:priceId,billing_interval:interval,status:updated.status ?? current.status,cancel_at_period_end:updated.cancel_at_period_end===true,current_period_end:updated.items?.data?.[0]?.current_period_end?new Date(updated.items.data[0].current_period_end*1000).toISOString():current.current_period_end,updated_at:new Date().toISOString()};
+        const {error}=await admin.from("hacplus_subscriptions").update(patch).eq("id",current.id);
+        if(error) throw error;
+        return json({ok:true,subscription:{...current,...patch}},200,headers);
+      }
+    }
     if (action === "portal") {
       if (!customerRow?.stripe_customer_id) return json({ok:false,error:"No Premium billing account exists yet."},404,headers);
       const portal = await stripePost("billing_portal/sessions",new URLSearchParams({
