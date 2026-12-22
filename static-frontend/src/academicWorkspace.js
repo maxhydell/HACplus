@@ -374,6 +374,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    '<button class="hac-settings-info-card hac-settings-nav" data-settings-page="account-info"><span class="hac-settings-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg></span><span class="hac-settings-row-copy"><strong>Account Info</strong><small>View your student information from HAC.</small></span><span class="hac-settings-chevron">›</span></button>';
   }
   const hiddenList=panel.querySelector('#hac-hidden-course-list');if(hiddenList)hiddenList.innerHTML=hiddenCourses.size?[...hiddenCourses].map(n=>'<div class="hac-hidden-course"><span>'+esc(displayCourseName(n))+'</span><button data-restore-course="'+esc(n)+'">Restore</button></div>').join(''):'<p>No courses removed.</p>';
+  const fontSelect=panel.querySelector('[data-font]');if(fontSelect)fontSelect.value=prefs.font||'system';
   if(syncMount){const slot=panel.querySelector('#hac-sync-slot');if(tab==='settings'&&slot)slot.append(syncMount);else panel.append(syncMount);}
  };
  nav.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)show(b.dataset.tab);});
@@ -557,6 +558,6 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  } else {
   show('home');
  }
- billingRequest('status').then(result=>{premiumEntitled=result?.premium===true;}).catch(()=>{premiumEntitled=false;});
+ billingRequest('status').then(result=>{premiumEntitled=result?.premium===true;applyTheme();}).catch(()=>{premiumEntitled=false;applyTheme();});
  loadHiddenCourses();
 }
