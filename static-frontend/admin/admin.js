@@ -50,12 +50,14 @@ function renderSubscriptions(){
  root.querySelector('#subscription-summary').innerHTML=`<span><strong>${active}</strong> with Premium access</span><span><strong>${trialing}</strong> in trial</span><span><strong>${ending}</strong> scheduled to end</span><span><strong>${subscriptions.length}</strong> records</span>`;
  if(!rows.length){body.innerHTML=`<tr><td colspan="7" class="empty">${q?'No subscriptions match that search.':'No subscription records found.'}</td></tr>`;return;}
  const manager=['owner','admin'].includes(adminRole);
- body.innerHTML=rows.map(s=>`<tr><td>${safe(s.student_ref)}</td><td>${safe(s.billing_interval==='year'?'Annual':s.billing_interval==='month'?'Monthly':'—')}</td><td><span class="tag ${['active','trialing'].includes(s.status)?'':'tag-neutral'}">${safe(s.status||'unknown')}</span></td><td>${formatDate(s.trial_end)}</td><td>${formatDate(s.current_period_end||s.ended_at)}</td><td>${s.cancel_at_period_end?'Ends at period end':'—'}</td><td><div class="actions">${s.has_billing_account?'<button class="btn small portal-sub" data-id="'+safe(s.id)+'">Billing portal</button>':''}${manager&&s.cancel_at_period_end?'<button class="btn small resume-sub" data-id="'+safe(s.id)+'">Undo cancellation</button>':''}${manager&&['active','trialing'].includes(s.status)&&!s.cancel_at_period_end?'<button class="btn small cancel-sub" data-id="'+safe(s.id)+'">Cancel at period end</button>':''}</div></td></tr>`).join('');
+ body.innerHTML=rows.map(s=>`<tr><td>${safe(s.student_ref)}</td><td>${safe(s.billing_interval==='year'?'Annual':s.billing_interval==='month'?'Monthly':'—')}</td><td><span class="tag ${['active','trialing'].includes(s.status)?'':'tag-neutral'}">${safe(s.status||'unknown')}</span></td><td>${formatDate(s.trial_end)}</td><td>${formatDate(s.current_period_end||s.ended_at)}</td><td>${s.cancel_at_period_end?'Ends at period end':s.status==='canceled'?'Canceled':'—'}</td><td><div class="actions">${s.has_billing_account?'<button class="btn small portal-sub" data-id="'+safe(s.id)+'">Billing portal</button>':''}${manager&&s.status==='trialing'?'<label class="trial-extend-label"><span class="sr-only">Extend trial by</span><select class="trial-days" data-id="'+safe(s.id)+'" aria-label="Trial extension days"><option value="7">+7 days</option><option value="14">+14 days</option><option value="30">+30 days</option></select><button class="btn small extend-trial" data-id="'+safe(s.id)+'">Extend trial</button></label>':''}${manager&&s.cancel_at_period_end?'<button class="btn small resume-sub" data-id="'+safe(s.id)+'">Undo cancellation</button>':''}${manager&&['active','trialing'].includes(s.status)&&!s.cancel_at_period_end?'<button class="btn small cancel-sub" data-id="'+safe(s.id)+'">Cancel at period end</button><button class="btn small danger-button cancel-now-sub" data-id="'+safe(s.id)+'">Cancel now</button>':''}</div></td></tr>`).join('');
  body.querySelectorAll('.portal-sub').forEach(b=>b.onclick=()=>subscriptionAction('portal',b.dataset.id));
  body.querySelectorAll('.cancel-sub').forEach(b=>b.onclick=()=>subscriptionAction('cancel',b.dataset.id));
+ body.querySelectorAll('.cancel-now-sub').forEach(b=>b.onclick=()=>subscriptionAction('cancel_now',b.dataset.id));
  body.querySelectorAll('.resume-sub').forEach(b=>b.onclick=()=>subscriptionAction('resume_cancel',b.dataset.id));
+ body.querySelectorAll('.extend-trial').forEach(b=>b.onclick=()=>{const days=Number(body.querySelector('.trial-days[data-id="'+b.dataset.id+'"]')?.value);subscriptionAction('extend_trial',b.dataset.id,days)});
 }
-async function subscriptionAction(action,id){
+async function subscriptionAction(action,id,days){
  const sub=subscriptions.find(s=>s.id===id);if(!sub)return;
  if(action==='portal'){
   subStatus('Opening the Stripe billing portal…');
@@ -63,12 +65,21 @@ async function subscriptionAction(action,id){
   if(error||!data?.ok||!data.url){subStatus(data?.error||error?.message||'Billing portal could not be opened.');return;}
   location.assign(data.url);return;
  }
- const message=action==='cancel'? `Schedule cancellation for student ${sub.student_ref} at the end of the current billing period? Premium access will remain until then.`:`Undo the scheduled cancellation for student ${sub.student_ref}? The subscription will renew normally.`;
- if(!confirm(message))return;
+ if(action==='extend_trial'){
+  if(![7,14,30].includes(days)){subStatus('Choose a 7, 14, or 30 day extension.');return;}
+  if(!confirm(`Extend the trial for student ${sub.student_ref} by ${days} days? This moves the trial end date later.`))return;
+ }else{
+  const messages={
+   cancel:`Schedule cancellation for student ${sub.student_ref} at the end of the current billing period? Premium access will remain until then.`,
+   cancel_now:`Cancel the subscription for student ${sub.student_ref} immediately? Premium access will end now. This cannot be undone from HAC+.`,
+   resume_cancel:`Undo the scheduled cancellation for student ${sub.student_ref}? The subscription will renew normally.`
+  };
+  if(!confirm(messages[action]))return;
+ }
  subStatus('Saving subscription change…');
- const {data,error}=await supabase.functions.invoke('hacplus-admin-billing',{body:{action,id}});
+ const {data,error}=await supabase.functions.invoke('hacplus-admin-billing',{body:{action,id,days}});
  if(error||!data?.ok){subStatus(data?.error||error?.message||'The change could not be saved.');return;}
- subStatus(action==='cancel'?'Cancellation scheduled for the end of the billing period.':'Scheduled cancellation removed.');
+ subStatus(action==='cancel'?'Cancellation scheduled for the end of the billing period.':action==='cancel_now'?'Subscription canceled immediately.':action==='extend_trial'?'Trial extended by '+days+' days.':'Scheduled cancellation removed.');
  await loadSubscriptions();
 }
 async function loadData(){
