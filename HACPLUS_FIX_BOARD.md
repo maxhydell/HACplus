@@ -9,13 +9,17 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 ## 1. Community service
 - [x] Restore Volunteer Hours and Paid Hours from HAC demographics fields: `Comm Service Hours - Volunteer` and `Comm Service Hours - Paid`.
 - [x] Fix frontend numeric parsing so the numeric prefix is read correctly.
+- [x] Fix the original HAC demographics parser to stop paid-hours extraction at the numeric value, excluding trailing Lottery Results / page scripts; deployed `hac-fetch` v42 and added a regression test.
 - [x] Replace prompt-based goal setting with an in-app goal dialog, presets (75 FMS / 100 FAS / 150 Competitive Commitment), and custom goal entry.
 - [x] Keep the 100-hour default and progress toward the volunteer-hour goal.
 - [x] Fix goal-save to rerender the Home view where the Community Service card lives.
 - [ ] Verify the actual volunteer and paid totals against a fresh authenticated HAC sync (requires live browser session).
 - [ ] Verify progress delta after a second HAC sync; HAC only exposes totals, not individual hour-entry timestamps.
 
-## 2. Settings appearance and behavior
+## 2. Account information
+- [x] Display `Academy` instead of the raw House/Team field.
+
+## 3. Settings appearance and behavior
 - [x] Redesign all `.hac-toggle` switches as compact, animated, accessible blue iOS-style controls, including focus and reduced-motion states.
 - [x] Restyle the Font selector to match the dark HAC+ theme.
 - [x] Stop notification toggles from rerendering/navigating away after a click.
@@ -23,7 +27,7 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 - [ ] Implement actual Face ID/passkey registration and verified unlock. The switch is intentionally left off and the Security page explains that secure enrollment is not yet available; no fake biometric protection is enabled.
 - [ ] Verify every toggle across every Settings subsection on mobile and desktop.
 
-## 3. Billing and Premium
+## 4. Billing and Premium
 - [x] Add the missing server-side Stripe GET helper that caused `stripeGet is not defined`.
 - [x] Reconcile subscription status directly against Stripe on status checks instead of trusting stale webhook rows only.
 - [x] Use embedded Stripe Checkout session creation and return its client secret to HAC+.
@@ -37,14 +41,14 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 - [ ] Verify the checkout success page's confetti and Premium benefits/welcome state, then provide a clear route back to Home.
 - [ ] Test subscription state for active, trialing, cancel-at-period-end, canceled, past-due, and no-subscription accounts.
 
-## 4. Grades and course list
+## 5. Grades and course list
 - [x] Make the course detail hero use the exact HAC-reported course average, matching the course-list source of truth; stop recomputing a separate 70/30 quarter estimate for the headline.
 - [ ] Verify every course list/detail average against the same fresh HAC snapshot, including the reported Calculus 93 vs 96 discrepancy.
 - [x] Hide the hold-to-delete affordance until its course row is deliberately revealed.
 - [ ] Review the supplied course screen recording for the transient delete affordance. The referenced recording was not available in the current attachment context, so visual verification remains pending.
 - [ ] Confirm the HAC source average selector remains populated and no fallback calculation silently overrides it.
 
-## 5. Referrals
+## 6. Referrals
 - [x] Replace the placeholder copy glyph with a proper inline copy icon.
 - [x] Make the referral progress track use the full width of its card.
 - [x] Capture `?ref=` before sign-in and retain it in local storage through the HAC+ session.
@@ -54,13 +58,13 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 - [x] Issue server-side 30-day Premium grants to qualifying referred accounts and 90-day grants to referrers at each multiple of three; billing status now honors active grants.
 - [x] Replace preview progress with live referral counts, milestone progress, and earned reward-day totals from the server.
 
-## 6. Premium feature access
+## 7. Premium feature access
 - [x] Gate Predict, add-predicted, and edit-predicted entry points so non-members see a Premium/free-trial prompt rather than entering prediction mode.
 - [x] Audit the active app controls: Predict, add-predicted, and edit-predicted are all gated. Other listed Premium benefits do not currently have active interactive entry points in this build; audit again when implemented.
 - [x] Add server-issued referral Premium grants to the billing entitlement response; continue auditing any future premium-only backend endpoints.
 - [ ] Verify active members and eligible trial members receive all features immediately.
 
-## 7. Release and QA
+## 8. Release and QA
 - [ ] Wait for the latest GitHub Pages workflow to finish; successive pushes can cancel earlier runs.
 - [ ] Fix any build/test failures and rerun until the latest commit passes.
 - [ ] Browser-test all changed paths on desktop and mobile; no live browser interaction has been performed in this pass.
