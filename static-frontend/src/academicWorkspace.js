@@ -185,7 +185,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if (errorNode) { errorNode.hidden = true; errorNode.textContent = ''; }
   try {
    const promoCode = panel.querySelector('[data-premium-promo]')?.value?.trim() || '';
-   const result = await billingRequest(action, promoCode ? { interval, promo_code: promoCode } : { interval });
+   const result = action === 'trial' ? await billingRequest('trial', promoCode ? { interval, promo_code: promoCode } : { interval }) : await billingRequest('checkout', promoCode ? { interval, promo_code: promoCode } : { interval });
    if (!result.url || typeof result.url !== 'string') throw new Error('Stripe did not return a checkout link.');
    location.assign(result.url);
   } catch (error) {
