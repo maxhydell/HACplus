@@ -112,3 +112,30 @@ test('admin billing center summarizes paid, trial, past-due, and estimated MRR w
   assert.match(admin, /cancel_now/);
   assert.match(admin, /extend_trial/);
 });
+
+test('referral rewards use server-owned codes, new-account attribution, and server-issued grants', () => {
+  const referrals = readFileSync(new URL('supabase/functions/hacplus-referrals/index.ts', root), 'utf8');
+  const billing = readFileSync(new URL('supabase/functions/hacplus-billing/index.ts', root), 'utf8');
+  const main = readFileSync(new URL('static-frontend/src/main.js', root), 'utf8');
+  assert.match(referrals, /hac_resolve_student_access/);
+  assert.match(referrals, /hacplus_referral_codes/);
+  assert.match(referrals, /hacplus_referrals/);
+  assert.match(referrals, /hacplus_premium_grants/);
+  assert.match(referrals, /referrer_student_id!==studentId/);
+  assert.match(referrals, /7\*86400000/);
+  assert.match(referrals, /grantDays\(admin,studentId,"referral_friend".*30\)/);
+  assert.match(referrals, /grantDays\(admin,String\(owner\.student_id\),"referral_milestone".*90\)/);
+  assert.match(workspace, /functions\/v1\/hacplus-referrals/);
+  assert.match(workspace, /data-referral-progress-fill/);
+  assert.match(workspace, /data-referral-code/);
+  assert.match(main, /hacplus.pending-referral.v1/);
+  assert.match(main, /hac-referral-code/);
+  assert.match(billing, /hacplus_premium_grants/);
+  assert.match(billing, /grantActive/);
+});
+
+test('community goal save rerenders the correct Home view and all prediction entry points are Premium-gated', () => {
+  assert.match(workspace, /serviceGoal=next;write\(SERVICE_GOAL_KEY,serviceGoal\);panel\.querySelector\('\[data-service-goal-dialog\]'\)\?\.remove\(\);show\('home'\)/);
+  assert.match(workspace, /if\(b\.hasAttribute\('data-add-predicted'\)\)\{if\(!isPremiumMember\(\)\)\{showPremiumUpsell\('Grade prediction'\)/);
+  assert.match(workspace, /if\(b\.dataset\.editGrade\)\{if\(!isPremiumMember\(\)\)\{showPremiumUpsell\('Grade prediction'\)/);
+});
