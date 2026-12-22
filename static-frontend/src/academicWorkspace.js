@@ -116,7 +116,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  const heading=(eyebrow,title,sub='')=>'<header class="hac-app-heading"><span>'+esc(eyebrow)+'</span><h1>'+title+'</h1>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</header>';
 
  const serviceHoursRaw=snapshot?.demographics||{};
- const parseHours=value=>{const raw=value&&typeof value==='object'?(value.value??value.raw??''):value;const match=String(raw??'').match(/^\\s*(\\d+(?:\\.\\d+)?)/);const n=match?Number(match[1]):0;return Number.isFinite(n)?n:0;};
+ const parseHours=value=>{const raw=value&&typeof value==='object'?(value.value??value.raw??''):value;const match=String(raw??'').match(/^\s*(\d+(?:\.\d+)?)/);const n=match?Number(match[1]):0;return Number.isFinite(n)?n:0;};
  const volunteerHours=parseHours(serviceHoursRaw.volunteerHours),paidHours=parseHours(serviceHoursRaw.paidHours);
  const SERVICE_GOAL_KEY='hacplus.community-service-goal.v1',SERVICE_LAST_KEY='hacplus.community-service-last.v1';
  const storedGoal=Number(read(SERVICE_GOAL_KEY,100));let serviceGoal=Number.isFinite(storedGoal)&&storedGoal>0?Math.min(10000,storedGoal):100;
@@ -382,7 +382,10 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if(b.dataset.billingPdf){downloadBillingInvoice(b.dataset.billingPdf,b);return;}
   if(b.hasAttribute('data-billing-retry')){loadBillingData();return;}
 
-  if(b.hasAttribute('data-service-goal')){const answer=prompt('Set your volunteer-hour goal. Milestones: 75 (FMS), 100 (FAS), or 150 (Competitive Commitment). You can enter any number.',String(serviceGoal));if(answer===null)return;const next=Number(answer);if(!Number.isFinite(next)||next<1||next>10000){alert('Enter a goal between 1 and 10,000 hours.');return;}serviceGoal=next;write(SERVICE_GOAL_KEY,serviceGoal);show('calendar');return;}
+  if(b.hasAttribute('data-service-goal')){const existing=panel.querySelector('[data-service-goal-dialog]');existing?.remove();const dialog=document.createElement('div');dialog.className='hac-service-goal-dialog';dialog.dataset.serviceGoalDialog='true';dialog.innerHTML='<div class="hac-service-goal-modal" role="dialog" aria-modal="true" aria-labelledby="hac-service-goal-title"><h3 id="hac-service-goal-title">Set your volunteer-hour goal</h3><p>Choose a scholarship milestone or enter a custom target.</p><div class="hac-service-goal-presets"><button type="button" data-goal-preset="75">75 · FMS</button><button type="button" data-goal-preset="100">100 · FAS</button><button type="button" data-goal-preset="150">150 · Competitive</button></div><label>Custom goal (hours)<input data-goal-input type="number" min="1" max="10000" step="0.25" value="'+serviceGoal+'"></label><div class="hac-service-goal-actions"><button type="button" data-goal-cancel>Cancel</button><button type="button" data-goal-save>Save goal</button></div></div>';panel.append(dialog);return;}
+  if(b.hasAttribute('data-goal-preset')){const input=panel.querySelector('[data-goal-input]');if(input)input.value=b.dataset.goalPreset;return;}
+  if(b.hasAttribute('data-goal-cancel')){panel.querySelector('[data-service-goal-dialog]')?.remove();return;}
+  if(b.hasAttribute('data-goal-save')){const input=panel.querySelector('[data-goal-input]'),next=Number(input?.value);if(!Number.isFinite(next)||next<1||next>10000){if(input)input.setCustomValidity('Enter a goal from 1 to 10,000 hours.');input?.reportValidity();return;}serviceGoal=next;write(SERVICE_GOAL_KEY,serviceGoal);panel.querySelector('[data-service-goal-dialog]')?.remove();show('calendar');return;}
   if(b.dataset.open)show(b.dataset.open);
   if(b.dataset.course!=null){if(Date.now()<suppressCourseClickUntil)return;show('courses',Number(b.dataset.course));}
   if(b.hasAttribute('data-predict')){predictionMode=!predictionMode;show('courses',selectedCourseIndex);return;}
