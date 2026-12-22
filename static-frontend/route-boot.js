@@ -1,0 +1,12 @@
+// Loads the page bundle assigned to this URL by the admin-controlled site setting.
+const base=import.meta.env.BASE_URL||'/';
+const current=location.pathname.endsWith('/')?location.pathname:location.pathname+'/';
+const appPath=(base+'app/').replace(/\/+/g,'/');
+const isApp=current===appPath;
+const anon=import.meta.env.VITE_SUPABASE_ANON_KEY||'';
+const response=await fetch('https://bxwjrorpvgvuhmbevnnq.supabase.co/rest/v1/hacplus_site_settings?id=eq.1&select=swap_home_app',{headers:{apikey:anon,Authorization:'Bearer '+anon}});
+const settings=response.ok?await response.json():[];
+const swapped=settings?.[0]?.swap_home_app===true;
+const loadPrivate=swapped?isApp:!isApp;
+if(loadPrivate) await import('./src/main.js');
+else await import('./app/app.js');
