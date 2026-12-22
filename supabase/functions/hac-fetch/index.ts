@@ -102,21 +102,25 @@ Deno.serve(async (req) => {
     const { data: access, error: accessError } = await admin.rpc("hac_resolve_student_access", { p_token_hash: tokenHash });
     const row = Array.isArray(access) ? access[0] : null;
     if (accessError || !row) return fail("UNAUTHORIZED", "Student session expired. Sign in again.");
-    if (Array.isArray(body.hidden_courses)) {
-      const hidden = [...new Set(body.hidden_courses.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 180))].slice(0, 100);
+    const { data: current, error: readError } = await admin.from("hac_student_preferences")
+      .select("hidden_courses,seen_grades").eq("owner_id", row.student_id).maybeSingle();
+    if (readError) return fail("UPSTREAM_ERROR", "Could not load course preferences.");
+    const hidden = Array.isArray(body.hidden_courses)
+      ? [...new Set(body.hidden_courses.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 180))].slice(0, 100)
+      : (Array.isArray(current?.hidden_courses) ? current.hidden_courses : []);
+    const seen = Array.isArray(body.seen_grades)
+      ? [...new Set(body.seen_grades.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 500))].slice(-3000)
+      : (Array.isArray(current?.seen_grades) ? current.seen_grades : []);
+    if (Array.isArray(body.hidden_courses) || Array.isArray(body.seen_grades)) {
       const { error } = await admin.from("hac_student_preferences").upsert({
-        owner_id: row.student_id, hidden_courses: hidden, updated_at: new Date().toISOString()
+        owner_id: row.student_id, hidden_courses: hidden, seen_grades: seen, updated_at: new Date().toISOString()
       }, { onConflict: "owner_id" });
       if (error) {
         console.error("hac-fetch preferences save failed:", error.message);
         return fail("UPSTREAM_ERROR", "Could not save course preferences.");
       }
-      return reply({ ok: true, hidden_courses: hidden });
     }
-    const { data: preferences, error } = await admin.from("hac_student_preferences")
-      .select("hidden_courses").eq("owner_id", row.student_id).maybeSingle();
-    if (error) return fail("UPSTREAM_ERROR", "Could not load course preferences.");
-    return reply({ ok: true, hidden_courses: Array.isArray(preferences?.hidden_courses) ? preferences.hidden_courses : [] });
+    return reply({ ok: true, hidden_courses: hidden, seen_grades: seen });
   }
 
 
