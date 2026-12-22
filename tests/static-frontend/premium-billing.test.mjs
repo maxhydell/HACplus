@@ -22,6 +22,9 @@ test('Premium page calls the server billing function for status, checkout, and i
   assert.match(billing, /billing_data/);
   assert.match(billing, /change_plan/);
   assert.match(billing, /set_default_payment_method/);
+  assert.match(billing, /invoice_pdf/);
+  assert.match(workspace, /data-billing-pdf/);
+  assert.match(workspace, /Download PDF/);
   assert.doesNotMatch(workspace, /data-premium-placeholder/);
 });
 
