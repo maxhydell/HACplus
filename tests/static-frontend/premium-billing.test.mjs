@@ -8,7 +8,7 @@ const billing = readFileSync(new URL('supabase/functions/hacplus-billing/index.t
 const webhook = readFileSync(new URL('supabase/functions/hacplus-stripe-webhook/index.ts', root), 'utf8');
 const migration = readFileSync(new URL('supabase/migrations/20261220000000_hacplus_stripe_subscriptions.sql', root), 'utf8');
 
-test('Premium page calls the server billing function for status, checkout, and portal', () => {
+test('Premium page calls the server billing function for status, checkout, and in-app billing data', () => {
   assert.match(workspace, /functions\/v1\/hacplus-billing/);
   assert.match(workspace, /billingRequest\('status'\)/);
   assert.match(workspace, /billingRequest\('checkout'/);
