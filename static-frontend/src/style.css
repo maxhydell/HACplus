@@ -1813,3 +1813,14 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
 .hac-app-view .hac-premium-member-card+.hac-premium-enrollment{margin-top:14px!important}
 .hac-app-view .hac-premium-checkout-card{position:relative;z-index:1;overflow:hidden;padding:18px 18px 30px!important}
 .hac-app-view .hac-embedded-checkout iframe{display:block!important;width:100%!important;max-width:100%!important;min-height:560px!important}
+
+/* Referral sign-in field and live progress presentation */
+.login-screen .hac-referral-entry{display:grid;gap:7px;margin:18px 0 4px;padding:14px;border:1px solid rgba(133,163,205,.22);border-radius:14px;background:rgba(30,47,70,.42)}
+.login-screen .hac-referral-entry label{font-size:13px;font-weight:700;color:#eaf1ff}
+.login-screen .hac-referral-entry label span,.login-screen .hac-referral-entry small{color:#9eacc3;font-size:11px;font-weight:500}
+.login-screen .hac-referral-entry input{width:100%;min-height:43px;padding:10px 12px;border:1px solid rgba(133,163,205,.3);border-radius:10px;background:#111d2e;color:#f4f7ff;font:inherit;letter-spacing:.08em;text-transform:uppercase}
+.login-screen .hac-referral-entry input:focus-visible{outline:3px solid rgba(105,166,255,.45);outline-offset:2px}
+.hac-app-view .hac-referral-progress{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.hac-app-view .hac-referral-progress-track{width:100%;height:11px;overflow:hidden;border-radius:999px;background:rgba(148,163,184,.2)}
+.hac-app-view .hac-referral-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4f8ee8,#68c8c2);transition:width .55s ease}
+.hac-app-view .hac-referral-copy.is-copied{border-color:rgba(91,190,166,.7)!important;color:#9ce5d1!important}
