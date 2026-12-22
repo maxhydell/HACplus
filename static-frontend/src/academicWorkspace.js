@@ -156,7 +156,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
     const subscription=result.subscription||null,isPremium=result.premium===true,hasSubscription=!!subscription;
     const intervalLabel=subscription?.billing_interval==='year'?'Annual':'Monthly';
     const stateLabel=subscription?.status==='trialing'?'Free trial active':subscription?.status==='active'?'Premium active':subscription?.status==='past_due'?'Payment needs attention':subscription?.status==='canceled'?'Subscription canceled':subscription?.status==='unpaid'?'Subscription unpaid':subscription?.status?subscription.status.replaceAll('_',' '):'No active subscription';
-    statusNode.textContent=isPremium?stateLabel+' · '+intervalLabel:stateLabel;statusNode.dataset.active=isPremium?'true':'false';
+    const isCheckoutReturn=new URLSearchParams(location.search).get('checkout')==='success';statusNode.textContent=isPremium?stateLabel+' · '+intervalLabel:isCheckoutReturn?'Finishing your Premium activation…':stateLabel;statusNode.dataset.active=isPremium?'true':'false';
     const checkoutButton=panel.querySelector('[data-premium-checkout]'),trialButton=panel.querySelector('[data-premium-trial]'),trialSection=panel.querySelector('[data-premium-trial-section]'),portalButton=panel.querySelector('[data-premium-portal]'),memberPanel=panel.querySelector('[data-premium-member]'),enrollment=panel.querySelector('[data-premium-enrollment]'),sectionHeading=panel.querySelector('[data-premium-section-heading]');
     if(memberPanel)memberPanel.hidden=!hasSubscription;if(enrollment)enrollment.hidden=isPremium;if(sectionHeading)sectionHeading.textContent=hasSubscription?'Your Premium membership':'Choose your plan';if(portalButton)portalButton.hidden=!hasSubscription;
     if(checkoutButton){checkoutButton.hidden=isPremium;checkoutButton.textContent='Continue to secure checkout →';}if(trialButton)trialButton.hidden=isPremium||result.trial_eligible!==true;if(trialSection)trialSection.hidden=isPremium||result.trial_eligible!==true;
@@ -175,6 +175,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
      const welcome=panel.querySelector('[data-premium-welcome]');if(welcome&&!welcome.dataset.shown){welcome.dataset.shown='true';welcome.hidden=false;window.setTimeout(()=>{if(welcome.isConnected)welcome.hidden=true;},5000);}
     }
     if(checkoutParams.get('checkout')==='success'&&!isPremium&&attempt<retries-1){await new Promise(resolve=>setTimeout(resolve,1200));continue;}
+     if(checkoutParams.get('checkout')==='success'&&!isPremium){statusNode.textContent='Payment received. Premium is still syncing—refresh this page in a moment.';}
     return;
    }catch(error){if(requestId!==premiumStatusRequest||!panel.querySelector('[data-premium-status]'))return;statusNode.textContent=error?.message||'Subscription status is temporarily unavailable.';statusNode.dataset.active='false';return;}
   }
@@ -310,7 +311,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
     const groups=[['Student information',row('Name',d.name||studentName)+row('Student ID',formatStudentId(d.studentId||studentId))+row('Birth date',d.birthDate)+row('Grade',d.grade)+row('Gender',d.gender)+row('Language',d.language)],['School information',row('Building',d.building)+row('House / Team',d.houseTeam)+row('Counselor',d.counselor)+row('Calendar',d.calendar)],['Community service',row('Volunteer hours',d.volunteerHours)+row('Paid hours',d.paidHours)]];
     panel.innerHTML=back+heading('HAC PROFILE','Account Info','Student information from Home Access Center')+groups.map(([t,b])=>section(t,b)).join('')+(d.available?'<p class="hac-settings-note">Synced from your HAC student profile.</p>':'<p class="hac-settings-note">Demographic details will appear after the HAC demographic parser is connected.</p>');
    }else panel.innerHTML=back+(pages[key]||'');
-   if (key === 'premium') refreshPremiumStatus(new URLSearchParams(location.search).get('checkout') === 'success' ? 5 : 1);
+   if (key === 'premium') refreshPremiumStatus(new URLSearchParams(location.search).get('checkout') === 'success' ? 12 : 1);
    return;
   }
   if(b.hasAttribute('data-settings-back')){show('settings');return;}
