@@ -139,10 +139,7 @@ Deno.serve(async (req) => {
         await signIn(session, credential.username, credential.password);
         const grades = await fetchGrades(session, 500);
       const firstName = typeof grades.demographics?.name === "string" ? grades.demographics.name.trim().split(/\\s+/)[0] : "";
-      const firstName = typeof grades.demographics?.name === "string" ? grades.demographics.name.trim().split(/\\s+/)[0] : "";
       if (firstName) await admin.from("hac_student_access").update({ first_name: firstName }).eq("student_id", row.student_id);
-        const firstName = typeof grades.demographics?.name === "string" ? grades.demographics.name.trim().split(/\\s+/)[0] : "";
-        if (firstName) await admin.from("hac_student_access").update({ first_name: firstName }).eq("student_id", row.student_id);
         const checkedAt = new Date().toISOString();
         await publishSnapshot(admin, row.student_id, { ...grades, fetched_at: checkedAt }, checkedAt);
         synced++;
@@ -230,6 +227,7 @@ Deno.serve(async (req) => {
         p_student_id: owner, p_username: username, p_token_hash: tokenHash
       });
       if (accessError) throw accessError;
+      const firstName = typeof grades.demographics?.name === "string" ? grades.demographics.name.trim().split(/\s+/)[0] : "";
       if (firstName) await admin.from("hac_student_access").update({ first_name: firstName }).eq("student_id", owner);
       const { error: saveError } = await admin.rpc("hac_student_save_password", {
         p_user: owner, p_username: username, p_password: password
