@@ -266,6 +266,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   const settingsTab=panel.querySelector('[data-tab="settings"]');
   if(settingsTab)settingsTab.click();
  }
+ const settingsPageStack=[];
  const show=(tab,courseIndex=null)=>{
   if(tab!=='courses'||courseIndex==null){selectedCourseIndex=null;predictionMode=false;predictionCourseIndex=null;predictionOverrides=new Map();predictionAdds=[];}
   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
@@ -302,7 +303,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    // If both categories have grades, apply HAC's 70/30 weighting. If only one
    // category has grades in this quarter, show that category's average rather
    // than incorrectly falling back to the all-year course average.
-   const simulatedTotal=summativeValue!=null&&formativeValue!=null?summativeValue*.7+formativeValue*.3:summativeValue??formativeValue;
+   const simulatedTotal=gradeOf(c); // HAC's displayed course average is the single source of truth in both list and detail.
    const summative=qitems.filter(a=>classify(a)==='summative'),formative=qitems.filter(a=>classify(a)==='formative'),other=qitems.filter(a=>classify(a)==='other');
    const detailAssignment=a=>{
     const g=gradeData(a),score=g.pct==null?'N/A':formatGrade(g.pct),key=stableId(a);
@@ -345,6 +346,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if(b.classList.contains('hac-course-delete')){if(e.detail===0){const row=b.closest('.hac-course-row');const course=courses[Number(row?.dataset.courseRow)];if(course&&confirm('Delete '+displayCourseName(course.name)+' from your Courses list?')){hiddenCourses.add(course.name);saveHiddenCourses();show('courses');}}return;}
   if(b.dataset.tab)show(b.dataset.tab);
   if(b.dataset.settingsPage){
+   settingsPageStack.push({html:panel.innerHTML,scrollTop:panel.scrollTop});
    const key=b.dataset.settingsPage,student=snapshot?.student||{},d=snapshot?.demographics||{},studentName=d.name||snapshot?.student_name||student.name||snapshot?.studentName||'Student account',studentId=d.studentId||student.student_number||student.studentNumber||snapshot?.student_number||snapshot?.student_id||'Not provided';
    const back='<button class="hac-settings-back" data-settings-back>‹ <span>Settings</span></button>';
    const row=(label,value)=>'<div class="hac-info-row"><span>'+label+'</span><strong>'+esc(value||'Not provided by HAC')+'</strong></div>';
@@ -368,7 +370,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    if (key === 'billing') loadBillingData();
    return;
   }
-  if(b.hasAttribute('data-settings-back')){show('settings');return;}
+  if(b.hasAttribute('data-settings-back')){const prior=settingsPageStack.pop();if(prior){panel.innerHTML=prior.html;panel.scrollTop=prior.scrollTop;}else show('settings');return;}
   if(b.dataset.premiumPlan){panel.querySelectorAll('[data-premium-plan]').forEach(plan=>{const selected=plan===b;plan.classList.toggle('is-selected',selected);plan.setAttribute('aria-pressed',selected?'true':'false');});return;}
   if(b.hasAttribute('data-premium-checkout')){startPremiumCheckout(b,'checkout');return;}
    if(b.hasAttribute('data-premium-trial')){startPremiumCheckout(b,'trial');return;}
@@ -391,8 +393,8 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if(b.dataset.quarter){selectedQuarter=Math.max(1,Math.min(4,selectedQuarter+Number(b.dataset.quarter)));show('courses',selectedCourseIndex);}
   if(b.dataset.theme){prefs.theme=b.dataset.theme;write(PREF_KEY,prefs);applyTheme();show('settings');}
   if(b.hasAttribute('data-reset-seen')){write(SEEN_KEY,[]);location.reload();}
-  if(b.dataset.notificationToggle){const k=b.dataset.notificationToggle,current=!!prefs.notifications?.[k],next=!current;if(next&&'Notification' in window&&Notification.permission!=='granted'){Notification.requestPermission().then(permission=>{prefs.notifications={...(prefs.notifications||{}),[k]:permission==='granted'};write(PREF_KEY,prefs);show('settings');});}else{prefs.notifications={...(prefs.notifications||{}),[k]:next};write(PREF_KEY,prefs);show('settings');}}
-  if(b.hasAttribute('data-round-grades')){prefs.roundGrades=!(prefs.roundGrades!==false);write(PREF_KEY,prefs);show('settings');}
+  if(b.dataset.notificationToggle){const k=b.dataset.notificationToggle,current=!!prefs.notifications?.[k],next=!current;if(next&&'Notification' in window&&Notification.permission!=='granted'){Notification.requestPermission().then(permission=>{prefs.notifications={...(prefs.notifications||{}),[k]:permission==='granted'};write(PREF_KEY,prefs);const currentPage=panel.querySelector('[data-settings-back]')?.nextElementSibling;const activeKey=Object.keys({themes:1,notifications:1,security:1,grades:1,billing:1}).find(key=>panel.querySelector('[data-settings-back]')?.parentElement?.textContent?.toLowerCase().includes(key));if(currentPage&&activeKey){show('settings');panel.querySelector('[data-settings-page="'+activeKey+'"]')?.click();}});}else{prefs.notifications={...(prefs.notifications||{}),[k]:next};write(PREF_KEY,prefs);b.classList.toggle('is-on',next);b.setAttribute('aria-pressed',String(next));}}
+  if(b.hasAttribute('data-round-grades')){prefs.roundGrades=!(prefs.roundGrades!==false);write(PREF_KEY,prefs);b.classList.toggle('is-on',prefs.roundGrades!==false);b.setAttribute('aria-pressed',String(prefs.roundGrades!==false));}
   if(b.hasAttribute('data-biometric')){const supported=!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create);if(!supported){alert('This browser does not support biometric unlock. Try Safari on an iPhone with Face ID enabled.');return;}if(!prefs.biometric){if(!window.isSecureContext){alert('Biometric unlock requires a secure HTTPS connection.');return;}PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(available=>{if(!available){alert('No Face ID or platform biometric authenticator is available on this device.');return;}alert('Face ID setup needs a server-verified passkey challenge before it can protect your account. The switch will stay off until that secure setup is connected.');}).catch(()=>alert('Could not check biometric availability.'));}else{prefs.biometric=false;write(PREF_KEY,prefs);show('settings');}}
   if(b.hasAttribute('data-copy-referral'))navigator.clipboard?.writeText(read('hacplus.referral-code.v1','')).then(()=>{b.textContent='✓';}).catch(()=>alert('Copy your referral code manually.'));
   if(b.hasAttribute('data-share-referral')){const code=read('hacplus.referral-code.v1',''),url=location.origin+location.pathname+'?ref='+encodeURIComponent(code),shareData={title:'Join me on HAC+',text:'Try HAC+ to keep track of your grades and assignments.',url};if(navigator.share)navigator.share(shareData).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>{b.textContent='Link copied';}).catch(()=>alert(url));}
