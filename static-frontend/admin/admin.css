@@ -28,3 +28,21 @@
 @media(max-width:850px){.billing-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.billing-kpis{gap:8px}.billing-kpi{padding:12px}.billing-kpi strong{font-size:23px}#subscription-module .toolbar>.actions{flex-wrap:wrap}#subscription-module .toolbar>.actions .btn{flex:0 0 auto}}
 @media(prefers-reduced-motion:reduce){#subscription-module .btn{transition:none}}
+
+
+/* Personalized campaign link controls */
+.campaign-module .toolbar{margin:0 0 18px}
+.campaign-module .toolbar h2{margin:0 0 6px}
+.campaign-module .subcopy{font-size:12px;margin:0;line-height:1.6}
+.campaign-form{padding:18px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#17283a,#0e1928);margin-bottom:18px}
+.campaign-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.campaign-fields .field{min-width:0}
+.campaign-fields input,.campaign-fields select{width:100%;min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:#091321;color:var(--text)}
+.campaign-fields input:focus,.campaign-fields select:focus{outline:2px solid #82b8ff66;border-color:var(--blue)}
+.campaign-fields small{font-size:10px;line-height:1.5}
+.campaign-form>.btn{margin-top:5px}
+.campaign-form .status{margin-top:12px;overflow-wrap:anywhere}
+.campaign-module td strong{font-size:12px}
+.campaign-module td small{white-space:normal;max-width:190px;line-height:1.4}
+.campaign-module .btn.small{padding:8px 10px;font-size:10px;white-space:nowrap}
+@media(max-width:700px){.campaign-fields{grid-template-columns:1fr}.campaign-module .toolbar{align-items:flex-start;flex-direction:column}}
