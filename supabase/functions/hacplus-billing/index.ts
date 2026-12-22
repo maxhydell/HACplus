@@ -201,6 +201,18 @@ Deno.serve(async (req: Request) => {
     if (priorError) throw priorError;
     const trialEligible = !customerRow?.trial_used_at && (priorCount ?? 0) === 0;
     if (action === "trial" && !trialEligible) return json({ok:false,error:"The free trial is not available for this account."},409,headers);
+    const offerSlug = typeof body.offer_slug === "string" ? body.offer_slug.trim().toLowerCase() : "";
+    let campaignOffer:any = null;
+    if (offerSlug) {
+      if (promoCode) return json({ok:false,error:"A personalized offer cannot be combined with another promo code."},400,headers);
+      const {data:reserved,error:reserveError}=await admin.rpc("hac_reserve_campaign_offer",{p_slug:offerSlug,p_student_id:studentId});
+      if(reserveError) return json({ok:false,error:reserveError.message||"This personalized offer could not be reserved."},409,headers);
+      campaignOffer=reserved;
+      if(campaignOffer?.offer_type==="trial"&&!trialEligible) {
+        await admin.from("hacplus_campaign_redemptions").update({status:"failed"}).eq("offer_id",campaignOffer.id).eq("student_id",studentId).eq("status","pending");
+        return json({ok:false,error:"This personalized trial is only available to new Premium subscribers."},409,headers);
+      }
+    }
     const params = new URLSearchParams({
       mode:"subscription",
       customer:customerId,
@@ -219,9 +231,23 @@ Deno.serve(async (req: Request) => {
       params.set("discounts[0][coupon]", promoCode);
       params.set("metadata[hacplus_promo_code]", promoCode);
     }
-    if (action === "trial") params.set("subscription_data[trial_period_days]","14");
+    if (campaignOffer?.offer_type === "discount" && campaignOffer.stripe_coupon_id) {
+      params.set("discounts[0][coupon]",campaignOffer.stripe_coupon_id);
+      params.set("metadata[hacplus_campaign_offer_id]",campaignOffer.id);
+      params.set("subscription_data[metadata][hacplus_campaign_offer_id]",campaignOffer.id);
+    }
+    if (campaignOffer?.offer_type === "trial") {
+      params.set("subscription_data[trial_period_days]",String(campaignOffer.trial_days));
+      params.set("metadata[hacplus_campaign_offer_id]",campaignOffer.id);
+      params.set("subscription_data[metadata][hacplus_campaign_offer_id]",campaignOffer.id);
+    } else if (action === "trial") params.set("subscription_data[trial_period_days]","14");
     const session = await stripePost("checkout/sessions",params);
-    return json({ok:true,client_secret:session.client_secret,trial_offered:action === "trial"},200,headers);
+    if(campaignOffer?.id) {
+      const {error:reservationSaveError}=await admin.from("hacplus_campaign_redemptions")
+        .update({stripe_checkout_session_id:session.id}).eq("offer_id",campaignOffer.id).eq("student_id",studentId).eq("status","pending");
+      if(reservationSaveError)throw reservationSaveError;
+    }
+    return json({ok:true,client_secret:session.client_secret,trial_offered:action === "trial"||campaignOffer?.offer_type==="trial",campaign_offer:campaignOffer?{display_name:campaignOffer.display_name,offer_type:campaignOffer.offer_type}:null},200,headers);
   } catch (error) {
     console.error("HAC+ billing error:",error instanceof Error ? error.message : "unknown");
     return json({ok:false,error:error instanceof Error ? error.message : "Billing request failed."},500,headers);
