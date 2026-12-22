@@ -18,6 +18,19 @@ function requiredEnv(name: string) {
   if (!value) throw new Error(`Missing required function secret: ${name}`);
   return value;
 }
+async function stripeGet(path: string) {
+  const key = requiredEnv("STRIPE_SECRET_KEY");
+  const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method:"GET",
+    headers:{ Authorization:`Bearer ${key}` },
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    console.error("Stripe API request failed", path, response.status, data?.error?.type ?? "unknown");
+    throw new Error(data?.error?.message ?? "Stripe request failed.");
+  }
+  return data;
+}
 async function stripePost(path: string, params: URLSearchParams) {
   const key = requiredEnv("STRIPE_SECRET_KEY");
   const response = await fetch(`https://api.stripe.com/v1/${path}`, {
@@ -55,15 +68,22 @@ Deno.serve(async (req: Request) => {
     const studentId = student.student_id as string;
 
     if (action === "status") {
-      const {data: rows,error} = await admin.from("hacplus_subscriptions")
-        .select("status,billing_interval,current_period_end,trial_end,cancel_at_period_end")
-        .eq("student_id",studentId).order("updated_at",{ascending:false}).limit(5);
-      if (error) throw error;
-      const current = (rows ?? []).find((r: {status:string}) => ["active","trialing","past_due"].includes(r.status)) ?? (rows ?? [])[0] ?? null;
-      const premium = !!current && ["active","trialing"].includes(current.status);
-      const {data: trialCustomer} = await admin.from("hacplus_stripe_customers")
-        .select("trial_used_at").eq("student_id",studentId).maybeSingle();
-      const trialEligible = !trialCustomer?.trial_used_at && (rows ?? []).length === 0;
+      const {data: customer} = await admin.from("hacplus_stripe_customers").select("stripe_customer_id,trial_used_at").eq("student_id",studentId).maybeSingle();
+      let current:any=null;
+      if(customer?.stripe_customer_id){
+        const live=await stripeGet("subscriptions?customer="+encodeURIComponent(customer.stripe_customer_id)+"&status=all&limit=20");
+        const rows=(live.data??[]).filter((x:any)=>["active","trialing","past_due","unpaid","canceled"].includes(x.status)).sort((x:any,y:any)=>(y.created??0)-(x.created??0));
+        const sub=rows.find((x:any)=>["active","trialing","past_due"].includes(x.status))??rows[0]??null;
+        if(sub){
+          const item=sub.items?.data?.[0]??{},price=item.price??{};
+          current={stripe_subscription_id:sub.id,status:sub.status,billing_interval:price.recurring?.interval==="year"?"year":"month",current_period_end:item.current_period_end?new Date(item.current_period_end*1000).toISOString():null,trial_end:sub.trial_end?new Date(sub.trial_end*1000).toISOString():null,cancel_at_period_end:sub.cancel_at_period_end===true};
+          const {error:syncError}=await admin.from("hacplus_subscriptions").upsert({student_id:studentId,stripe_customer_id:customer.stripe_customer_id,stripe_subscription_id:sub.id,stripe_price_id:price.id??"",billing_interval:current.billing_interval,status:sub.status,current_period_end:current.current_period_end,trial_end:current.trial_end,cancel_at_period_end:current.cancel_at_period_end,updated_at:new Date().toISOString()},{onConflict:"stripe_subscription_id"});
+          if(syncError)throw syncError;
+        }
+      }
+      const premium=!!current&&["active","trialing"].includes(current.status);
+      const {count:priorCount}=await admin.from("hacplus_subscriptions").select("id",{count:"exact",head:true}).eq("student_id",studentId);
+      const trialEligible=!customer?.trial_used_at&&(priorCount??0)===0;
       return json({ok:true,premium,subscription:current,trial_eligible:trialEligible},200,headers);
     }
 
@@ -183,8 +203,8 @@ Deno.serve(async (req: Request) => {
       customer:customerId,
       "line_items[0][price]":priceId,
       "line_items[0][quantity]":"1",
-      success_url:`${appUrl()}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url:`${appUrl()}/?checkout=cancelled`,
+      ui_mode:"embedded",
+      return_url:`${appUrl()}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       client_reference_id:studentId,
       "metadata[hacplus_student_id]":studentId,
       "subscription_data[metadata][hacplus_student_id]":studentId,
@@ -198,7 +218,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "trial") params.set("subscription_data[trial_period_days]","14");
     const session = await stripePost("checkout/sessions",params);
-    return json({ok:true,url:session.url,trial_offered:action === "trial"},200,headers);
+    return json({ok:true,client_secret:session.client_secret,trial_offered:action === "trial"},200,headers);
   } catch (error) {
     console.error("HAC+ billing error:",error instanceof Error ? error.message : "unknown");
     return json({ok:false,error:error instanceof Error ? error.message : "Billing request failed."},500,headers);
