@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     const token = typeof body.access_token === "string" ? body.access_token : "";
     if (token.length < 40 || token.length > 256) return json({ok:false,error:"Your HAC+ session is missing. Sign in again."},401,headers);
     const action = body.action;
-    if (!["checkout","trial","portal","status","billing_data","cancel","resume","change_plan","setup_intent","set_default_payment_method"].includes(action)) return json({ok:false,error:"Unknown billing action."},400,headers);
+    if (!["checkout","trial","portal","status","billing_data","invoice_pdf","cancel","resume","change_plan","setup_intent","set_default_payment_method"].includes(action)) return json({ok:false,error:"Unknown billing action."},400,headers);
 
     const supabaseUrl = requiredEnv("SUPABASE_URL");
     const serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
@@ -85,6 +85,19 @@ Deno.serve(async (req: Request) => {
           stripeGet("customers/" + encodeURIComponent(customerId)),
         ]);
         return json({ok:true,subscription:current,invoices:(invoices.data ?? []).map((x:Record<string,any>)=>({id:x.id,number:x.number,status:x.status,created:x.created,amount_paid:x.amount_paid,currency:x.currency,hosted_invoice_url:x.hosted_invoice_url,invoice_pdf:x.invoice_pdf,period_end:x.period_end})),payment_methods:(methods.data ?? []).map((x:Record<string,any>)=>({id:x.id,brand:x.card?.brand,last4:x.card?.last4,exp_month:x.card?.exp_month,exp_year:x.card?.exp_year})),default_payment_method:typeof customer.invoice_settings?.default_payment_method==="string"?customer.invoice_settings.default_payment_method:customer.invoice_settings?.default_payment_method?.id ?? null},200,headers);
+      }
+      if (action === "invoice_pdf") {
+        const invoiceId = typeof body.invoice_id === "string" ? body.invoice_id : "";
+        if (!/^in_[A-Za-z0-9]+$/.test(invoiceId)) return json({ok:false,error:"Choose a valid invoice."},400,headers);
+        const invoice = await stripeGet("invoices/" + encodeURIComponent(invoiceId));
+        const invoiceCustomer = typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
+        if (invoiceCustomer !== customerId || !invoice.invoice_pdf) return json({ok:false,error:"That invoice is not available for this account."},404,headers);
+        const pdfResponse = await fetch(invoice.invoice_pdf);
+        if (!pdfResponse.ok) throw new Error("Could not download the invoice PDF.");
+        const bytes = new Uint8Array(await pdfResponse.arrayBuffer());
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+        return json({ok:true,filename:"HACplus-invoice-" + (invoice.number || invoiceId) + ".pdf",pdf_base64:btoa(binary)},200,headers);
       }
       if (action === "setup_intent") {
         const intent = await stripePost("setup_intents",new URLSearchParams({customer:customerId,usage:"off_session","automatic_payment_methods[enabled]":"true","metadata[hacplus_student_id]":studentId}));
