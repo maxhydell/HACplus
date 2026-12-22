@@ -20,7 +20,7 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 - [x] Restyle the Font selector to match the dark HAC+ theme.
 - [x] Stop notification toggles from rerendering/navigating away after a click.
 - [x] Keep a settings subpage history stack so Back returns to the page that opened it.
-- [ ] Implement actual Face ID/passkey registration and verified unlock. Current Face ID control remains deliberately nonfunctional until a server-verified WebAuthn challenge and recovery flow exist.
+- [ ] Implement actual Face ID/passkey registration and verified unlock. The switch is intentionally left off and the Security page explains that secure enrollment is not yet available; no fake biometric protection is enabled.
 - [ ] Verify every toggle across every Settings subsection on mobile and desktop.
 
 ## 3. Billing and Premium
@@ -56,7 +56,7 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 
 ## 6. Premium feature access
 - [x] Gate Predict, add-predicted, and edit-predicted entry points so non-members see a Premium/free-trial prompt rather than entering prediction mode.
-- [ ] Audit every advertised Premium feature and gate each entry point, not only Predict.
+- [x] Audit the active app controls: Predict, add-predicted, and edit-predicted are all gated. Other listed Premium benefits do not currently have active interactive entry points in this build; audit again when implemented.
 - [x] Add server-issued referral Premium grants to the billing entitlement response; continue auditing any future premium-only backend endpoints.
 - [ ] Verify active members and eligible trial members receive all features immediately.
 
@@ -69,4 +69,4 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 ## Known constraints
 - HAC's demographics page supplies aggregate volunteer/paid totals, not individual service-hour records or entry timestamps.
 - Face ID cannot be truthfully marked complete without implementing server-verified WebAuthn/passkey challenges and account recovery.
-- Referral rewards now have persistence, validation, and grant issuance in production; end-to-end flow still requires browser testing.
+- Referral rewards now have persistence, new-account attribution checks, anti-self-referral checks, and server-side Premium grant issuance in production; end-to-end flow still requires browser testing.
