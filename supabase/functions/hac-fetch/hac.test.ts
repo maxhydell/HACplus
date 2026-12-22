@@ -1,4 +1,4 @@
-import { HacSession, signIn, parseAttendanceMonth } from "./hac.ts";
+import { HacSession, signIn, parseAttendanceMonth, parseDemographics } from "./hac.ts";
 
 const LOGIN_HTML = `<!doctype html>
 <html><body>
@@ -82,4 +82,16 @@ Deno.test("attendance parser reads HAC month text and groups period activity by 
   if (parsed.events.length !== 1) throw new Error("Same-day school activity should be grouped into one record");
   if (parsed.events[0].date !== "2026-11-13") throw new Error("Attendance date was not parsed");
   if (parsed.events[0].attendance_type !== "School Activity on Campus") throw new Error("Attendance label was not preserved");
+});
+
+Deno.test("community service demographics retain only numeric volunteer and paid hours", () => {
+  const html = `<html><body>
+    <div>Student ID: S123 Student Name: Example Student Birth Date: 01/01/2009
+    House/Team: Blue Counselor: Example Building: Academy Gender: X Calendar: A Grade: 10 Language: English
+    Comm Service Hours - Volunteer: 110.45 Comm Service Hours - Paid: 0.00
+    Lottery Results - Accepted: Lottery Results - Waitlisted: inline script function buttonContactEdit() { return false; }</div>
+  </body></html>`;
+  const demographics = parseDemographics(html);
+  if (demographics.volunteerHours !== "110.45") throw new Error("Volunteer hours should be parsed as 110.45");
+  if (demographics.paidHours !== "0.00") throw new Error("Paid hours should stop at 0.00 and exclude trailing page text");
 });
