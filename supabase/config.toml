@@ -22,3 +22,7 @@ verify_jwt = false
 [functions.hacplus-stripe-webhook]
 # Stripe sends no Supabase JWT; the function verifies the Stripe signature.
 verify_jwt = false
+
+[functions.hacplus-referrals]
+# The endpoint authenticates opaque HAC+ access tokens internally.
+verify_jwt = false
