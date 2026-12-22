@@ -18,27 +18,39 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  const courses=(Array.isArray(snapshot?.courses)?snapshot.courses:[]).filter(c=>c&&c.name&&!/^unassigned course$/i.test(c.name));
  const manual=read(MANUAL_KEY,[]);
  const hiddenCourses=new Set(read(HIDDEN_COURSES_KEY,[]));
- const saveHiddenCourses=async()=>{
-  const list=[...hiddenCourses];write(HIDDEN_COURSES_KEY,list);
-  const token=localStorage.getItem('hacplus.student-session.v1');
-  if(!token||!config?.supabaseUrl||!config?.supabaseAnonKey)return;
-  try{await fetch(config.supabaseUrl+'/functions/v1/hac-fetch',{method:'POST',headers:{'Content-Type':'application/json',apikey:config.supabaseAnonKey,Authorization:'Bearer '+config.supabaseAnonKey},body:JSON.stringify({student_preferences:true,access_token:token,hidden_courses:list}),cache:'no-store',credentials:'omit'});}catch(error){console.warn('[HAC+] Could not sync hidden courses to this account.',error);}
- };
- const loadHiddenCourses=async()=>{
+ const saveStudentPreferences=async()=>{
+  const hidden=[...hiddenCourses],seenIds=[...seen].slice(-3000);
+  write(HIDDEN_COURSES_KEY,hidden);write(SEEN_KEY,seenIds);
   const token=localStorage.getItem('hacplus.student-session.v1');
   if(!token||!config?.supabaseUrl||!config?.supabaseAnonKey)return;
   try{
+   const response=await fetch(config.supabaseUrl+'/functions/v1/hac-fetch',{method:'POST',headers:{'Content-Type':'application/json',apikey:config.supabaseAnonKey,Authorization:'Bearer '+config.supabaseAnonKey},body:JSON.stringify({student_preferences:true,access_token:token,hidden_courses:hidden,seen_grades:seenIds}),cache:'no-store',credentials:'omit'});
+   const data=await response.json();if(!response.ok||!data?.ok)throw new Error(data?.error?.message||'Preference sync failed');
+  }catch(error){console.warn('[HAC+] Could not sync student preferences.',error);}
+ };
+ const saveHiddenCourses=()=>saveStudentPreferences();
+ const loadStudentPreferences=async()=>{
+  const token=localStorage.getItem('hacplus.student-session.v1');
+  if(!token||!config?.supabaseUrl||!config?.supabaseAnonKey)return false;
+  try{
    const response=await fetch(config.supabaseUrl+'/functions/v1/hac-fetch',{method:'POST',headers:{'Content-Type':'application/json',apikey:config.supabaseAnonKey,Authorization:'Bearer '+config.supabaseAnonKey},body:JSON.stringify({student_preferences:true,access_token:token}),cache:'no-store',credentials:'omit'});
-   const data=await response.json();if(!response.ok||!data?.ok||!Array.isArray(data.hidden_courses))return;
-   const remote=[...new Set(data.hidden_courses.filter(x=>typeof x==='string'))];const local=[...hiddenCourses];if(remote.length===0&&local.length){saveHiddenCourses();}else{hiddenCourses.clear();remote.forEach(x=>hiddenCourses.add(x));write(HIDDEN_COURSES_KEY,remote);}
-  }catch(error){console.warn('[HAC+] Could not load hidden courses from this account.',error);}
+   const data=await response.json();if(!response.ok||!data?.ok)return false;
+   if(Array.isArray(data.hidden_courses)){hiddenCourses.clear();data.hidden_courses.filter(x=>typeof x==='string').forEach(x=>hiddenCourses.add(x));write(HIDDEN_COURSES_KEY,[...hiddenCourses]);}
+   if(Array.isArray(data.seen_grades)){
+    const merged=new Set([...data.seen_grades.filter(x=>typeof x==='string'),...seen]);
+    seen.clear();merged.forEach(x=>seen.add(x));write(SEEN_KEY,[...seen].slice(-3000));
+    if(merged.size!==data.seen_grades.length)await saveStudentPreferences();
+   }
+   return true;
+  }catch(error){console.warn('[HAC+] Could not load student preferences.',error);return false;}
  };
  const visibleCourses=courses.filter(c=>!hiddenCourses.has(c.name));
  const displayCourseName=name=>String(name||'').replace(/^\s*\d{5,}\s*-\s*\d+\s*/,'').trim();
  const prefs=read(PREF_KEY,{theme:'midnight',colors:{a:'#14b8a6',b:'#60a5fa',c:'#f59e0b',d:'#f97316',f:'#ef4444'}});
  const all=courses.flatMap(c=>(c.assignments||[]).map(a=>({...a,course:c.name,source:'HAC',dateDueText:a.dateDue?.raw??a.dateDue??'',dateDueISO:a.dateDue?.iso??a.dateDue??'',earned:val(a.score?.earned),possible:val(a.score?.possible),percent:val(a.percentage)}))).concat(manual.map(a=>({...a,source:'Manual',dateDueText:a.dateDue||'',dateDueISO:a.dateDue||'',course:a.course||'Manual'})));
  const seen=new Set(read(SEEN_KEY,[]));
- const newGraded=all.filter(a=>(a.earned!=null||a.percent!=null||a.score?.earned?.value!=null)&&!seen.has(stableId(a))).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
+ let newGraded=all.filter(a=>(a.earned!=null||a.percent!=null||a.score?.earned?.value!=null)&&!seen.has(stableId(a))).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
+ const refreshNewGraded=()=>{newGraded=all.filter(a=>(a.earned!=null||a.percent!=null||a.score?.earned?.value!=null)&&!seen.has(stableId(a))).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));};
  const upcoming=all.filter(a=>{const d=Date.parse(dateValue(a));return Number.isFinite(d)&&d>=Date.now()&&a.earned==null&&a.percent==null});
  const name=(snapshot?.student?.name||snapshot?.student_name||snapshot?.studentName||'there').split(' ')[0];
  shell.querySelectorAll(':scope > .hac-grade-hero,:scope > .hac-grade-snapshot,:scope > .hac-grade-checked,:scope > .hac-grade-course-section,:scope > .hac-grade-whatif,:scope > #dashboard-status,:scope > .hac-grade-footer').forEach(el=>el.hidden=true);
@@ -126,7 +138,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  write(SERVICE_LAST_KEY,{volunteer:volunteerHours,paid:paidHours,checkedAt:snapshot?.source_checked_at||new Date().toISOString()});
  const serviceHoursMarkup=()=>{const progress=Math.min(100,Math.max(0,volunteerHours/serviceGoal*100));const fmt=n=>n.toFixed(2);const delta=addedVolunteerHours>0||addedPaidHours>0?'<p class="hac-service-delta">↗ Updated since your last HAC sync'+(addedVolunteerHours>0?' · +'+fmt(addedVolunteerHours)+' volunteer':'')+(addedPaidHours>0?' · +'+fmt(addedPaidHours)+' paid':'')+'</p>':'';return '<section class="hac-app-section hac-service-goal-card"><div class="hac-app-section-title"><div><h2>Community service</h2><small>Track your hours toward your goal.</small></div><button type="button" class="hac-service-goal-button" data-service-goal>'+(localStorage.getItem(SERVICE_GOAL_KEY)!==null?'Edit goal':'Set goal')+'</button></div><div class="hac-service-hours-grid"><article><span>Volunteer hours</span><strong>'+fmt(volunteerHours)+'</strong></article><article><span>Paid hours</span><strong>'+fmt(paidHours)+'</strong></article></div><div class="hac-service-progress-heading"><span>Volunteer-hour goal</span><strong>'+fmt(volunteerHours)+' / '+fmt(serviceGoal)+' hrs</strong></div><div class="hac-service-progress" role="progressbar" aria-label="Volunteer hours toward goal" aria-valuemin="0" aria-valuemax="'+serviceGoal+'" aria-valuenow="'+Math.min(volunteerHours,serviceGoal)+'"><i style="width:'+progress.toFixed(2)+'%"></i></div><div class="hac-service-goal-foot"><span>'+Math.round(progress)+'% complete</span><span>'+(volunteerHours>=serviceGoal?'Goal reached!':fmt(Math.max(0,serviceGoal-volunteerHours))+' hrs to go')+'</span></div>'+delta+'<div class="hac-service-milestones"><span class="'+(volunteerHours>=75?'is-reached':'')+'">75 · FMS scholarship</span><span class="'+(volunteerHours>=100?'is-reached':'')+'">100 · FAS scholarship</span><span class="'+(volunteerHours>=150?'is-reached':'')+'">150 · Competitive Commitment</span></div></section>';};
  const assignmentCard=a=>'<article class="hac-app-assignment"><div><b>'+esc(displayCourseName(a.name||'Untitled assignment'))+'</b><small>'+esc(displayCourseName(a.course))+' · '+esc(a.category||'Assignment')+' · '+esc(dateValue(a)||'No date')+' · '+(a.source||'HAC')+'</small></div><strong'+gradeColorStyle(assignmentPercent(a))+'>'+esc(gradeScore(a))+'</strong></article>';
- const markSeen=items=>{const ids=items.map(a=>a.id||stableId(a));write(SEEN_KEY,[...new Set([...seen,...ids])].slice(-1500));};
+ const markSeen=items=>{items.map(a=>a.id||stableId(a)).forEach(id=>seen.add(id));write(SEEN_KEY,[...seen].slice(-3000));saveStudentPreferences();refreshNewGraded();};
  let premiumStatusRequest = 0;
  let premiumEntitled = false;
  const isPremiumMember=()=>premiumEntitled;
@@ -445,7 +457,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    write(PREF_KEY,prefs);applyTheme();
    panel.querySelectorAll('[data-color]').forEach(input=>{input.value=prefs.colors[input.dataset.color];});
   }
-  if(b.hasAttribute('data-reset-seen')){write(SEEN_KEY,[]);location.reload();}
+  if(b.hasAttribute('data-reset-seen')){seen.clear();write(SEEN_KEY,[]);saveStudentPreferences().finally(()=>location.reload());}
   if(b.dataset.notificationToggle){
    const k=b.dataset.notificationToggle,current=!!prefs.notifications?.[k],next=!current;
    const save=enabled=>{prefs.notifications={...(prefs.notifications||{}),[k]:enabled};write(PREF_KEY,prefs);b.classList.toggle('is-on',enabled);b.setAttribute('aria-pressed',String(enabled));};
@@ -582,5 +594,5 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   show(['home','courses','calendar','settings'].includes(activeTab)?activeTab:'home');
  }
  billingRequest('status').then(result=>{premiumEntitled=result?.premium===true;if(!premiumEntitled)resetPremiumAppearance();else applyTheme();}).catch(()=>{premiumEntitled=false;applyTheme();});
- loadHiddenCourses();
+ loadStudentPreferences().then(()=>{refreshNewGraded();show(activeTab);});
 }
