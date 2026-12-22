@@ -118,12 +118,12 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  const markSeen=items=>{const ids=items.map(a=>a.id||stableId(a));write(SEEN_KEY,[...new Set([...seen,...ids])].slice(-1500));};
  let premiumStatusRequest = 0;
  function celebratePremiumCheckout() {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelector('[data-premium-confetti]')?.remove();
-  const layer=document.createElement('div'); layer.className='hac-premium-confetti'; layer.dataset.premiumConfetti='true'; layer.setAttribute('aria-hidden','true');
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+  const layer=document.createElement('div'); layer.className='hac-premium-confetti'; layer.dataset.premiumConfetti='true'; if(reduced)layer.dataset.reducedMotion='true'; layer.setAttribute('aria-hidden','true');
   const colors=['#9df246','#7fd8c8','#9baeff','#f5c96a','#e5edff'];
-  for(let i=0;i<44;i++){const piece=document.createElement('span');piece.style.left=(Math.random()*100)+'vw';piece.style.setProperty('--fall',(65+Math.random()*40)+'vh');piece.style.setProperty('--spin',(Math.random()*900-450)+'deg');piece.style.animationDelay=(Math.random()*280)+'ms';piece.style.backgroundColor=colors[i%colors.length];layer.append(piece);}
-  document.body.append(layer);window.setTimeout(()=>layer.remove(),2600);
+  for(let i=0;i<44;i++){const piece=document.createElement('span');piece.style.left=(Math.random()*100)+'vw';if(reduced)piece.style.top=(Math.random()*72+6)+'vh';piece.style.setProperty('--fall',(65+Math.random()*40)+'vh');piece.style.setProperty('--spin',(Math.random()*900-450)+'deg');piece.style.animationDelay=(Math.random()*280)+'ms';piece.style.backgroundColor=colors[i%colors.length];layer.append(piece);}
+  document.body.append(layer);window.setTimeout(()=>layer.remove(),reduced?1500:2600);
  }
  async function billingRequest(action, extra = {}) {
   const token = localStorage.getItem('hacplus.student-session.v1');
@@ -144,6 +144,11 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   const requestId=++premiumStatusRequest,statusNode=panel.querySelector('[data-premium-status]');
   if(!statusNode)return;
   statusNode.textContent='Checking your subscription…';
+  const returnParams=new URLSearchParams(location.search),returnSession=returnParams.get('session_id');
+  if(returnParams.get('checkout')==='success'&&returnSession){
+   const celebrationKey='hacplus.premium-celebrated.'+returnSession;
+   try{if(!sessionStorage.getItem(celebrationKey)){sessionStorage.setItem(celebrationKey,'1');celebratePremiumCheckout();}}catch{celebratePremiumCheckout();}
+  }
   for(let attempt=0;attempt<retries;attempt++){
    try{
     const result=await billingRequest('status');
@@ -167,8 +172,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
     if(trial)trial.textContent='No charge today. Your selected plan starts billing after 14 days unless canceled first.';
     const checkoutParams=new URLSearchParams(location.search);
     if(checkoutParams.get('checkout')==='success'&&isPremium){
-     const sessionId=checkoutParams.get('session_id'),key=sessionId?'hacplus.premium-celebrated.'+sessionId:'';
-     if(key&&!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');celebratePremiumCheckout();const welcome=panel.querySelector('[data-premium-welcome]');if(welcome){welcome.hidden=false;window.setTimeout(()=>{if(welcome.isConnected)welcome.hidden=true;},5000);}}
+     const welcome=panel.querySelector('[data-premium-welcome]');if(welcome&&!welcome.dataset.shown){welcome.dataset.shown='true';welcome.hidden=false;window.setTimeout(()=>{if(welcome.isConnected)welcome.hidden=true;},5000);}
     }
     if(checkoutParams.get('checkout')==='success'&&!isPremium&&attempt<retries-1){await new Promise(resolve=>setTimeout(resolve,1200));continue;}
     return;
