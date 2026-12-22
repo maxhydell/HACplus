@@ -665,20 +665,17 @@ async function signOut() {
 async function loadLatest(epoch = authEpoch, expectedUserId = null) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (epoch !== authEpoch) return;
-  if (authError || !user || (expectedUserId && user.id !== expectedUserId)) {
-    authEpoch += 1; activeUserId = null; currentSnapshot = null; busy = false;
-    await supabase.auth.signOut().catch(() => undefined);
-    if (privateModeActive()) renderPrivateLogin('Account sign-in could not be verified.'); else renderLogin('Microsoft sign-in could not be verified.'); return;
+  // A temporary auth/network lookup failure is a refresh failure, not a sign-out.
+  if (authError) throw authError;
+  if (!user || (expectedUserId && user.id !== expectedUserId)) {
+    throw new Error('Your existing session could not be verified during this refresh. Your saved dashboard remains available.');
   }
   activeUserId = user.id;
   const userId = user.id;
   const { data: isOwner, error: ownerError } = await supabase.rpc('bridge_is_owner', { candidate: userId });
   if (!stillCurrent(epoch, userId)) return;
-  if (ownerError || isOwner !== true) {
-    authEpoch += 1; activeUserId = null; currentSnapshot = null; busy = false;
-    await supabase.auth.signOut().catch(() => undefined);
-    if (privateModeActive()) renderPrivateLogin('This account is not authorized for this dashboard.'); else renderLogin('This Microsoft account is not authorized for this dashboard.'); return;
-  }
+  if (ownerError) throw ownerError;
+  if (isOwner !== true) throw new Error('This account could not be verified for the dashboard. Your last saved grades are being kept on screen.');
   const { data: head, error: headError } = await supabase.from('protected_snapshot_head')
     .select('snapshot_id,source_checked_at,source_sequence').eq('owner_id', userId).maybeSingle();
   if (!stillCurrent(epoch, userId)) return;
@@ -720,11 +717,18 @@ function scheduleSessionTransition(sessionNow, reason) {
     if (inFlight?.key === key) return;
     const requestEpoch = authEpoch;
     const promise = loadLatest(requestEpoch, sessionNow.user.id)
-      .catch(async () => {
+      .catch(error => {
         if (requestEpoch !== authEpoch) return;
-        authEpoch += 1; activeUserId = null; currentSnapshot = null;
-        if (privateModeActive()) renderPrivateLogin('This account could not be authorized or its snapshot could not be loaded.'); else renderLogin('This account could not be authorized or its snapshot could not be loaded.');
-        await supabase.auth.signOut().catch(() => undefined);
+        console.warn('[HAC+] Background snapshot refresh failed; retaining the current session and dashboard.', error);
+        if (currentSnapshot && Array.isArray(currentSnapshot.courses)) {
+          renderDashboard(currentSnapshot, true);
+          const status = root.querySelector('#dashboard-status');
+          if (status) status.textContent = 'Could not refresh right now. Your last successfully loaded grades are still available.';
+        } else if (privateModeActive()) {
+          renderPrivateLogin('Could not refresh your saved grades. Your sign-in is being kept; try again shortly.');
+        } else {
+          renderLogin('Could not refresh your dashboard. Please try again shortly.');
+        }
       })
       .finally(() => { if (inFlight?.key === key) inFlight = null; });
     inFlight = { key, promise };
@@ -827,12 +831,16 @@ async function boot() {
         return;
       }
       if (!data?.ok) {
-        localStorage.removeItem(STUDENT_TOKEN_KEY);
-        localStorage.removeItem('hacplus.snapshot.v1');
+        // Do not discard a valid local session or cached grades because a
+        // background lookup failed, timed out, or returned a temporary error.
+        if (showedCache) renderDashboard(currentSnapshot, true);
       }
-    } catch { if (!showedCache) renderPrivateLogin('Could not load your saved grades. Check your connection and sign in again.'); }
+    } catch {
+      if (showedCache) renderDashboard(currentSnapshot, true);
+      else renderPrivateLogin('Could not refresh your saved grades. Your sign-in is being kept; try again shortly.');
+    }
     if (showedCache) return;
   }
-  renderPrivateLogin();
+  renderPrivateLogin(token ? 'Could not load your saved grades yet. Your sign-in is being kept; try again shortly.' : '');
 }
 boot();
