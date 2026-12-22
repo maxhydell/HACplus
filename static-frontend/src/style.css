@@ -1876,3 +1876,25 @@ html[data-hac-font="lora"] .hac-app-view{font-family:Lora,Georgia,serif}
 .hac-theme-grid button.is-selected{border-color:var(--hac-app-a)!important;box-shadow:0 0 0 1px var(--hac-app-a)!important;background:color-mix(in srgb,var(--hac-app-a) 12%,var(--hac-panel-raised))!important}
 .hac-theme-reset:hover{border-color:var(--hac-app-a)!important;background:color-mix(in srgb,var(--hac-app-a) 12%,var(--hac-panel-raised))!important}
 @media(prefers-reduced-motion:reduce){.hac-toggle,.hac-toggle>i{transition:none!important}}
+
+
+/* Premium appearance controls: clear typography, readable font selector, and reset action. */
+.hac-app-view .hac-settings-detail-card>h3{
+ display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+}
+.hac-app-view .hac-settings-detail-card>h3 .hac-premium-tag{margin:0;vertical-align:middle}
+.hac-app-view select[data-font]{
+ width:220px!important;min-width:220px!important;max-width:52vw!important;
+ min-height:48px!important;box-sizing:border-box!important;
+ padding:11px 44px 11px 16px!important;border:1px solid rgba(143,169,207,.42)!important;
+ border-radius:15px!important;background-color:#1c2b41!important;color:#f2f6ff!important;
+ font:600 14px/1.2 inherit!important;letter-spacing:-.01em!important;
+ text-overflow:ellipsis!important;white-space:nowrap!important;color-scheme:dark!important;
+ box-shadow:0 5px 16px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.04)!important;
+}
+.hac-app-view select[data-font]:hover{border-color:rgba(132,174,237,.72)!important;background-color:#223650!important}
+.hac-app-view select[data-font] option{background:#1c2b41;color:#f2f6ff}
+.hac-app-view .hac-grade-colors-reset{margin-top:14px!important}
+@media(max-width:420px){
+ .hac-app-view select[data-font]{width:174px!important;min-width:174px!important;max-width:54vw!important;padding-left:12px!important;font-size:12px!important}
+}
