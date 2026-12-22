@@ -30,7 +30,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   try{
    const response=await fetch(config.supabaseUrl+'/functions/v1/hac-fetch',{method:'POST',headers:{'Content-Type':'application/json',apikey:config.supabaseAnonKey,Authorization:'Bearer '+config.supabaseAnonKey},body:JSON.stringify({student_preferences:true,access_token:token}),cache:'no-store',credentials:'omit'});
    const data=await response.json();if(!response.ok||!data?.ok||!Array.isArray(data.hidden_courses))return;
-   const remote=[...new Set(data.hidden_courses.filter(x=>typeof x==='string'))];const local=[...hiddenCourses];if(remote.length===0&&local.length){saveHiddenCourses();}else{hiddenCourses.clear();remote.forEach(x=>hiddenCourses.add(x));write(HIDDEN_COURSES_KEY,remote);}show('home');
+   const remote=[...new Set(data.hidden_courses.filter(x=>typeof x==='string'))];const local=[...hiddenCourses];if(remote.length===0&&local.length){saveHiddenCourses();}else{hiddenCourses.clear();remote.forEach(x=>hiddenCourses.add(x));write(HIDDEN_COURSES_KEY,remote);}
   }catch(error){console.warn('[HAC+] Could not load hidden courses from this account.',error);}
  };
  const visibleCourses=courses.filter(c=>!hiddenCourses.has(c.name));
@@ -301,9 +301,9 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if(settingsTab)settingsTab.click();
  }
  const settingsPageStack=[];
- let activeTab='home';
+ let activeTab=read('hacplus.active-tab.v1','home');
  const show=(tab,courseIndex=null)=>{
-  activeTab=tab;
+  activeTab=tab;write('hacplus.active-tab.v1',tab);
   if(tab!=='courses'||courseIndex==null){selectedCourseIndex=null;predictionMode=false;predictionCourseIndex=null;predictionOverrides=new Map();predictionAdds=[];}
   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   nav.style.setProperty('--hac-tab-index',String(Math.max(0,['home','courses','calendar','settings'].indexOf(tab))));
@@ -573,7 +573,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   show('settings');
   panel.querySelector('[data-settings-page="premium"]')?.click();
  } else {
-  show('home');
+  show(['home','courses','calendar','settings'].includes(activeTab)?activeTab:'home');
  }
  billingRequest('status').then(result=>{premiumEntitled=result?.premium===true;if(!premiumEntitled)resetPremiumAppearance();else applyTheme();}).catch(()=>{premiumEntitled=false;applyTheme();});
  loadHiddenCourses();
