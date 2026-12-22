@@ -273,7 +273,14 @@ function parseDemographics(html: string) {
     }
     const extra = lower.indexOf("additional information", from);
     if (extra >= 0 && extra < to) to = extra;
-    values[label] = clean(text.slice(from, to));
+    const fieldValue = clean(text.slice(from, to));
+    // HAC's paid-hours field can be followed by unrelated page text and inline scripts.
+    // Keep only the numeric value immediately following the service-hours label.
+    if (label === "Comm Service Hours - Volunteer" || label === "Comm Service Hours - Paid") {
+      values[label] = fieldValue.match(/^\\s*(\\d+(?:\\.\\d+)?)/)?.[1] || "";
+    } else {
+      values[label] = fieldValue;
+    }
   }
   const studentId = values["Student ID"] || "";
   const rawName = values["Student Name"] || "";
