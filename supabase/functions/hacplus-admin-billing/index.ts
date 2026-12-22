@@ -88,7 +88,7 @@ Deno.serve(async (req: Request) => {
       if(body.expires_at){
         const raw=String(body.expires_at).trim();
         const parsed=new Date(raw+"T23:59:59.000Z");
-        if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)||Number.isNaN(parsed.valueOf())||parsed<=new Date())
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(raw)||Number.isNaN(parsed.valueOf())||parsed<=new Date())
           return json(req,{ok:false,error:"Choose a valid future expiration date."},400);
         expiresAt=parsed.toISOString();
       }
