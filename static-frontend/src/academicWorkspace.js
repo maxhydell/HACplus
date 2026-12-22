@@ -128,6 +128,14 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  const assignmentCard=a=>'<article class="hac-app-assignment"><div><b>'+esc(displayCourseName(a.name||'Untitled assignment'))+'</b><small>'+esc(displayCourseName(a.course))+' · '+esc(a.category||'Assignment')+' · '+esc(dateValue(a)||'No date')+' · '+(a.source||'HAC')+'</small></div><strong'+gradeColorStyle(assignmentPercent(a))+'>'+esc(gradeScore(a))+'</strong></article>';
  const markSeen=items=>{const ids=items.map(a=>a.id||stableId(a));write(SEEN_KEY,[...new Set([...seen,...ids])].slice(-1500));};
  let premiumStatusRequest = 0;
+ let premiumEntitled = false;
+ const isPremiumMember=()=>premiumEntitled;
+ function showPremiumUpsell(feature){
+  panel.querySelector('[data-premium-upsell]')?.remove();
+  const wrap=document.createElement('div');wrap.className='hac-service-goal-dialog';wrap.dataset.premiumUpsell='true';
+  wrap.innerHTML='<div class="hac-service-goal-modal" role="dialog" aria-modal="true" aria-labelledby="hac-premium-upsell-title"><h3 id="hac-premium-upsell-title">Unlock '+esc(feature)+'</h3><p>You’re not a Premium member yet. Subscribe to Premium or start your free trial to use this feature.</p><div class="hac-service-goal-actions"><button type="button" data-upsell-close>Not now</button><button type="button" data-upsell-premium>Explore Premium</button></div></div>';
+  panel.append(wrap);
+ }
  function celebratePremiumCheckout() {
   document.querySelector('[data-premium-confetti]')?.remove();
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
@@ -164,7 +172,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    try{
     const result=await billingRequest('status');
     if(requestId!==premiumStatusRequest||!panel.querySelector('[data-premium-status]'))return;
-    const subscription=result.subscription||null,isPremium=result.premium===true,hasSubscription=!!subscription;
+    const subscription=result.subscription||null,isPremium=result.premium===true,hasSubscription=!!subscription;premiumEntitled=isPremium;
     const intervalLabel=subscription?.billing_interval==='year'?'Annual':'Monthly';
     const stateLabel=subscription?.status==='trialing'?'Free trial active':subscription?.status==='active'?'Premium active':subscription?.status==='past_due'?'Payment needs attention':subscription?.status==='canceled'?'Subscription canceled':subscription?.status==='unpaid'?'Subscription unpaid':subscription?.status?subscription.status.replaceAll('_',' '):'No active subscription';
     const isCheckoutReturn=new URLSearchParams(location.search).get('checkout')==='success';statusNode.textContent=isPremium?stateLabel+' · '+intervalLabel:isCheckoutReturn?'Finishing your Premium activation…':stateLabel;statusNode.dataset.active=isPremium?'true':'false';
@@ -388,7 +396,9 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   if(b.hasAttribute('data-goal-save')){const input=panel.querySelector('[data-goal-input]'),next=Number(input?.value);if(!Number.isFinite(next)||next<1||next>10000){if(input)input.setCustomValidity('Enter a goal from 1 to 10,000 hours.');input?.reportValidity();return;}serviceGoal=next;write(SERVICE_GOAL_KEY,serviceGoal);panel.querySelector('[data-service-goal-dialog]')?.remove();show('calendar');return;}
   if(b.dataset.open)show(b.dataset.open);
   if(b.dataset.course!=null){if(Date.now()<suppressCourseClickUntil)return;show('courses',Number(b.dataset.course));}
-  if(b.hasAttribute('data-predict')){predictionMode=!predictionMode;show('courses',selectedCourseIndex);return;}
+  if(b.hasAttribute('data-predict')){if(!isPremiumMember()){showPremiumUpsell('Grade prediction');return;}predictionMode=!predictionMode;show('courses',selectedCourseIndex);return;}
+  if(b.hasAttribute('data-upsell-close')){panel.querySelector('[data-premium-upsell]')?.remove();return;}
+  if(b.hasAttribute('data-upsell-premium')){panel.querySelector('[data-premium-upsell]')?.remove();show('settings');panel.querySelector('[data-settings-page="premium"]')?.click();return;}
   if(b.hasAttribute('data-add-predicted')){openPredictionEditor('new');return;}
   if(b.dataset.editGrade){openPredictionEditor('edit',b.dataset.editGrade);return;}
   if(b.dataset.restoreCourse){hiddenCourses.delete(b.dataset.restoreCourse);saveHiddenCourses();show('settings');}
@@ -490,7 +500,8 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   document.body.append(wrap);wrap.querySelector('.close').onclick=()=>wrap.remove();wrap.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));manual.push({...d,id:'manual-'+crypto.randomUUID(),earned:d.earned===''?null:Number(d.earned),possible:d.possible===''?null:Number(d.possible)});write(MANUAL_KEY,manual);wrap.remove();show('settings');};
  }
  applyTheme();
- const billingReturn = new URLSearchParams(location.search).has('checkout') || new URLSearchParams(location.search).has('billing');
+ const checkoutReturn = new URLSearchParams(location.search).get('checkout')==='success';
+ const billingReturn = new URLSearchParams(location.search).has('billing') || checkoutReturn;
  if (billingReturn) {
   show('settings');
   panel.querySelector('[data-settings-page="premium"]')?.click();
