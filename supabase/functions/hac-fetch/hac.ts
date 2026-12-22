@@ -277,7 +277,7 @@ export function parseDemographics(html: string) {
     // HAC's paid-hours field can be followed by unrelated page text and inline scripts.
     // Keep only the numeric value immediately following the service-hours label.
     if (label === "Comm Service Hours - Volunteer" || label === "Comm Service Hours - Paid") {
-      values[label] = fieldValue.match(/^\\s*(\\d+(?:\\.\\d+)?)/)?.[1] || "";
+      values[label] = fieldValue.match(/^\s*(\d+(?:\.\d+)?)/)?.[1] || "";
     } else {
       values[label] = fieldValue;
     }
