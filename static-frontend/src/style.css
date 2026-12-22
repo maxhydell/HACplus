@@ -1729,3 +1729,24 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
 .hac-app-view .hac-settings-list .hac-settings-row{min-height:72px;gap:13px}
 .hac-app-view .hac-settings-list .hac-settings-row .hac-settings-row-copy{padding-right:8px}
 @media(prefers-reduced-motion:reduce){.hac-app-view .hac-toggle,.hac-app-view .hac-toggle i{transition:none!important}}
+
+
+/* Native HAC+ billing center */
+.hac-app-view [data-billing-controls]{display:grid;gap:14px}
+.hac-app-view .hac-billing-plan-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;border:1px solid var(--hac-line);border-radius:15px;background:var(--hac-panel-raised)}
+.hac-app-view .hac-billing-plan-row>div{display:grid;gap:5px}.hac-app-view .hac-billing-plan-row small,.hac-app-view .hac-billing-plan-row span{font-size:11px;color:var(--hac-muted)}
+.hac-app-view .hac-billing-plan-row b{font-size:16px;color:var(--hac-text)}
+.hac-app-view .hac-billing-state,.hac-app-view .hac-billing-default{padding:5px 9px;border-radius:999px;background:rgba(64,145,255,.12);color:#82b7ff!important;font-size:10px!important;text-transform:capitalize}
+.hac-app-view .hac-billing-plan-actions{display:flex;flex-wrap:wrap;gap:8px}
+.hac-app-view .hac-billing-plan-actions button{min-height:38px;padding:8px 12px;border:1px solid var(--hac-line);border-radius:11px;font-size:11px}
+.hac-app-view .hac-billing-inner{display:grid;gap:8px;padding-top:13px;border-top:1px solid var(--hac-line)}
+.hac-app-view .hac-billing-inner h4{margin:0 0 3px;color:var(--hac-text);font-size:13px}
+.hac-app-view .hac-billing-method,.hac-app-view .hac-billing-invoice{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--hac-line);border-radius:12px;background:var(--hac-panel-raised)}
+.hac-app-view .hac-billing-method>span:first-child,.hac-app-view .hac-billing-invoice>span:first-child{display:grid;gap:4px;flex:1;min-width:0}
+.hac-app-view .hac-billing-method b,.hac-app-view .hac-billing-invoice b{font-size:12px;color:var(--hac-text)}
+.hac-app-view .hac-billing-method small,.hac-app-view .hac-billing-invoice small{font-size:10px;color:var(--hac-muted)}
+.hac-app-view .hac-billing-method button{min-height:32px;padding:6px 9px;font-size:10px}
+.hac-app-view .hac-billing-invoice{flex-wrap:wrap}.hac-app-view .hac-billing-invoice strong{font-size:12px}
+.hac-app-view .hac-billing-invoice>span:last-child{display:flex;gap:10px;width:100%;padding-left:2px;font-size:11px}
+.hac-app-view .hac-billing-invoice a{color:var(--hac-app-a);text-decoration:none}
+@media(max-width:420px){.hac-app-view .hac-billing-plan-row{align-items:flex-start;flex-direction:column}.hac-app-view .hac-billing-invoice{align-items:flex-start}}
