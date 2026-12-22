@@ -12,7 +12,7 @@ test('Premium page calls the server billing function for status, checkout, and i
   assert.match(workspace, /functions\/v1\/hacplus-billing/);
   assert.match(workspace, /billingRequest\('status'\)/);
   assert.match(workspace, /billingRequest\('checkout'/);
-  assert.match(workspace, /billingRequest\('portal'/);
+  assert.match(workspace, /billingRequest\('billing_data'/);
   assert.match(workspace, /data-premium-checkout/);
   assert.match(workspace, /data-premium-portal/);
   assert.match(workspace, /data-billing-action/);
