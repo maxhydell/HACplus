@@ -14,7 +14,7 @@ test('Premium page calls the server billing function for status, checkout, and p
   assert.match(workspace, /billingRequest\('checkout'/);
   assert.match(workspace, /billingRequest\('portal'/);
   assert.match(workspace, /data-premium-checkout/);
-  assert.match(workspace, /data-premium-portal/);
+  assert.match(workspace, /data-premium-portal/);\n  assert.match(workspace, /data-billing-action/);\n  assert.match(workspace, /data-billing-change/);\n  assert.match(workspace, /billingRequest\('billing_data'\)/);\n  assert.match(workspace, /set_default_payment_method/);\n  assert.match(billing, /billing_data/);\n  assert.match(billing, /change_plan/);\n  assert.match(billing, /set_default_payment_method/);
   assert.doesNotMatch(workspace, /data-premium-placeholder/);
 });
 
@@ -74,7 +74,7 @@ test('billing blocks duplicate active subscriptions and reports trial eligibilit
 });
 
 
-test('student billing center is reachable from settings and uses the verified Stripe portal', () => {
+test('student billing center is reachable from settings and keeps subscription management inside HAC+', () => {
   assert.match(workspace, /data-settings-page="billing"/);
   assert.match(workspace, /billing:heading\('ACCOUNT BILLING','Billing center'/);
   assert.match(workspace, /data-premium-portal/);
