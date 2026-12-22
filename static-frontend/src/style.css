@@ -1750,3 +1750,23 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
 .hac-app-view .hac-billing-invoice>span:last-child{display:flex;gap:10px;width:100%;padding-left:2px;font-size:11px}
 .hac-app-view .hac-billing-invoice a{color:var(--hac-app-a);text-decoration:none}
 @media(max-width:420px){.hac-app-view .hac-billing-plan-row{align-items:flex-start;flex-direction:column}.hac-app-view .hac-billing-invoice{align-items:flex-start}}
+
+/* Community service goal card */
+.hac-app-view .hac-service-goal-card{padding:16px;border:1px solid var(--hac-line);border-radius:18px;background:linear-gradient(145deg,rgba(39,58,86,.72),rgba(18,28,45,.94));}
+.hac-app-view .hac-service-goal-card .hac-app-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.hac-app-view .hac-service-goal-card .hac-app-section-title>div{display:grid;gap:4px;}
+.hac-app-view .hac-service-goal-card .hac-app-section-title small{font-size:11px;color:var(--hac-muted);}
+.hac-app-view .hac-service-goal-button{flex:0 0 auto;min-height:34px;padding:7px 11px;border:1px solid rgba(132,169,235,.42);border-radius:10px;background:rgba(100,145,220,.14);color:#c5d8ff;font-size:11px;font-weight:750;}
+.hac-app-view .hac-service-hours-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0;}
+.hac-app-view .hac-service-hours-grid article{display:grid;gap:6px;padding:12px;border:1px solid var(--hac-line);border-radius:13px;background:rgba(255,255,255,.035);}
+.hac-app-view .hac-service-hours-grid article span{font-size:10px;color:var(--hac-muted);}
+.hac-app-view .hac-service-hours-grid article strong{font-size:23px;letter-spacing:-.04em;color:var(--hac-text);font-variant-numeric:tabular-nums;}
+.hac-app-view .hac-service-progress-heading,.hac-app-view .hac-service-goal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--hac-muted);}
+.hac-app-view .hac-service-progress-heading strong{color:var(--hac-text);font-variant-numeric:tabular-nums;}
+.hac-app-view .hac-service-progress{height:11px;margin:9px 0 7px;overflow:hidden;border-radius:99px;background:rgba(148,163,184,.18);box-shadow:inset 0 1px 2px rgba(0,0,0,.22);}
+.hac-app-view .hac-service-progress i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4f8ee8,#68c8c2);box-shadow:0 0 14px rgba(91,160,231,.3);transition:width .7s cubic-bezier(.2,.8,.2,1);}
+.hac-app-view .hac-service-delta{margin:10px 0 0;color:#8fd9c7;font-size:10px;line-height:1.4;}
+.hac-app-view .hac-service-milestones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:13px;}
+.hac-app-view .hac-service-milestones span{padding:8px 6px;border:1px solid var(--hac-line);border-radius:10px;color:var(--hac-muted);font-size:9px;line-height:1.35;text-align:center;}
+.hac-app-view .hac-service-milestones span.is-reached{border-color:rgba(91,190,166,.42);background:rgba(55,155,130,.12);color:#9ce5d1;}
+@media(max-width:380px){.hac-app-view .hac-service-goal-card{padding:13px}.hac-app-view .hac-service-milestones{grid-template-columns:1fr}.hac-app-view .hac-service-hours-grid article strong{font-size:21px}}
