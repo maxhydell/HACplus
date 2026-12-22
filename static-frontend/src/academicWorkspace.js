@@ -153,11 +153,11 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  }
  async function loadReferralData(){
   const codeNode=panel.querySelector('[data-referral-code]'),titleNode=panel.querySelector('[data-referral-progress-title]'),fillNode=panel.querySelector('[data-referral-progress-fill]'),statusNode=panel.querySelector('[data-referral-status]');
-  if(!codeNode)return;
+  const pending=read('hacplus.pending-referral.v1','');
+  if(!codeNode&&!pending)return;
   try{
-   const pending=read('hacplus.pending-referral.v1','');
    const data=await referralRequest(pending?'attribute':'summary',pending?{referral_code:pending}:{});
-   if(data.code){write('hacplus.referral-code.v1',data.code);codeNode.textContent=data.code;}
+   if(data.code){write('hacplus.referral-code.v1',data.code);if(codeNode)codeNode.textContent=data.code;}
    if(pending)write('hacplus.pending-referral.v1','');
    const count=Number(data.qualified_referrals||0),progress=Number(data.milestone_progress||0);
    if(titleNode)titleNode.textContent=count+' successful referral'+(count===1?'':'s')+' · '+progress+'/3 toward your next 90-day reward';
