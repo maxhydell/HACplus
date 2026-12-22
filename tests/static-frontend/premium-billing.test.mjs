@@ -138,7 +138,11 @@ test('referral rewards use server-owned codes, new-account attribution, and serv
 });
 
 test('community goal save rerenders the correct Home view and all prediction entry points are Premium-gated', () => {
-  assert.match(workspace, /serviceGoal=next;write\(SERVICE_GOAL_KEY,serviceGoal\);panel\.querySelector\('\[data-service-goal-dialog\]'\)\?\.remove\(\);show\('home'\)/);
+  assert.match(workspace, /serviceGoal=next;write\(SERVICE_GOAL_KEY,serviceGoal\);panel\.querySelector\('\[data-service-goal-dialog\]'\)\?\.remove\(\);show\(activeTab\)/);
+  assert.match(workspace, /data-goal-remove/);
+  assert.match(workspace, /data-reset-theme/);
+  assert.match(workspace, /Premium fonts/);
+  assert.match(workspace, /Custom grade colors/);
   assert.match(workspace, /if\(b\.hasAttribute\('data-add-predicted'\)\)\{if\(!isPremiumMember\(\)\)\{showPremiumUpsell\('Grade prediction'\)/);
   assert.match(workspace, /if\(b\.dataset\.editGrade\)\{if\(!isPremiumMember\(\)\)\{showPremiumUpsell\('Grade prediction'\)/);
 });
