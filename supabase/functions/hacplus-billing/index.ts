@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
     const {data: customerRow,error: customerError} = await admin.from("hacplus_stripe_customers")
       .select("stripe_customer_id,trial_used_at").eq("student_id",studentId).maybeSingle();
     if (customerError) throw customerError;
-    if (["billing_data","cancel","resume","change_plan","setup_intent","set_default_payment_method"].includes(action)) {
+    if (["billing_data","invoice_pdf","cancel","resume","change_plan","setup_intent","set_default_payment_method"].includes(action)) {
       if (!customerRow?.stripe_customer_id) return json({ok:false,error:"No Premium billing account exists yet."},404,headers);
       const customerId = customerRow.stripe_customer_id as string;
       const {data: rows,error: rowsError} = await admin.from("hacplus_subscriptions")
