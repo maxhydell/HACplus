@@ -508,5 +508,6 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  } else {
   show('home');
  }
+ billingRequest('status').then(result=>{premiumEntitled=result?.premium===true;}).catch(()=>{premiumEntitled=false;});
  loadHiddenCourses();
 }
