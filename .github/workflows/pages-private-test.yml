@@ -47,10 +47,10 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          VITE_BASE_PATH: /HACplus/
+          VITE_BASE_PATH: /
           VITE_PRIVATE_LOGIN_CONFIGURED: "true"
-          VITE_PRIVATE_APP_ORIGIN: https://maxhydell.github.io
-          VITE_PRIVATE_TEST_PATH: /HACplus/
+          VITE_PRIVATE_APP_ORIGIN: https://hacplus.app
+          VITE_PRIVATE_TEST_PATH: /
         run: npm run build
 
       - name: Assemble GitHub Pages site
