@@ -281,7 +281,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    const promoCode = panel.querySelector('[data-premium-promo]')?.value?.trim() || '';
    const offerSlug = new URLSearchParams(location.search).get('offer') || '';
    const checkoutExtra = offerSlug ? { interval, offer_slug: offerSlug } : (promoCode ? { interval, promo_code: promoCode } : { interval });
-   const result = await billingRequest(offerSlug ? 'checkout' : action, checkoutExtra);
+   const result = offerSlug ? await billingRequest('checkout', checkoutExtra) : await billingRequest(action, checkoutExtra);
    if(!result.client_secret)throw new Error('Stripe did not return an embedded checkout session.');
    if(!window.Stripe){await new Promise((resolve,reject)=>{const existing=document.querySelector('script[data-stripe-js]');if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}const script=document.createElement('script');script.src='https://js.stripe.com/v3/';script.async=true;script.dataset.stripeJs='true';script.onload=resolve;script.onerror=()=>reject(new Error('Stripe.js could not be loaded.'));document.head.append(script);});}
    if(typeof window.Stripe!=='function'||!config?.stripePublishableKey)throw new Error('Stripe embedded checkout is not configured.');
