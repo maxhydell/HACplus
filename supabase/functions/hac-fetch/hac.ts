@@ -254,7 +254,7 @@ function parseTranscript(html: string) {
   };
 }
 
-function parseDemographics(html: string) {
+export function parseDemographics(html: string) {
   const root = parse(html);
   const text = clean(root.text).replace(/\s*:\s*/g, ":");
   const labels = ["Student ID","Student Name","Birth Date","House/Team","Counselor","Building","Gender","Calendar","Grade","Language","Comm Service Hours - Volunteer","Comm Service Hours - Paid"];
