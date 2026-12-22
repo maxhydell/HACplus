@@ -1,0 +1,15 @@
+{
+  "id": "/HACplus/",
+  "name": "HAC+ — Your school, in one place",
+  "short_name": "HAC+",
+  "description": "Your grades, courses, GPA and academic planning in one place.",
+  "start_url": "/HACplus/",
+  "scope": "/HACplus/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07101d",
+  "theme_color": "#07101d",
+  "icons": [
+    {"src": "/HACplus/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any"}
+  ]
+}
