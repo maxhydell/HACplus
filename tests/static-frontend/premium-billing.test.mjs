@@ -64,10 +64,14 @@ test('subscription tables are server-only and protected by row-level security', 
 });
 
 test('Stripe Checkout and Portal return to the real HAC+ single-page app route', () => {
-  assert.match(billing, /success_url:\`\$\{appUrl\(\)\}\/\?checkout=success/);
-  assert.match(billing, /cancel_url:\`\$\{appUrl\(\)\}\/\?checkout=cancelled/);
+  assert.match(billing, /ui_mode:"embedded"/);
+  assert.match(billing, /return_url:\`\$\{appUrl\(\)\}\/\?checkout=success/);
+  assert.match(billing, /client_secret:session\.client_secret/);
+  assert.match(billing, /async function stripeGet/);
+  assert.match(billing, /subscriptions\?customer=/);
+  assert.doesNotMatch(billing, /cancel_url:\`\$\{appUrl\(\)\}\/\?checkout=cancelled/);
   assert.match(billing, /return_url:\`\$\{appUrl\(\)\}\/\?billing=return/);
-  assert.match(workspace, /billingReturn/);
+  assert.match(workspace, /checkoutReturn/);
   assert.match(workspace, /data-settings-page="premium"/);
 });
 
