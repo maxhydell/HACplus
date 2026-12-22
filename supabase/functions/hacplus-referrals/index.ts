@@ -17,8 +17,12 @@ Deno.serve(async(req:Request)=>{
   if(resolveError||!student?.student_id)return reply({ok:false,error:"Your HAC+ session expired. Sign in again."},401);
   const studentId=String(student.student_id);
   if(action==="attribute"){
+   const {data:accessRow,error:accessRowError}=await admin.from("hac_student_access").select("created_at").eq("student_id",studentId).maybeSingle();
+   if(accessRowError)throw accessRowError;
+   const accountCreatedAt=accessRow?.created_at?new Date(accessRow.created_at).getTime():0;
+   const isNewAccount=accountCreatedAt>0&&Date.now()-accountCreatedAt<=7*86400000;
    const code=clean(body.referral_code,24)?.trim().toUpperCase();
-   if(code){
+   if(code&&isNewAccount){
     const {data:owner,error}=await admin.from("hacplus_referral_codes").select("student_id").eq("code",code).maybeSingle();if(error)throw error;
     if(owner?.student_id&&owner.student_id!==studentId){
      const {data:existing,error:existingError}=await admin.from("hacplus_referrals").select("id").eq("referred_student_id",studentId).maybeSingle();if(existingError)throw existingError;
