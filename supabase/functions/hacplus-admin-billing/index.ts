@@ -62,6 +62,56 @@ Deno.serve(async (req: Request) => {
     if (adminError || !admin?.enabled) return json(req, { ok: false, error: "Administrator access is required." }, 403);
     const body = await req.json();
     const action = body?.action;
+    if (action === "offers_list") {
+      if (!["owner","admin"].includes(admin.role)) return json(req,{ok:false,error:"Owner or admin access is required."},403);
+      const {data,error}=await service.from("hacplus_campaign_links")
+        .select("id,slug,display_name,headline,offer_type,discount_percent,trial_days,max_redemptions,reserved_count,redemption_count,starts_at,expires_at,enabled,created_at")
+        .order("created_at",{ascending:false}).limit(250);
+      if(error)throw error;
+      return json(req,{ok:true,offers:data??[]});
+    }
+    if (action === "offer_create") {
+      if (!["owner","admin"].includes(admin.role)) return json(req,{ok:false,error:"Owner or admin access is required."},403);
+      const displayName=typeof body.display_name==="string"?body.display_name.trim().slice(0,80):"";
+      const headline=typeof body.headline==="string"?body.headline.trim().slice(0,100):"";
+      const description=typeof body.description==="string"?body.description.trim().slice(0,500):"";
+      const type=body.offer_type==="trial"?"trial":body.offer_type==="discount"?"discount":null;
+      const max=body.max_redemptions===null?null:Number(body.max_redemptions??1);
+      if(!displayName||!headline||!type||!(max===null||(Number.isInteger(max)&&max>=1&&max<=10000)))
+        return json(req,{ok:false,error:"Enter a name, headline, valid offer type, and redemption limit."},400);
+      const discount=Number(body.discount_percent),trial=Number(body.trial_days);
+      if(type==="discount"&&(!Number.isInteger(discount)||discount<1||discount>100))
+        return json(req,{ok:false,error:"Discount must be between 1% and 100%."},400);
+      if(type==="trial"&&(!Number.isInteger(trial)||trial<1||trial>90))
+        return json(req,{ok:false,error:"Trial must be between 1 and 90 days."},400);
+      let expiresAt=null;
+      if(body.expires_at){
+        const parsed=new Date(String(body.expires_at)+"T23:59:59.000Z");
+        if(Number.isNaN(parsed.valueOf())||parsed<=new Date())return json(req,{ok:false,error:"Choose a future expiration date."},400);
+        expiresAt=parsed.toISOString();
+      }
+      const suffix=Array.from(crypto.getRandomValues(new Uint8Array(3)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
+      const slug=(displayName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)||"premium-offer")+"-"+suffix;
+      let couponId=null;
+      if(type==="discount"){
+        const coupon=await stripePost("coupons",new URLSearchParams({duration:"once",percent_off:String(discount),name:displayName+" · HAC+ offer","metadata[hacplus_campaign_slug]":slug}));
+        couponId=coupon.id;
+      }
+      const row={slug,display_name:displayName,headline,description,offer_type:type,discount_percent:type==="discount"?discount:null,trial_days:type==="trial"?trial:null,stripe_coupon_id:couponId,max_redemptions:max,expires_at:expiresAt,created_by:email,enabled:true};
+      const {data:created,error}=await service.from("hacplus_campaign_links").insert(row).select("id,slug,display_name,headline,offer_type,discount_percent,trial_days,max_redemptions,expires_at,enabled").single();
+      if(error)throw error;
+      await service.from("hacplus_events").insert({event_type:"admin_action",actor_email:email,metadata:{action:"campaign_offer_created",offer_id:created.id,offer_type:type},created_at:new Date().toISOString()});
+      return json(req,{ok:true,offer:created});
+    }
+    if (action === "offer_toggle") {
+      if (!["owner","admin"].includes(admin.role)) return json(req,{ok:false,error:"Owner or admin access is required."},403);
+      if(typeof body.id!=="string"||typeof body.enabled!=="boolean")return json(req,{ok:false,error:"Choose an offer and enabled state."},400);
+      const {data:updated,error}=await service.from("hacplus_campaign_links").update({enabled:body.enabled,updated_at:new Date().toISOString()}).eq("id",body.id).select("id,enabled").maybeSingle();
+      if(error)throw error;
+      if(!updated)return json(req,{ok:false,error:"Offer not found."},404);
+      await service.from("hacplus_events").insert({event_type:"admin_action",actor_email:email,metadata:{action:"campaign_offer_toggled",offer_id:updated.id,enabled:updated.enabled},created_at:new Date().toISOString()});
+      return json(req,{ok:true,offer:updated});
+    }
     if (action === "list") {
       const { data: rows, error } = await service.from("hacplus_subscriptions")
         .select("id,student_id,billing_interval,status,current_period_end,trial_end,ended_at,cancel_at_period_end,created_at,updated_at")
