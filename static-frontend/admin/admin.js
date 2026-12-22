@@ -4,7 +4,7 @@ const base=import.meta.env.BASE_URL;
 const root=document.querySelector('#admin');
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const supabase=config.supabaseUrl&&config.supabaseAnonKey?createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-let user=null;
+let user=null,adminRole='analyst',subscriptions=[];
 function login(message='Sign in with an authorized administrator account.'){
 root.innerHTML=`<main class="wrap"><header class="top"><a class="brand" href="${base}">HAC<span>+</span> <small class="muted">/ ADMIN</small></a><a class="btn" href="${base}app/">Public site ↗</a></header><section class="card login"><div class="muted" style="font-size:10px;letter-spacing:.18em;font-weight:800">RESTRICTED ACCESS</div><h1>Admin sign in.</h1><p>Only accounts on the HAC+ administrator allowlist can open this dashboard.</p><button class="btn full" id="google">Continue with Google</button><div class="field"><label for="email">EMAIL ADDRESS</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div><button class="btn primary full" id="magic">Send secure sign-in link</button><div class="status" id="status" role="status">${safe(message)}</div><p>Signing in does not grant admin access. Your email must be explicitly authorized by an existing administrator.</p></section></main>`;
 root.querySelector('#google')?.addEventListener('click',async()=>{if(!supabase)return status('Supabase is not configured.');const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href}});if(error)status(error.message)});
@@ -20,11 +20,56 @@ async function requireAdmin(){
  await renderDashboard(admin);return true;
 }
 async function renderDashboard(admin){
- root.innerHTML=`<main class="wrap"><header class="top"><a class="brand" href="${base}">HAC<span>+</span> <small class="muted">/ ADMIN</small></a><div class="row"><span class="muted">${safe(user.email)} · ${safe(admin.role)}</span><button class="btn" id="signout">Sign out</button></div></header><div class="notice">Administrator access is restricted. Student identifiers are pseudonymous; IP addresses are retained for security and abuse review. Do not export or share them unnecessarily.</div><section class="grid"><article class="card stat"><small>REGISTERED STUDENT ACCOUNTS</small><strong id="users">—</strong></article><article class="card stat"><small>ACTIVE ACCOUNTS · 7 DAYS</small><strong id="active">—</strong></article><article class="card stat"><small>VISITS · 24 HOURS</small><strong id="visits">—</strong></article><article class="card stat"><small>REFRESH FAILURES · 24 HOURS</small><strong id="failures">—</strong></article></section><section class="layout"><article class="card"><h2 class="section-title">Student accounts</h2><div class="table-wrap"><table><thead><tr><th>Student ref</th><th>Created</th><th>Last seen</th><th>Status</th></tr></thead><tbody id="students"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div></article><article class="card"><h2 class="section-title">Administrator access</h2><div class="field"><label for="new-admin">ADD ADMIN EMAIL</label><input id="new-admin" type="email" placeholder="name@example.com"></div><button class="btn primary" id="add-admin">Authorize email</button><p class="status" id="admin-status"></p><div class="table-wrap"><table><thead><tr><th>Email</th><th>Role</th><th></th></tr></thead><tbody id="admins"></tbody></table></div></article></section><section class="card" style="margin-top:14px"><div class="toolbar"><h2>Recent activity & IP addresses</h2><button class="btn small" id="reload">Refresh data</button></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Event</th><th>Student / actor</th><th>IP address</th><th>Page / details</th></tr></thead><tbody id="events"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div></section><p class="footer">HAC+ private administration · All data access is enforced by Supabase Row Level Security.</p></main>`;
+ adminRole=admin.role||'analyst';
+ root.innerHTML=`<main class="wrap"><header class="top"><a class="brand" href="${base}">HAC<span>+</span> <small class="muted">/ ADMIN</small></a><div class="row"><span class="muted">${safe(user.email)} · ${safe(admin.role)}</span><button class="btn" id="signout">Sign out</button></div></header><div class="notice">Administrator access is restricted. Student identifiers are pseudonymous; IP addresses are retained for security and abuse review. Do not export or share them unnecessarily.</div><section class="grid"><article class="card stat"><small>REGISTERED STUDENT ACCOUNTS</small><strong id="users">—</strong></article><article class="card stat"><small>ACTIVE ACCOUNTS · 7 DAYS</small><strong id="active">—</strong></article><article class="card stat"><small>VISITS · 24 HOURS</small><strong id="visits">—</strong></article><article class="card stat"><small>REFRESH FAILURES · 24 HOURS</small><strong id="failures">—</strong></article></section><section class="layout"><article class="card"><h2 class="section-title">Student accounts</h2><div class="table-wrap"><table><thead><tr><th>Student ref</th><th>Created</th><th>Last seen</th><th>Status</th></tr></thead><tbody id="students"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div></article><article class="card"><h2 class="section-title">Administrator access</h2><div class="field"><label for="new-admin">ADD ADMIN EMAIL</label><input id="new-admin" type="email" placeholder="name@example.com"></div><button class="btn primary" id="add-admin">Authorize email</button><p class="status" id="admin-status"></p><div class="table-wrap"><table><thead><tr><th>Email</th><th>Role</th><th></th></tr></thead><tbody id="admins"></tbody></table></div></article></section><section class="card" style="margin-top:14px" id="subscription-module"><div class="toolbar"><div><h2>Premium subscriptions</h2><p class="muted subcopy">Current access, renewals, trials, and scheduled cancellations.</p></div><div class="actions"><input id="subscription-search" aria-label="Search subscriptions" placeholder="Search student ref or status"><button class="btn small" id="reload-subscriptions">Refresh subscriptions</button></div></div><div id="subscription-summary" class="subscription-summary"></div><div class="table-wrap"><table><thead><tr><th>Student ref</th><th>Plan</th><th>Status</th><th>Trial ends</th><th>Access / renewal ends</th><th>Cancellation</th><th>Actions</th></tr></thead><tbody id="subscriptions"><tr><td colspan="7" class="empty">Loading subscriptions…</td></tr></tbody></table></div><p class="status" id="subscription-status" role="status"></p></section><section class="card" style="margin-top:14px"><div class="toolbar"><h2>Recent activity & IP addresses</h2><button class="btn small" id="reload">Refresh data</button></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Event</th><th>Student / actor</th><th>IP address</th><th>Page / details</th></tr></thead><tbody id="events"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div></section><p class="footer">HAC+ private administration · All data access is enforced by Supabase Row Level Security.</p></main>`;
  root.querySelector('#signout').onclick=async()=>{await supabase.auth.signOut();login('Signed out.')};
  root.querySelector('#reload').onclick=loadData;
  root.querySelector('#add-admin').onclick=addAdmin;
+ root.querySelector('#reload-subscriptions').onclick=loadSubscriptions;
+ root.querySelector('#subscription-search').oninput=renderSubscriptions;
  await loadData();
+ await loadSubscriptions();
+}
+async function loadSubscriptions(){
+ const target=root.querySelector('#subscriptions'); if(!target)return;
+ target.innerHTML='<tr><td colspan="7" class="empty">Loading subscriptions…</td></tr>';
+ const {data,error}=await supabase.functions.invoke('hacplus-admin-billing',{body:{action:'list'}});
+ if(error||!data?.ok){target.innerHTML='<tr><td colspan="7" class="empty">Subscription data could not be loaded.</td></tr>';subStatus(data?.error||error?.message||'Try again shortly.');return;}
+ subscriptions=Array.isArray(data.subscriptions)?data.subscriptions:[];
+ renderSubscriptions();
+}
+function subStatus(message){const el=root.querySelector('#subscription-status');if(el)el.textContent=message||'';}
+function formatDate(value){if(!value)return'—';const d=new Date(value);return Number.isNaN(d.valueOf())?'—':d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});}
+function renderSubscriptions(){
+ const body=root.querySelector('#subscriptions');if(!body)return;
+ const q=(root.querySelector('#subscription-search')?.value||'').trim().toLowerCase();
+ const rows=subscriptions.filter(s=>!q||[s.student_ref,s.status,s.billing_interval].some(v=>String(v||'').toLowerCase().includes(q)));
+ const active=subscriptions.filter(s=>['active','trialing'].includes(s.status)).length;
+ const ending=subscriptions.filter(s=>s.cancel_at_period_end).length;
+ const trialing=subscriptions.filter(s=>s.status==='trialing').length;
+ root.querySelector('#subscription-summary').innerHTML=`<span><strong>${active}</strong> with Premium access</span><span><strong>${trialing}</strong> in trial</span><span><strong>${ending}</strong> scheduled to end</span><span><strong>${subscriptions.length}</strong> records</span>`;
+ if(!rows.length){body.innerHTML=`<tr><td colspan="7" class="empty">${q?'No subscriptions match that search.':'No subscription records found.'}</td></tr>`;return;}
+ const manager=['owner','admin'].includes(adminRole);
+ body.innerHTML=rows.map(s=>`<tr><td>${safe(s.student_ref)}</td><td>${safe(s.billing_interval==='year'?'Annual':s.billing_interval==='month'?'Monthly':'—')}</td><td><span class="tag ${['active','trialing'].includes(s.status)?'':'tag-neutral'}">${safe(s.status||'unknown')}</span></td><td>${formatDate(s.trial_end)}</td><td>${formatDate(s.current_period_end||s.ended_at)}</td><td>${s.cancel_at_period_end?'Ends at period end':'—'}</td><td><div class="actions">${s.has_billing_account?'<button class="btn small portal-sub" data-id="'+safe(s.id)+'">Billing portal</button>':''}${manager&&s.cancel_at_period_end?'<button class="btn small resume-sub" data-id="'+safe(s.id)+'">Undo cancellation</button>':''}${manager&&['active','trialing'].includes(s.status)&&!s.cancel_at_period_end?'<button class="btn small cancel-sub" data-id="'+safe(s.id)+'">Cancel at period end</button>':''}</div></td></tr>`).join('');
+ body.querySelectorAll('.portal-sub').forEach(b=>b.onclick=()=>subscriptionAction('portal',b.dataset.id));
+ body.querySelectorAll('.cancel-sub').forEach(b=>b.onclick=()=>subscriptionAction('cancel',b.dataset.id));
+ body.querySelectorAll('.resume-sub').forEach(b=>b.onclick=()=>subscriptionAction('resume_cancel',b.dataset.id));
+}
+async function subscriptionAction(action,id){
+ const sub=subscriptions.find(s=>s.id===id);if(!sub)return;
+ if(action==='portal'){
+  subStatus('Opening the Stripe billing portal…');
+  const {data,error}=await supabase.functions.invoke('hacplus-admin-billing',{body:{action,id}});
+  if(error||!data?.ok||!data.url){subStatus(data?.error||error?.message||'Billing portal could not be opened.');return;}
+  location.assign(data.url);return;
+ }
+ const message=action==='cancel'? `Schedule cancellation for student ${sub.student_ref} at the end of the current billing period? Premium access will remain until then.`:`Undo the scheduled cancellation for student ${sub.student_ref}? The subscription will renew normally.`;
+ if(!confirm(message))return;
+ subStatus('Saving subscription change…');
+ const {data,error}=await supabase.functions.invoke('hacplus-admin-billing',{body:{action,id}});
+ if(error||!data?.ok){subStatus(data?.error||error?.message||'The change could not be saved.');return;}
+ subStatus(action==='cancel'?'Cancellation scheduled for the end of the billing period.':'Scheduled cancellation removed.');
+ await loadSubscriptions();
 }
 async function loadData(){
  const since=new Date(Date.now()-7*86400000).toISOString(),day=new Date(Date.now()-86400000).toISOString();
