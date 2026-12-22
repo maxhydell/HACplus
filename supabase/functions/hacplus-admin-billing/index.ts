@@ -84,22 +84,46 @@ Deno.serve(async (req: Request) => {
         return json(req,{ok:false,error:"Discount must be between 1% and 100%."},400);
       if(type==="trial"&&(!Number.isInteger(trial)||trial<1||trial>90))
         return json(req,{ok:false,error:"Trial must be between 1 and 90 days."},400);
-      let expiresAt=null;
+      let expiresAt:null|string=null;
       if(body.expires_at){
-        const parsed=new Date(String(body.expires_at)+"T23:59:59.000Z");
-        if(Number.isNaN(parsed.valueOf())||parsed<=new Date())return json(req,{ok:false,error:"Choose a future expiration date."},400);
+        const raw=String(body.expires_at).trim();
+        const parsed=new Date(raw+"T23:59:59.000Z");
+        if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)||Number.isNaN(parsed.valueOf())||parsed<=new Date())
+          return json(req,{ok:false,error:"Choose a valid future expiration date."},400);
         expiresAt=parsed.toISOString();
       }
-      const suffix=Array.from(crypto.getRandomValues(new Uint8Array(3)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
-      const slug=(displayName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)||"premium-offer")+"-"+suffix;
-      let couponId=null;
-      if(type==="discount"){
-        const coupon=await stripePost("coupons",new URLSearchParams({duration:"once",percent_off:String(discount),name:displayName+" · HAC+ offer","metadata[hacplus_campaign_slug]":slug}));
-        couponId=coupon.id;
+      const baseSlug=(displayName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)||"premium-offer");
+      const randomSlug=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
+      let slug="";
+      let couponId:string|null=null;
+      let created:any=null;
+      let insertError:any=null;
+      for(let attempt=0;attempt<4;attempt++){
+        slug=baseSlug+"-"+randomSlug();
+        if(type==="discount"){
+          const coupon=await stripePost("coupons",new URLSearchParams({
+            duration:"once",
+            percent_off:String(discount),
+            name:(displayName+" · HAC+ offer").slice(0,40),
+            "metadata[hacplus_campaign_slug]":slug
+          }));
+          couponId=coupon.id;
+        }
+        const row={slug,display_name:displayName,headline,description,offer_type:type,discount_percent:type==="discount"?discount:null,trial_days:type==="trial"?trial:null,stripe_coupon_id:couponId,max_redemptions:max,expires_at:expiresAt,created_by:email,enabled:true};
+        const inserted=await service.from("hacplus_campaign_links").insert(row).select("id,slug,display_name,headline,offer_type,discount_percent,trial_days,max_redemptions,expires_at,enabled").single();
+        created=inserted.data;
+        insertError=inserted.error;
+        if(!insertError)break;
+        if(insertError.code!=="23505")throw insertError;
+        if(couponId){
+          await fetch("https://api.stripe.com/v1/coupons/"+encodeURIComponent(couponId),{
+            method:"DELETE",
+            headers:{Authorization:"Bearer "+env("STRIPE_SECRET_KEY")}
+          });
+          couponId=null;
+        }
       }
-      const row={slug,display_name:displayName,headline,description,offer_type:type,discount_percent:type==="discount"?discount:null,trial_days:type==="trial"?trial:null,stripe_coupon_id:couponId,max_redemptions:max,expires_at:expiresAt,created_by:email,enabled:true};
-      const {data:created,error}=await service.from("hacplus_campaign_links").insert(row).select("id,slug,display_name,headline,offer_type,discount_percent,trial_days,max_redemptions,expires_at,enabled").single();
-      if(error)throw error;
+      if(insertError||!created)throw insertError??new Error("Could not allocate a unique offer link. Please retry.");
       await service.from("hacplus_events").insert({event_type:"admin_action",actor_email:email,metadata:{action:"campaign_offer_created",offer_id:created.id,offer_type:type},created_at:new Date().toISOString()});
       return json(req,{ok:true,offer:created});
     }
