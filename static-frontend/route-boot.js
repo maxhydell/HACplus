@@ -1,7 +1,7 @@
 // Loads the page bundle assigned to this URL by the admin-controlled site setting.
 const base=import.meta.env.BASE_URL||'/';
 const current=location.pathname.endsWith('/')?location.pathname:location.pathname+'/';
-const appPath=(base+'app/').replace(/\\/+/g,'/');
+const appPath=base+'app/';
 const isApp=current===appPath;
 const anon=import.meta.env.VITE_SUPABASE_ANON_KEY||'';
 (async()=>{
