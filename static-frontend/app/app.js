@@ -1,5 +1,5 @@
 const base=import.meta.env.BASE_URL;
-const appUrl=base;
+const appUrl=location.pathname.replace(/\/$/,'')===base.replace(/\/$/,'')?`${base}app/`:base;
 const shots=[
   {name:"Your grades, at a glance",copy:"See your courses, current averages and recent results in one calm dashboard.",screen:"<div class='mock-top'><b>HAC<span>+</span></b><i>•••</i></div><small>GOOD EVENING, MAX</small><h3>Your school,<br>in one place.</h3><div class='mock-stat'><small>OVERALL AVERAGE</small><strong>92.7%</strong><span>Across your courses</span></div><div class='mock-row'><span>AP Calculus AB</span><b>92.7%</b></div><div class='mock-row'><span>AP Statistics</span><b>97.1%</b></div><div class='mock-row'><span>AP Environmental Science</span><b>88.8%</b></div>"},
   {name:"Know where every grade stands",copy:"Open a course to explore assignments, category averages and quarter-by-quarter performance.",screen:"<div class='mock-top'><b>HAC<span>+</span></b><i>↗</i></div><small>COURSE DETAILS</small><h3>AP Calculus AB</h3><div class='mock-stat blue'><small>COURSE AVERAGE</small><strong>92.7%</strong><span>Quarter 2</span></div><div class='mock-row'><span>Summative</span><b>91.6%</b></div><div class='mock-row'><span>Formative</span><b>99.5%</b></div><div class='mock-row'><span>Unit 5 MC Summative</span><b>100%</b></div>"},
