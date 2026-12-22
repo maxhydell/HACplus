@@ -48,7 +48,7 @@
 @media(max-width:700px){.campaign-fields{grid-template-columns:1fr}.campaign-module .toolbar{align-items:flex-start;flex-direction:column}}
 
 /* Admin homepage/app directory switch */
-.directory-switch-card{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:16px 0;background:linear-gradient(135deg,#142a3d,#101d2d);border-color:#344a64;position:relative;padding-bottom:38px}
+.directory-switch-card{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:16px 0;background:linear-gradient(135deg,#142a3d,#101d2d);border-color:#344a64;position:relative;padding-bottom:58px}
 .directory-switch-card h2{font-size:19px;margin:4px 0 6px;letter-spacing:-.03em}
 .directory-switch-card p{font-size:12px;line-height:1.55;margin:0;max-width:620px}
 .directory-switch-card .switch-eyebrow{font-size:9px;font-weight:800;letter-spacing:.16em;color:var(--teal)}
@@ -64,5 +64,5 @@
 .directory-toggle input:focus-visible+.directory-toggle-track{outline:2px solid var(--blue);outline-offset:3px}
 .directory-toggle input:disabled+.directory-toggle-track{opacity:.45;cursor:not-allowed}
 .directory-switch-card>#directory-switch-status{position:absolute;left:22px;bottom:10px}
-.directory-switch-card>small{position:absolute;left:22px;bottom:21px;font-size:10px}
+.directory-switch-card>small{position:absolute;left:22px;bottom:34px;font-size:10px}
 @media(max-width:700px){.directory-switch-card{align-items:flex-start;flex-direction:column}.directory-switch-row{width:100%;justify-content:space-between}.directory-switch-card>#directory-switch-status,.directory-switch-card>small{position:static}}
