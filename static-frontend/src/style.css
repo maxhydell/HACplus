@@ -1700,3 +1700,32 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
 .hac-app-view [data-billing-empty][hidden]{display:none!important}
 .hac-app-view .hac-premium-member-card [data-settings-page="billing"]{width:100%;min-height:44px;margin-top:9px;border-radius:13px}
 @media(max-width:390px){.hac-app-view .hac-billing-options article{padding:12px}.hac-app-view .hac-billing-options small{font-size:10px}}
+
+
+/* HAC+ Settings — compact, tactile iOS-style switches */
+.hac-app-view .hac-toggle{
+  appearance:none;-webkit-appearance:none;position:relative;display:inline-flex;align-items:center;
+  width:54px;height:32px;min-width:54px;padding:3px;flex:0 0 54px;
+  border:1px solid rgba(148,163,184,.24);border-radius:999px;
+  background:linear-gradient(180deg,#303a4c,#202a3b);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.25),0 1px 0 rgba(255,255,255,.04);
+  cursor:pointer;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.hac-app-view .hac-toggle i{
+  position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;
+  background:linear-gradient(180deg,#fff 0%,#e8edf5 100%);
+  box-shadow:0 2px 5px rgba(0,0,0,.32),0 1px 1px rgba(255,255,255,.55) inset;
+  transition:transform .24s cubic-bezier(.2,.85,.25,1);
+}
+.hac-app-view .hac-toggle.is-on{
+  background:linear-gradient(135deg,#54a7ff,#3478ef);
+  border-color:rgba(111,174,255,.85);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.16),0 0 0 3px rgba(67,139,245,.10);
+}
+.hac-app-view .hac-toggle.is-on i{transform:translateX(22px)}
+.hac-app-view .hac-toggle:active i{width:27px}
+.hac-app-view .hac-toggle:focus-visible{outline:3px solid rgba(100,170,255,.55);outline-offset:3px}
+.hac-app-view .hac-toggle:disabled{opacity:.48;cursor:not-allowed}
+.hac-app-view .hac-settings-list .hac-settings-row{min-height:72px;gap:13px}
+.hac-app-view .hac-settings-list .hac-settings-row .hac-settings-row-copy{padding-right:8px}
+@media(prefers-reduced-motion:reduce){.hac-app-view .hac-toggle,.hac-app-view .hac-toggle i{transition:none!important}}
