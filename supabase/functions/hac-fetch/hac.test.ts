@@ -84,6 +84,17 @@ Deno.test("attendance parser reads HAC month text and groups period activity by 
   if (parsed.events[0].attendance_type !== "School Activity on Campus") throw new Error("Attendance label was not preserved");
 });
 
+Deno.test("attendance parser accepts HAC aria-labels on non-span calendar elements", () => {
+  const html = `<table id="plnMain_cldAttendance">
+    <tr><td class="sg-asp-calendar-header">December 2026</td></tr>
+    <tr><td aria-label="21, period: 1, Attendance: Unexcused Absence">21</td></tr>
+  </table>`;
+  const parsed = parseAttendanceMonth(html);
+  if (parsed.month !== "December 2026") throw new Error("Calendar month was not detected");
+  if (parsed.events.length !== 1 || parsed.events[0].type !== "absence") throw new Error("Non-span attendance event was not parsed");
+  if (parsed.events[0].date !== "2026-12-21") throw new Error("Attendance date was not parsed");
+});
+
 Deno.test("community service demographics retain only numeric volunteer and paid hours", () => {
   const html = `<html><body>
     <div>Student ID: S123 Student Name: Example Student Birth Date: 01/01/2009
