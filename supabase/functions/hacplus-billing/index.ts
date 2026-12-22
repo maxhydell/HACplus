@@ -110,6 +110,7 @@ Deno.serve(async (req: Request) => {
       .select("id",{count:"exact",head:true}).eq("student_id",studentId);
     if (priorError) throw priorError;
     const trialEligible = !customerRow?.trial_used_at && (priorCount ?? 0) === 0;
+    if (action === "trial" && !trialEligible) return json({ok:false,error:"The free trial is not available for this account."},409,headers);
     const params = new URLSearchParams({
       mode:"subscription",
       customer:customerId,
@@ -128,9 +129,9 @@ Deno.serve(async (req: Request) => {
       params.set("discounts[0][coupon]", promoCode);
       params.set("metadata[hacplus_promo_code]", promoCode);
     }
-    if (trialEligible) params.set("subscription_data[trial_period_days]","14");
+    if (action === "trial") params.set("subscription_data[trial_period_days]","14");
     const session = await stripePost("checkout/sessions",params);
-    return json({ok:true,url:session.url,trial_offered:trialEligible},200,headers);
+    return json({ok:true,url:session.url,trial_offered:action === "trial"},200,headers);
   } catch (error) {
     console.error("HAC+ billing error:",error instanceof Error ? error.message : "unknown");
     return json({ok:false,error:error instanceof Error ? error.message : "Billing request failed."},500,headers);
