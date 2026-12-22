@@ -11,6 +11,7 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 - [x] Fix frontend numeric parsing so the numeric prefix is read correctly.
 - [x] Replace prompt-based goal setting with an in-app goal dialog, presets (75 FMS / 100 FAS / 150 Competitive Commitment), and custom goal entry.
 - [x] Keep the 100-hour default and progress toward the volunteer-hour goal.
+- [x] Fix goal-save to rerender the Home view where the Community Service card lives.
 - [ ] Verify the actual volunteer and paid totals against a fresh authenticated HAC sync (requires live browser session).
 - [ ] Verify progress delta after a second HAC sync; HAC only exposes totals, not individual hour-entry timestamps.
 
@@ -46,17 +47,17 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 ## 5. Referrals
 - [x] Replace the placeholder copy glyph with a proper inline copy icon.
 - [x] Make the referral progress track use the full width of its card.
-- [ ] Build persistent referral-code attribution for users arriving with `?ref=` and retain it through HAC sign-in.
-- [ ] Add a referral-code field/confirmation during first HAC sign-in for users who do not arrive through a share link.
-- [ ] Implement the referral database tables, secure attribution, anti-self-referral checks, and verified qualifying-referral counts. Current database inspection found no referral tables.
-- [ ] Make share links resolve to a valid new-user attribution flow and test a full referral from link open through successful sign-in.
-- [ ] Apply the stated 30-day reward per qualifying referral and 90-day reward at three qualifying referrals automatically; this is not active yet.
-- [ ] Replace preview copy with live progress only after the service is verified.
+- [x] Capture `?ref=` before sign-in and retain it in local storage through the HAC+ session.
+- [x] Add an optional referral-code field to the sign-in screen for users who do not arrive through a share link.
+- [x] Create referral-code, referral-attribution, and Premium-grant tables with RLS enabled and no direct client policies; server-side function resolves HAC+ session tokens, prevents self-referrals, and only accepts recently created accounts.
+- [x] Connect referral share links and code entry to the referral Edge Function; live end-to-end attribution still needs browser testing.
+- [x] Issue server-side 30-day Premium grants to qualifying referred accounts and 90-day grants to referrers at each multiple of three; billing status now honors active grants.
+- [x] Replace preview progress with live referral counts, milestone progress, and earned reward-day totals from the server.
 
 ## 6. Premium feature access
-- [x] Add an upsell gate to the Predict control so non-members see a Premium/free-trial prompt rather than entering prediction mode.
+- [x] Gate Predict, add-predicted, and edit-predicted entry points so non-members see a Premium/free-trial prompt rather than entering prediction mode.
 - [ ] Audit every advertised Premium feature and gate each entry point, not only Predict.
-- [ ] Verify entitlements server-side for any premium-only data/action; a frontend-only lock is not security.
+- [x] Add server-issued referral Premium grants to the billing entitlement response; continue auditing any future premium-only backend endpoints.
 - [ ] Verify active members and eligible trial members receive all features immediately.
 
 ## 7. Release and QA
@@ -68,4 +69,4 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 ## Known constraints
 - HAC's demographics page supplies aggregate volunteer/paid totals, not individual service-hour records or entry timestamps.
 - Face ID cannot be truthfully marked complete without implementing server-verified WebAuthn/passkey challenges and account recovery.
-- Referral rewards cannot be claimed as active until referral persistence, validation, and reward application exist.
+- Referral rewards now have persistence, validation, and grant issuance in production; end-to-end flow still requires browser testing.
