@@ -26,3 +26,7 @@ verify_jwt = false
 [functions.hacplus-referrals]
 # The endpoint authenticates opaque HAC+ access tokens internally.
 verify_jwt = false
+
+[functions.hacplus-offer]
+# Public lookup returns only safe presentation fields for an unguessable campaign slug.
+verify_jwt = false
