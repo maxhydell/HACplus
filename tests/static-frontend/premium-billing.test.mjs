@@ -72,3 +72,22 @@ test('billing blocks duplicate active subscriptions and reports trial eligibilit
   assert.match(billing, /trial_eligible/);
   assert.match(workspace, /result\.trial_eligible/);
 });
+
+
+test('student billing center is reachable from settings and uses the verified Stripe portal', () => {
+  assert.match(workspace, /data-settings-page="billing"/);
+  assert.match(workspace, /billing:heading\('ACCOUNT BILLING','Billing center'/);
+  assert.match(workspace, /data-premium-portal/);
+  assert.match(workspace, /data-billing-empty/);
+  assert.match(workspace, /key === 'premium' \|\| key === 'billing'/);
+});
+
+test('admin billing center summarizes paid, trial, past-due, and estimated MRR without changing billing APIs', () => {
+  const admin = readFileSync(new URL('static-frontend/admin/admin.js', root), 'utf8');
+  assert.match(admin, /Billing control center/);
+  assert.match(admin, /ESTIMATED GROSS MRR/);
+  assert.match(admin, /PAST DUE/);
+  assert.match(admin, /hacplus-admin-billing/);
+  assert.match(admin, /cancel_now/);
+  assert.match(admin, /extend_trial/);
+});
