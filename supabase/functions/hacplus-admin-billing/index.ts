@@ -27,6 +27,18 @@ async function stripePost(path: string, params: URLSearchParams) {
   }
   return result;
 }
+async function stripeDelete(path: string) {
+  const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${env("STRIPE_SECRET_KEY")}` },
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    console.error("Admin Stripe cancellation failed", response.status, result?.error?.type ?? "unknown");
+    throw new Error("Stripe could not complete the requested action.");
+  }
+  return result;
+}
 function date(value: unknown) {
   if (typeof value !== "number" || value <= 0) return null;
   return new Date(value * 1000).toISOString();
@@ -75,7 +87,7 @@ Deno.serve(async (req: Request) => {
         has_billing_account: customerIds.has(String(row.student_id ?? "")),
       })) });
     }
-    if (!["cancel", "resume_cancel", "portal"].includes(action) || typeof body.id !== "string") {
+    if (!["cancel", "cancel_now", "resume_cancel", "extend_trial", "portal"].includes(action) || typeof body.id !== "string") {
       return json(req, { ok: false, error: "Unknown subscription action." }, 400);
     }
     if (action !== "portal" && !["owner", "admin"].includes(admin.role)) {
@@ -98,11 +110,40 @@ Deno.serve(async (req: Request) => {
       return json(req, { ok: true, url: portal.url });
     }
     if (!row.stripe_subscription_id) return json(req, { ok: false, error: "This record has no Stripe subscription." }, 409);
-    if (action === "cancel" && !["active", "trialing"].includes(row.status)) return json(req, { ok: false, error: "Only active or trial subscriptions can be scheduled for cancellation." }, 409);
+    if (action === "extend_trial") {
+      const days = Number(body.days);
+      if (![7, 14, 30].includes(days)) return json(req, { ok: false, error: "Choose a 7, 14, or 30 day trial extension." }, 400);
+      if (row.status !== "trialing") return json(req, { ok: false, error: "Only an active free trial can be extended." }, 409);
+      const { data: current, error: currentError } = await service.from("hacplus_subscriptions")
+        .select("trial_end").eq("id", row.id).maybeSingle();
+      if (currentError) throw currentError;
+      const currentEnd = current?.trial_end ? Math.floor(new Date(current.trial_end).getTime() / 1000) : 0;
+      if (!currentEnd || !Number.isFinite(currentEnd)) return json(req, { ok: false, error: "The current trial end date is unavailable." }, 409);
+      const newEnd = currentEnd + days * 86400;
+      const updated = await stripePost(`subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
+        new URLSearchParams({ trial_end: String(newEnd), proration_behavior: "none" }));
+      const { error: saveError } = await service.from("hacplus_subscriptions").update({
+        trial_end: date(updated.trial_end), current_period_end: date(updated.current_period_end), updated_at: new Date().toISOString(),
+      }).eq("id", row.id);
+      if (saveError) throw saveError;
+      const { error: auditError } = await service.from("hacplus_events").insert({
+        event_type: "admin_action", actor_email: email, student_id: row.student_id,
+        metadata: { action: "subscription_trial_extended", days, subscription_ref: String(row.id).slice(0, 8) },
+        created_at: new Date().toISOString(),
+      });
+      if (auditError) console.error("Admin subscription audit write failed");
+      return json(req, { ok: true, trial_end: date(updated.trial_end) });
+    }
+    if (action === "cancel" && !["active", "trialing"].includes(row.status)) return json(req, { ok: false, error: "Only active or trial subscriptions can be canceled." }, 409);
+    if (action === "cancel_now" && !["active", "trialing"].includes(row.status)) return json(req, { ok: false, error: "Only active or trial subscriptions can be canceled." }, 409);
+    if (action === "resume_cancel" && row.cancel_at_period_end !== true) return json(req, { ok: false, error: "This subscription has no scheduled cancellation." }, 409);
     const cancelAtPeriodEnd = action === "cancel";
-    const updated = await stripePost(`subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
-      new URLSearchParams({ cancel_at_period_end: String(cancelAtPeriodEnd) }));
+    const updated = action === "cancel_now"
+      ? await stripeDelete(`subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`)
+      : await stripePost(`subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
+        new URLSearchParams({ cancel_at_period_end: String(cancelAtPeriodEnd) }));
     const patch = {
+      status: updated.status ?? row.status,
       cancel_at_period_end: updated.cancel_at_period_end === true,
       current_period_end: date(updated.current_period_end),
       trial_end: date(updated.trial_end),
@@ -112,15 +153,16 @@ Deno.serve(async (req: Request) => {
     };
     const { error: saveError } = await service.from("hacplus_subscriptions").update(patch).eq("id", row.id);
     if (saveError) throw saveError;
+    const auditAction = action === "cancel_now" ? "subscription_canceled_immediately" : cancelAtPeriodEnd ? "subscription_cancel_at_period_end" : "subscription_resume";
     const { error: auditError } = await service.from("hacplus_events").insert({
       event_type: "admin_action",
       actor_email: email,
       student_id: row.student_id,
-      metadata: { action: cancelAtPeriodEnd ? "subscription_cancel_at_period_end" : "subscription_resume", subscription_ref: String(row.id).slice(0, 8) },
+      metadata: { action: auditAction, subscription_ref: String(row.id).slice(0, 8) },
       created_at: new Date().toISOString(),
     });
     if (auditError) console.error("Admin subscription audit write failed");
-    return json(req, { ok: true, cancel_at_period_end: patch.cancel_at_period_end });
+    return json(req, { ok: true, cancel_at_period_end: patch.cancel_at_period_end, status: patch.status });
   } catch (error) {
     console.error("Admin billing request failed", error instanceof Error ? error.message : "unknown");
     return json(req, { ok: false, error: error instanceof Error ? error.message : "Subscription request failed." }, 500);
