@@ -12,7 +12,8 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 - [x] Fix the original HAC demographics parser to stop paid-hours extraction at the numeric value, excluding trailing Lottery Results / page scripts; deployed `hac-fetch` v42 and added a regression test.
 - [x] Replace prompt-based goal setting with an in-app goal dialog, presets (75 FMS / 100 FAS / 150 Competitive Commitment), and custom goal entry.
 - [x] Keep the 100-hour default and progress toward the volunteer-hour goal.
-- [x] Fix goal-save to rerender the Home view where the Community Service card lives.
+- [x] Fix goal-save to rerender the existing Attendance tab instead of navigating Home.
+- [x] Add a Remove goal action that clears the custom goal and restores the 100-hour default.
 - [ ] Verify the actual volunteer and paid totals against a fresh authenticated HAC sync (requires live browser session).
 - [ ] Verify progress delta after a second HAC sync; HAC only exposes totals, not individual hour-entry timestamps.
 
@@ -22,10 +23,16 @@ Status key: **DONE IN CODE** = implementation committed but still needs a passin
 ## 3. Settings appearance and behavior
 - [x] Redesign all `.hac-toggle` switches as compact, animated, accessible blue iOS-style controls, including focus and reduced-motion states.
 - [x] Restyle the Font selector to match the dark HAC+ theme.
+- [x] Replace the oversized toggle geometry with a globally scoped compact switch that applies to Settings rows and nested settings controls.
+- [x] Add seven premium font families (Inter, Manrope, DM Sans, Space Grotesk, Outfit, Nunito, Lora); system default remains free.
+- [x] Gate premium font selection and custom grade-color editing behind Premium entitlement.
+- [x] Persist accent color on both live color-picker input and final change events.
+- [x] Keep theme selection on the Themes screen and add a Reset theme to default action.
+- [x] Apply theme palette tokens to the full page canvas/background, not only cards and overlays.
 - [x] Stop notification toggles from rerendering/navigating away after a click.
 - [x] Keep a settings subpage history stack so Back returns to the page that opened it.
 - [ ] Implement actual Face ID/passkey registration and verified unlock. The switch is intentionally left off and the Security page explains that secure enrollment is not yet available; no fake biometric protection is enabled.
-- [ ] Verify every toggle across every Settings subsection on mobile and desktop.
+- [ ] Verify every toggle across every Settings subsection on mobile and desktop; automated CSS/code changes are committed, visual confirmation remains pending.
 
 ## 4. Billing and Premium
 - [x] Add the missing server-side Stripe GET helper that caused `stripeGet is not defined`.
