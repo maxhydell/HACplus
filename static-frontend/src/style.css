@@ -1800,3 +1800,16 @@ html[data-hac-theme="forest"]{--hac-app-a:#65c69b;--hac-panel:#142b25;--hac-pane
 .hac-app-view .hac-premium-checkout-card{padding-bottom:26px!important}
 .hac-app-view .hac-embedded-checkout{padding:14px!important;margin-bottom:12px!important;border-radius:18px!important}
 @media(prefers-reduced-motion:reduce){.hac-app-view .hac-toggle,.hac-app-view .hac-toggle i{transition:none!important}}
+
+/* Referral and course-row polish */
+.hac-app-view .hac-referral-progress{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;margin:18px 0 10px!important}
+.hac-app-view .hac-referral-progress-track{width:100%!important;max-width:none!important;height:11px!important;margin:0!important;flex:none!important}
+.hac-app-view .hac-referral-copy{width:44px!important;height:44px!important;min-width:44px!important;display:grid!important;place-items:center!important;padding:0!important;border:1px solid rgba(133,163,205,.32)!important;border-radius:13px!important;background:rgba(37,56,82,.8)!important;color:#c8d9f8!important}
+.hac-app-view .hac-referral-copy svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hac-app-view .hac-course-delete-wrap{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+.hac-app-view .hac-course-row.is-revealed .hac-course-delete-wrap{visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+.hac-app-view .hac-premium-member-card{overflow:hidden!important;min-width:0!important}
+.hac-app-view .hac-premium-enrollment{position:relative;z-index:1;min-width:0}
+.hac-app-view .hac-premium-member-card+.hac-premium-enrollment{margin-top:14px!important}
+.hac-app-view .hac-premium-checkout-card{position:relative;z-index:1;overflow:hidden;padding:18px 18px 30px!important}
+.hac-app-view .hac-embedded-checkout iframe{display:block!important;width:100%!important;max-width:100%!important;min-height:560px!important}
