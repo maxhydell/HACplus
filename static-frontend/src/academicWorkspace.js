@@ -322,7 +322,8 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
     const groups=[['Student information',row('Name',d.name||studentName)+row('Student ID',formatStudentId(d.studentId||studentId))+row('Birth date',d.birthDate)+row('Grade',d.grade)+row('Gender',d.gender)+row('Language',d.language)],['School information',row('Building',d.building)+row('House / Team',d.houseTeam)+row('Counselor',d.counselor)+row('Calendar',d.calendar)],['Community service',row('Volunteer hours',d.volunteerHours)+row('Paid hours',d.paidHours)]];
     panel.innerHTML=back+heading('HAC PROFILE','Account Info','Student information from Home Access Center')+groups.map(([t,b])=>section(t,b)).join('')+(d.available?'<p class="hac-settings-note">Synced from your HAC student profile.</p>':'<p class="hac-settings-note">Demographic details will appear after the HAC demographic parser is connected.</p>');
    }else panel.innerHTML=back+(pages[key]||'');
-   if (key === 'premium' || key === 'billing') refreshPremiumStatus(new URLSearchParams(location.search).get('checkout') === 'success' ? 12 : 1);\n   if (key === 'billing') loadBillingData();
+   if (key === 'premium' || key === 'billing') refreshPremiumStatus(new URLSearchParams(location.search).get('checkout') === 'success' ? 12 : 1);
+   if (key === 'billing') loadBillingData();
    return;
   }
   if(b.hasAttribute('data-settings-back')){show('settings');return;}
