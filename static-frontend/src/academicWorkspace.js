@@ -145,7 +145,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  function showPremiumUpsell(feature){
   panel.querySelector('[data-premium-upsell]')?.remove();
   const wrap=document.createElement('div');wrap.className='hac-service-goal-dialog';wrap.dataset.premiumUpsell='true';
-  wrap.innerHTML='<div class="hac-service-goal-modal" role="dialog" aria-modal="true" aria-labelledby="hac-premium-upsell-title"><h3 id="hac-premium-upsell-title">Unlock '+esc(feature)+'</h3><p>You’re not a Premium member yet. Subscribe to Premium or start your free trial to use this feature.</p><div class="hac-service-goal-actions"><button type="button" data-upsell-close>Not now</button><button type="button" data-upsell-premium>Explore Premium</button></div></div>';
+  wrap.innerHTML='<div class="hac-service-goal-modal" role="dialog" aria-modal="true" aria-labelledby="hac-premium-upsell-title"><h3 id="hac-premium-upsell-title">Unlock '+esc(feature)+'</h3><p>You’re not a Premium member yet. Subscribe or start your free trial, or use a one-time rewarded ad when ads become available.</p><div class="hac-service-goal-actions"><button type="button" data-upsell-close>Not now</button><button type="button" data-rewarded-ad-coming-soon disabled aria-disabled="true">Watch an ad · Coming soon</button><button type="button" data-upsell-premium>Explore Premium</button></div></div>';
   panel.append(wrap);
  }
  function celebratePremiumCheckout() {
