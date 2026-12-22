@@ -567,8 +567,12 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
  const referralFromUrl=new URLSearchParams(location.search).get('ref');
  if(referralFromUrl&&/^HAC[A-Z0-9]{6,10}$/i.test(referralFromUrl)){write('hacplus.pending-referral.v1',referralFromUrl.toUpperCase());}
  if(read('hacplus.pending-referral.v1',''))loadReferralData();
- const checkoutReturn = new URLSearchParams(location.search).get('checkout')==='success';
- const billingReturn = new URLSearchParams(location.search).has('billing') || checkoutReturn;
+ const returnParams = new URLSearchParams(location.search);
+ const checkoutReturn = returnParams.get('checkout')==='success';
+ const checkoutSession = returnParams.get('session_id') || '';
+ let checkoutAlreadyPresented = false;
+ if(checkoutReturn && checkoutSession){try{checkoutAlreadyPresented=sessionStorage.getItem('hacplus.premium-celebrated.'+checkoutSession)==='1';}catch{}}
+ const billingReturn = (returnParams.has('billing') || checkoutReturn) && !checkoutAlreadyPresented;
  if (billingReturn) {
   show('settings');
   panel.querySelector('[data-settings-page="premium"]')?.click();
