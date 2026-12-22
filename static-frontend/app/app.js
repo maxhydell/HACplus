@@ -14,6 +14,38 @@ document.querySelector('#app').innerHTML=`
 <section class="final-cta"><div class="eyebrow">READY WHEN YOU ARE</div><h2>Make your grades<br><em>make sense.</em></h2><a class="primary" href="${appUrl}">Open HAC+ <span>↗</span></a></section></main>
 <footer><a class="brand" href="${base}"><span class="brand-mark">H<span>+</span></span><b>HAC<span>+</span></b></a><span>School, simplified.</span><a href="${base}admin/">Admin ↗</a><small>© ${new Date().getFullYear()} HAC+</small></footer>`;
 
+
+function safeOfferText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const campaignSlug=new URLSearchParams(location.search).get('offer');
+if(campaignSlug){
+ const mount=document.querySelector('#app');
+ mount.innerHTML='<main class="offer-loading"><span class="offer-brand">HAC<span>+</span></span><div class="offer-spinner"></div><p>Preparing your personal HAC+ offer…</p></main>';
+ fetch('https://bxwjrorpvgvuhmbevnnq.supabase.co/functions/v1/hacplus-offer',{
+  method:'POST',headers:{'Content-Type':'application/json','apikey':import.meta.env.VITE_SUPABASE_ANON_KEY||''},
+  body:JSON.stringify({slug:campaignSlug}),credentials:'omit',cache:'no-store'
+ }).then(async response=>{const data=await response.json();if(!response.ok||!data?.ok)throw new Error(data?.error||'This offer is unavailable.');return data.offer;})
+ .then(offer=>{
+  const value=offer.offer_type==='trial'?offer.trial_days+' days of Premium free':offer.discount_percent+'% off your first Premium payment';
+  const expiry=offer.expires_at?'Offer ends '+new Date(offer.expires_at).toLocaleDateString():'A limited personalized offer';
+  mount.innerHTML=`<main class="offer-page"><header class="offer-nav"><a class="brand" href="${base}"><span class="brand-mark">H<span>+</span></span><b>HAC<span>+</span></b></a><span>PERSONAL INVITATION</span></header><section class="offer-hero"><div class="eyebrow"><i></i> A PERSONAL HAC+ INVITATION</div><div class="offer-mark">✦</div><span class="offer-chip">EXCLUSIVE PREMIUM OFFER</span><h1>${safeOfferText(offer.headline)}</h1><p class="offer-greeting">Prepared for <strong>${safeOfferText(offer.display_name)}</strong></p><p class="offer-description">${safeOfferText(offer.description||'Get a clearer view of your grades, courses, GPA and academic goals with HAC+ Premium.')}</p><div class="offer-value"><small>YOUR PERSONAL OFFER</small><strong>${safeOfferText(value)}</strong><span>${safeOfferText(expiry)}</span></div><ul class="offer-benefits"><li>Advanced grade analytics and GPA insights</li><li>Grade predictions and what-if calculators</li><li>Premium themes, fonts and customization</li><li>Attendance insights and planning tools</li></ul><a class="primary offer-cta" href="${base}?offer=${encodeURIComponent(offer.slug)}">Claim my offer <span>↗</span></a><small class="offer-footnote">Your offer is applied automatically during secure HAC+ Premium checkout. No promo code needed.</small></section><footer class="offer-footer">HAC+ · Your school, simplified.</footer></main>`;
+ })
+ .catch(error=>{mount.innerHTML='<main class="offer-loading"><span class="offer-brand">HAC<span>+</span></span><h1>This offer is unavailable.</h1><p>'+safeOfferText(error.message)+'</p><a class="primary" href="'+base+'">Visit HAC+ ↗</a></main>';});
+}
+const isIPhone=/iPhone|iPod/i.test(navigator.userAgent)&&!window.navigator.standalone&&!window.matchMedia('(display-mode: standalone)').matches;
+if(isIPhone&&!campaignSlug){
+ const heroActions=document.querySelector('.hero-actions');
+ if(heroActions){
+  const install=document.createElement('button');install.className='ios-install-link';install.type='button';install.textContent='Add HAC+ to your iPhone';
+  heroActions.insertAdjacentElement('afterend',install);
+  const dialog=document.createElement('div');dialog.className='ios-install-dialog';dialog.hidden=true;dialog.innerHTML='<div class="ios-install-backdrop"></div><section class="ios-install-card" role="dialog" aria-modal="true" aria-labelledby="ios-install-title"><button class="ios-install-close" type="button" aria-label="Close">×</button><span class="offer-chip">IPHONE QUICK SETUP</span><h2 id="ios-install-title">Make HAC+ an app on your iPhone.</h2><p>Follow these steps in Safari to add HAC+ to your Home Screen. It will open like an app, without the browser address bar.</p><ol><li><b>Open HAC+</b><span>Tap the button below to open your grade dashboard first.</span></li><li><b>Tap Share</b><span>In Safari, tap the Share icon at the bottom of the screen.</span></li><li><b>Add to Home Screen</b><span>Scroll down, choose “Add to Home Screen,” then tap “Add.” If shown, turn on “Open as Web App.”</span></li></ol><a class="primary ios-open-app" href="'+base+'">Open HAC+ <span>↗</span></a><small>Tip: If you are not in Safari, open this page in Safari first.</small></section>';
+  document.body.append(dialog);
+  const close=()=>{dialog.hidden=true;document.body.classList.remove('ios-install-open')};
+  install.addEventListener('click',()=>{dialog.hidden=false;document.body.classList.add('ios-install-open')});
+  dialog.querySelector('.ios-install-close').addEventListener('click',close);
+  dialog.querySelector('.ios-install-backdrop').addEventListener('click',close);
+ }
+}
+
 const pageViewKey='hacplus.pageview.'+location.pathname;
 if(!sessionStorage.getItem(pageViewKey)){
  sessionStorage.setItem(pageViewKey,'1');
