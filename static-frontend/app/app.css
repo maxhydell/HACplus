@@ -76,3 +76,24 @@ body.ios-install-open{overflow:hidden}
 .privacy-mark img{display:block;width:100%;height:100%;object-fit:cover}
 @media(max-width:900px){.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.install-guide{grid-template-columns:1fr;gap:30px}}
 @media(max-width:560px){.feature-grid{grid-template-columns:1fr}.feature-card.feature-large{grid-column:auto}.install-guide{padding-top:75px}.install-step{padding:18px;grid-template-columns:34px 1fr}.step-number{width:30px;height:30px}}
+
+/* Expanded HAC+ landing-page feature and install presentation */
+.nav nav{gap:clamp(12px,2.2vw,30px)}
+.feature-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.feature-card{min-height:285px;display:flex;flex-direction:column}
+.feature-card p{max-width:42ch}
+.feature-card .mini-list{display:grid;gap:0;margin-top:auto;padding-top:20px}
+.mini-list span{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff12;color:var(--muted);font-size:10px}
+.mini-list b{color:var(--teal)}
+.gpa-preview{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:22px}
+.gpa-preview strong{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#1b3858;color:var(--blue);font-size:13px}
+.gpa-preview b{color:#c5d2e0;font-size:11px}
+.privacy-mark{position:relative;background:linear-gradient(145deg,#14283b,#0c1827);box-shadow:0 0 70px #18b8a51a}
+.privacy-logo-h{font-size:58px;line-height:1;font-weight:900;letter-spacing:-.09em;color:#f4f7fc}
+.privacy-logo-plus{position:absolute;top:19px;right:20px;color:var(--teal);font-size:27px;font-weight:900;line-height:1}
+.install-guide .section-intro>p{max-width:440px}
+.install-step ol{padding-left:20px}
+.install-step li{padding:3px 0}
+.install-step b{color:#f4f7fc}
+@media(max-width:900px){.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.feature-grid{grid-template-columns:1fr}.nav nav{display:none}}
