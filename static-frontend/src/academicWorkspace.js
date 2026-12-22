@@ -158,7 +158,11 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   try{
    const data=await referralRequest(pending?'attribute':'summary',pending?{referral_code:pending}:{});
    if(data.code){write('hacplus.referral-code.v1',data.code);if(codeNode)codeNode.textContent=data.code;}
-   if(pending)write('hacplus.pending-referral.v1','');
+   if(pending){
+    write('hacplus.pending-referral.v1','');
+    const entitlement=await billingRequest('status');
+    premiumEntitled=entitlement.premium===true;
+   }
    const count=Number(data.qualified_referrals||0),progress=Number(data.milestone_progress||0);
    if(titleNode)titleNode.textContent=count+' successful referral'+(count===1?'':'s')+' · '+progress+'/3 toward your next 90-day reward';
    if(fillNode)fillNode.style.width=(progress/3*100)+'%';
