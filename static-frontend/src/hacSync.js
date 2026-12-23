@@ -68,6 +68,7 @@ export function toSnapshot(result) {
       },
       percentage: toMetric(a?.percentage),
       weightedScore: toMetric(a?.weightedScore, { allowCode: true }),
+      weightedTotalPoints: toMetric(a?.weightedTotalPoints, { allowCode: true }),
       weight: toMetric(a?.weight)
     }))
   }));

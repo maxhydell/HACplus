@@ -337,11 +337,32 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    const simulationItems=courseItems.concat(predictionAdds.filter(a=>a.course===c.name));
    const gradeData=a=>{
     const saved=predictionOverrides.get(stableId(a));
-    let earned=saved?saved.earned:Number(val(a.score?.earned??a.earned));
-    let possible=saved?saved.possible:Number(val(a.score?.possible??a.possible));
-    const pct=Number(val(a.percentage??a.percent));
-    if((!Number.isFinite(earned)||!Number.isFinite(possible)||possible<=0)&&Number.isFinite(pct)){earned=pct;possible=100;}
-    return {earned,possible,pct:Number.isFinite(earned)&&Number.isFinite(possible)&&possible>0?100*earned/possible:null};
+    const weightRaw=val(a.weight),weight=weightRaw==null?1:Number(weightRaw);
+    const multiplier=Number.isFinite(weight)?Math.max(0,weight):1;
+    const pctRaw=val(a.percentage??a.percent);
+    const pct=pctRaw==null||pctRaw===''?NaN:Number(pctRaw);
+    const rawEarnedValue=val(a.score?.earned??a.earned),rawPossibleValue=val(a.score?.possible??a.possible);
+    const rawEarned=rawEarnedValue==null||rawEarnedValue===''?NaN:Number(rawEarnedValue);
+    const rawPossible=rawPossibleValue==null||rawPossibleValue===''?NaN:Number(rawPossibleValue);
+    const weightedEarnedValue=val(a.weightedScore),weightedPossibleValue=val(a.weightedTotalPoints);
+    const hacWeightedEarned=weightedEarnedValue==null||weightedEarnedValue===''?NaN:Number(weightedEarnedValue);
+    const hacWeightedPossible=weightedPossibleValue==null||weightedPossibleValue===''?NaN:Number(weightedPossibleValue);
+    // HAC Weight=0 means dropped/exempt: retain the visible assignment score,
+    // but give it zero possible/earned points so it cannot affect averages.
+    if(multiplier===0)return {earned:0,possible:0,pct:Number.isFinite(pct)?pct:Number.isFinite(rawEarned)&&rawPossible>0?100*rawEarned/rawPossible:null};
+    const earned=saved?saved.earned*multiplier:
+      Number.isFinite(hacWeightedEarned)?hacWeightedEarned:
+      Number.isFinite(rawEarned)?rawEarned*multiplier:NaN;
+    let possible=saved?saved.possible*multiplier:
+      Number.isFinite(hacWeightedPossible)?hacWeightedPossible:
+      Number.isFinite(rawPossible)?rawPossible*multiplier:NaN;
+    let effectiveEarned=earned;
+    if((!Number.isFinite(effectiveEarned)||!Number.isFinite(possible)||possible<=0)&&Number.isFinite(pct)){
+      effectiveEarned=pct*multiplier;possible=100*multiplier;
+    }
+    const displayPct=Number.isFinite(pct)?pct:
+      Number.isFinite(rawEarned)&&Number.isFinite(rawPossible)&&rawPossible>0?100*rawEarned/rawPossible:null;
+    return {earned:effectiveEarned,possible,pct:displayPct??(possible>0?100*effectiveEarned/possible:null)};
    };
    // Quarter navigation must drive BOTH the assignment lists and every displayed average.
    const qitems=simulationItems.filter(a=>quarterOf(a)===selectedQuarter).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
@@ -361,7 +382,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
     return '<article class="hac-detail-assignment"><div class="hac-detail-assignment-copy"><b>'+esc(displayCourseName(a.name||'Untitled assignment'))+'</b><small>'+esc(dateValue(a)||'No date')+(predictionAdds.includes(a)?' · PREDICTED':'')+'</small></div>'+gradeMarkup+'</article>';
    };
    const updated=snapshot?.source_checked_at?new Date(snapshot.source_checked_at).toLocaleDateString():'Unavailable';
-   panel.innerHTML='<button class="hac-app-back" data-back>‹ All courses</button><header class="hac-detail-hero"><span class="hac-detail-course-name">'+esc(displayCourseName(c.name))+'</span><small>Last updated: '+esc(updated)+'</small><strong>'+ (simulatedTotal==null?'—':formatGrade(simulatedTotal))+'</strong><button type="button" class="hac-detail-predict-button '+(predictionMode?'is-active':'')+'" data-predict>'+(predictionMode?'Done':'Predict ✎')+'</button>'+(predictionMode?'<small class="hac-predict-mode-hint">Prediction mode · Tap any grade to edit it</small>':'')+'</header><section class="hac-detail-category-grid"><article class="hac-detail-category-card"><div class="hac-detail-category-copy"><h2 class="hac-welcome-shimmer">Summative Assessment</h2><small>Weight: 70.0</small></div><strong class="summative"'+gradeColorStyle(categoryValue('summative'))+'>'+esc(categoryGrade('summative'))+'</strong></article><article class="hac-detail-category-card"><div class="hac-detail-category-copy"><h2 class="hac-welcome-shimmer">Formative Assessment</h2><small>Weight: 30.0</small></div><strong class="formative"'+gradeColorStyle(categoryValue('formative'))+'>'+esc(categoryGrade('formative'))+'</strong></article></section><div class="hac-quarter-control" aria-label="Quarter navigation"><button type="button" data-quarter="-1" aria-label="Previous quarter"><span aria-hidden="true">‹</span></button><strong>Quarter '+selectedQuarter+'</strong><button type="button" data-quarter="1" aria-label="Next quarter"><span aria-hidden="true">›</span></button></div><p class="hac-quarter-hint">Swipe left for the next quarter · swipe right for the previous quarter.</p><section class="hac-app-section hac-detail-assignment-section"><h2>Summative Assessments</h2>'+(summative.length?summative.map(detailAssignment).join(''):'<p class="hac-app-empty">No summative assessments this quarter.</p>')+'</section><section class="hac-app-section hac-detail-assignment-section"><h2>Formative Assessments</h2>'+(formative.length?formative.map(detailAssignment).join(''):'<p class="hac-app-empty">No formative assessments this quarter.</p>')+'</section>'+(other.length?'<section class="hac-app-section hac-detail-assignment-section"><h2>Other assignments</h2>'+other.map(detailAssignment).join('')+'</section>':'')+(predictionMode?'<button type="button" class="hac-predict-fab" data-add-predicted aria-label="Add predicted assignment">+</button>':'');
+   panel.innerHTML='<button class="hac-app-back" data-back>‹ All courses</button><header class="hac-detail-hero"><span class="hac-detail-course-name">'+esc(displayCourseName(c.name))+'</span><small>Last updated: '+esc(updated)+'</small><strong>'+ (simulatedTotal==null?'—':formatGrade(simulatedTotal))+'</strong><button type="button" class="hac-detail-predict-button '+(predictionMode?'is-active':'')+'" data-predict>'+(predictionMode?'Done':'Predict ✎')+'</button>'+(predictionMode?'<small class="hac-predict-mode-hint">Prediction mode · Tap any grade to edit it</small>':'')+'</header><section class="hac-detail-category-grid"><article class="hac-detail-category-card"><div class="hac-detail-category-copy"><h2 class="hac-welcome-shimmer">Summative Assessment</h2><small>Weight: '+(Number.isFinite(Number(c.weights?.summative))?Number(c.weights.summative).toFixed(1):'—')+'</small></div><strong class="summative"'+gradeColorStyle(categoryValue('summative'))+'>'+esc(categoryGrade('summative'))+'</strong></article><article class="hac-detail-category-card"><div class="hac-detail-category-copy"><h2 class="hac-welcome-shimmer">Formative Assessment</h2><small>Weight: '+(Number.isFinite(Number(c.weights?.formative))?Number(c.weights.formative).toFixed(1):'—')+'</small></div><strong class="formative"'+gradeColorStyle(categoryValue('formative'))+'>'+esc(categoryGrade('formative'))+'</strong></article></section><div class="hac-quarter-control" aria-label="Quarter navigation"><button type="button" data-quarter="-1" aria-label="Previous quarter"><span aria-hidden="true">‹</span></button><strong>Quarter '+selectedQuarter+'</strong><button type="button" data-quarter="1" aria-label="Next quarter"><span aria-hidden="true">›</span></button></div><p class="hac-quarter-hint">Swipe left for the next quarter · swipe right for the previous quarter.</p><section class="hac-app-section hac-detail-assignment-section"><h2>Summative Assessments</h2>'+(summative.length?summative.map(detailAssignment).join(''):'<p class="hac-app-empty">No summative assessments this quarter.</p>')+'</section><section class="hac-app-section hac-detail-assignment-section"><h2>Formative Assessments</h2>'+(formative.length?formative.map(detailAssignment).join(''):'<p class="hac-app-empty">No formative assessments this quarter.</p>')+'</section>'+(other.length?'<section class="hac-app-section hac-detail-assignment-section"><h2>Other assignments</h2>'+other.map(detailAssignment).join('')+'</section>':'')+(predictionMode?'<button type="button" class="hac-predict-fab" data-add-predicted aria-label="Add predicted assignment">+</button>':'');
   }
   if(tab==='calendar'){
    const attendance=Array.isArray(snapshot?.attendance)?snapshot.attendance:[];

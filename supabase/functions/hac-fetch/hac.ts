@@ -204,6 +204,7 @@ export type Assignment = {
   totalPoints: Measure;
   percentage: Measure; // as displayed by HAC, never computed here
   weightedScore?: Measure;
+  weightedTotalPoints?: Measure;
   weight?: Measure;
 };
 export type Course = {
@@ -566,8 +567,30 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
     for (const row of tableRows) {
       const cells = row.querySelectorAll("th,td");
       if (!cells.length) continue;
+      const rowHeaders = cells.map(cell => normalize(cell.text));
+      // HAC publishes a separate category summary table. Read its actual
+      // category weights instead of assuming a 70/30 split in the frontend.
+      if (rowHeaders.some(x => x === "category") && rowHeaders.some(x => x.includes("category weight"))) {
+        const categoryIndex = rowHeaders.findIndex(x => x === "category");
+        const weightIndex = rowHeaders.findIndex(x => x.includes("category weight"));
+        for (const summaryRow of tableRows.slice(tableRows.indexOf(row) + 1)) {
+          const summaryCells = summaryRow.querySelectorAll("th,td");
+          if (summaryCells.length <= Math.max(categoryIndex, weightIndex)) continue;
+          const label = clean(summaryCells[categoryIndex]?.text);
+          const weight = measure(summaryCells[weightIndex]?.text);
+          if (!label || weight.kind !== "numeric" || weight.value === null) continue;
+          const course = coursesByName.get(courseKey(activeCourse));
+          if (!course) continue;
+          const key = normalize(label);
+          course.weights[key] = weight.value;
+          if (/^(fa\b|formative)/i.test(key)) course.weights.formative = weight.value;
+          if (/^(sa\b|summative)/i.test(key)) course.weights.summative = weight.value;
+        }
+        activeHeaders = [];
+        continue;
+      }
       if (headerRow(cells)) {
-        activeHeaders = cells.map(cell => normalize(cell.text));
+        activeHeaders = rowHeaders;
         console.info("[HACplus assignments] classwork table", { course: activeCourse, headers: activeHeaders });
         continue;
       }
@@ -594,6 +617,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
         totalPoints: measure(cell(["total points", "points possible"])),
         percentage: measure(cell(["percentage", "percent"])),
         weightedScore: measure(cell(["weighted score"])),
+        weightedTotalPoints: measure(cell(["weighted total points"])),
         weight: measure(cell(["weight"])),
       });
     }
@@ -618,6 +642,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       average: course.average,
       assignmentCount: sorted.length,
       assignments: sorted.slice(0, Math.max(1, recentLimit)),
+      weights: course.weights,
     };
   });
 
