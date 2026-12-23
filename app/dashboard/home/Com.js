@@ -631,8 +631,10 @@ function Com({ params }) {
               ? allData.assignmentData
                   .slice(1)
                   .map((e, i) => {
-                    const original = data?.assignmentData?.[i + 1];
-                    const isNew = !original || (e[10] && original[10] !== e[10]);
+                    const original = data?.assignmentData?.find(
+                      (row) => e[10] && row[10] && String(row[10]) === String(e[10])
+                    ) || (!e[10] ? data?.assignmentData?.[i + 1] : null);
+                    const isNew = !original;
                     const isEdited = isNew || (original && (e[4] !== original[4] || e[2] !== original[2]));
                     return (
                     <AssignmentItem
