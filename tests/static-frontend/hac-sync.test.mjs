@@ -15,6 +15,10 @@ const fake = {
     {
       name: 'Fictional Course', average: { raw: '91.5', value: 91.5, kind: 'numeric' }, assignmentCount: 3,
       weights: { formative: 30, summative: 70 },
+      categorySummary: {
+        formative: { average: { raw: '97.06%', value: 97.06, kind: 'numeric' }, weight: { raw: '30.00', value: 30, kind: 'numeric' } },
+        summative: { average: { raw: '97.14%', value: 97.14, kind: 'numeric' }, weight: { raw: '70.00', value: 70, kind: 'numeric' } }
+      },
       assignments: [
         { name: 'A', category: 'Tests', score: { raw: '18', value: 18, kind: 'numeric' }, totalPoints: { raw: '20', value: 20, kind: 'numeric' }, weightedScore: { raw: '9', value: 9, kind: 'numeric' }, weightedTotalPoints: { raw: '10', value: 10, kind: 'numeric' }, weight: { raw: '0.5', value: 0.5, kind: 'numeric' } },
         { name: 'B', category: 'Quizzes', score: { raw: 'M', value: null, kind: 'code' }, totalPoints: { raw: '10', value: 10, kind: 'numeric' } },
@@ -50,6 +54,8 @@ test('snapshot mapping keeps missing grades missing and invents no weights', () 
   assert.equal(s.courses[0].grade.value, 91.5);
   assert.equal(s.courses[1].grade.provenance, 'missing');
   assert.deepEqual(s.courses[0].weights, { formative: 30, summative: 70 });
+  assert.equal(s.courses[0].categorySummary.formative.average.value, 97.06);
+  assert.equal(s.courses[0].categorySummary.summative.average.value, 97.14);
   assert.equal(s.courses[0].assignments[0].weightedScore.value, 9);
   assert.equal(s.courses[0].assignments[0].weightedTotalPoints.value, 10);
   assert.equal(s.courses[0].assignments[0].weight.value, 0.5);

@@ -56,6 +56,7 @@ export function toSnapshot(result) {
     name: String(course?.name || ''),
     grade: toMetric(course?.average),
     ...(course?.weights && typeof course.weights === 'object' ? { weights: course.weights } : {}),
+    ...(course?.categorySummary && typeof course.categorySummary === 'object' ? { categorySummary: course.categorySummary } : {}),
     assignments: (Array.isArray(course?.assignments) ? course.assignments : []).map((a, ai) => ({
       id: `hac-${ci}-${ai}`,
       name: String(a?.name || ''),

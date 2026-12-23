@@ -213,7 +213,76 @@ export type Course = {
   assignmentCount: number;
   assignments: Assignment[];
   weights?: Record<string, number>;
+  categorySummary?: Record<string, { average: Measure; weight: Measure; studentPoints: Measure; maximumPoints: Measure; categoryPoints: Measure }>;
+  gradeBreakdown?: {
+    available: boolean;
+    formative: { label: string; average: number | null; weight: number | null; assignments: number };
+    summative: { label: string; average: number | null; weight: number | null; assignments: number };
+    calculatedAverage: number | null;
+    sourceAverage: Measure;
+    difference: number | null;
+    note: string;
+  };
 };
+
+type GradeBucket = { earned: number; possible: number; count: number };
+
+function calculateGradeBreakdown(assignments: Assignment[], sourceAverage: Measure, weights: Record<string, number>) {
+  const formative: GradeBucket = { earned: 0, possible: 0, count: 0 };
+  const summative: GradeBucket = { earned: 0, possible: 0, count: 0 };
+  for (const assignment of assignments) {
+    const category = normalizeCategory(assignment.category);
+    const bucket = /^(fa\\b|formative)/i.test(category) ? formative
+      : /^(sa\\b|summative)/i.test(category) ? summative
+      : null;
+    if (!bucket) continue;
+    const multiplier = assignment.weight?.value ?? 1;
+    if (multiplier <= 0) continue; // HAC Weight=0 is dropped/exempt work.
+    const earned = assignment.weightedScore?.value ??
+      (assignment.score.value === null ? null : assignment.score.value * multiplier);
+    const possible = assignment.weightedTotalPoints?.value ??
+      (assignment.totalPoints.value === null ? null : assignment.totalPoints.value * multiplier);
+    if (earned === null || possible === null || possible <= 0) continue;
+    bucket.earned += earned;
+    bucket.possible += possible;
+    bucket.count += 1;
+  }
+  const formativeAverage = formative.possible > 0 ? 100 * formative.earned / formative.possible : null;
+  const summativeAverage = summative.possible > 0 ? 100 * summative.earned / summative.possible : null;
+  const formativeWeight = Number.isFinite(weights.formative) ? weights.formative : null;
+  const summativeWeight = Number.isFinite(weights.summative) ? weights.summative : null;
+  const hasBoth = formativeAverage !== null && summativeAverage !== null;
+  const calculatedAverage = hasBoth && formativeWeight !== null && summativeWeight !== null
+    ? (formativeAverage * formativeWeight + summativeAverage * summativeWeight) / 100
+    : null;
+  const sourceValue = sourceAverage.value;
+  return {
+    available: hasBoth && formativeWeight !== null && summativeWeight !== null,
+    formative: {
+      label: "Formative",
+      average: formativeAverage === null ? null : Math.round(formativeAverage * 100) / 100,
+      weight: formativeWeight,
+      assignments: formative.count,
+    },
+    summative: {
+      label: "Summative",
+      average: summativeAverage === null ? null : Math.round(summativeAverage * 100) / 100,
+      weight: summativeWeight,
+      assignments: summative.count,
+    },
+    calculatedAverage: calculatedAverage === null ? null : Math.round(calculatedAverage * 100) / 100,
+    sourceAverage,
+    difference: calculatedAverage !== null && sourceValue !== null
+      ? Math.round((calculatedAverage - sourceValue) * 100) / 100
+      : null,
+    note: calculatedAverage !== null
+      ? "Calculated from HAC weighted assignment points, excluding zero-weight assignments, using the category weights reported by HAC."
+      : "A weighted comparison is unavailable until HAC provides scored assignments and category weights for both categories.",
+  };
+}
+function normalizeCategory(value: string) {
+  return clean(value).toLowerCase().replace(/\\s+/g, " ");
+}
 
 
 
@@ -504,13 +573,13 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
     if (!attendance.length) warnings.push("ATTENDANCE_RECORDS_NOT_FOUND");
   } catch { warnings.push("ATTENDANCE_UNAVAILABLE"); }
 
-  const coursesByName = new Map<string, { name: string; average: Measure; assignments: Assignment[]; weights: Record<string, number> }>();
+  const coursesByName = new Map<string, { name: string; average: Measure; assignments: Assignment[]; weights: Record<string, number>; categorySummary: Record<string, { average: Measure; weight: Measure; studentPoints: Measure; maximumPoints: Measure; categoryPoints: Measure }> }>();
   const courseKey = (name: string) => clean(name).match(/^(\d{5,})/)?.[1] ?? clean(name).toLowerCase();
   for (const div of root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]")) {
     const name = clean(div.querySelector("a.sg-header-heading")?.text ?? div.querySelector(".sg-header-heading")?.text);
     if (!name) continue;
     const average = measure(div.querySelector("span[id*='lblOverallAverage']")?.text ?? "");
-    coursesByName.set(courseKey(name), { name, average, assignments: [], weights: {} });
+    coursesByName.set(courseKey(name), { name, average, assignments: [], weights: {}, categorySummary: {} });
   }
   console.info("[HACplus assignments] existing course grades", { courses: coursesByName.size, names: [...coursesByName.values()].map(c => c.name) });
   let activeCourse = "";
@@ -554,7 +623,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       if (heading) {
         activeCourse = heading;
         if (!coursesByName.has(courseKey(activeCourse))) {
-          coursesByName.set(courseKey(activeCourse), { name: activeCourse, average: measure(""), assignments: [], weights: {} });
+          coursesByName.set(courseKey(activeCourse), { name: activeCourse, average: measure(""), assignments: [], weights: {}, categorySummary: {} });
         }
       }
     }
@@ -568,23 +637,33 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       const cells = row.querySelectorAll("th,td");
       if (!cells.length) continue;
       const rowHeaders = cells.map(cell => normalize(cell.text));
-      // HAC publishes a separate category summary table. Read its actual
-      // category weights instead of assuming a 70/30 split in the frontend.
+      // The HAC category table is the authoritative source for category
+      // averages and weights, including unpublished assignments.
       if (rowHeaders.some(x => x === "category") && rowHeaders.some(x => x.includes("category weight"))) {
         const categoryIndex = rowHeaders.findIndex(x => x === "category");
+        const pointsIndex = rowHeaders.findIndex(x => x.includes("student") && x.includes("points"));
+        const maxIndex = rowHeaders.findIndex(x => x.includes("maximum points"));
+        const percentIndex = rowHeaders.findIndex(x => x.includes("percent"));
         const weightIndex = rowHeaders.findIndex(x => x.includes("category weight"));
+        const categoryPointsIndex = rowHeaders.findIndex(x => x.includes("category points"));
+        const course = coursesByName.get(courseKey(activeCourse));
         for (const summaryRow of tableRows.slice(tableRows.indexOf(row) + 1)) {
           const summaryCells = summaryRow.querySelectorAll("th,td");
-          if (summaryCells.length <= Math.max(categoryIndex, weightIndex)) continue;
+          if (!course || summaryCells.length <= Math.max(categoryIndex, weightIndex, percentIndex)) continue;
           const label = clean(summaryCells[categoryIndex]?.text);
-          const weight = measure(summaryCells[weightIndex]?.text);
-          if (!label || weight.kind !== "numeric" || weight.value === null) continue;
-          const course = coursesByName.get(courseKey(activeCourse));
-          if (!course) continue;
           const key = normalize(label);
-          course.weights[key] = weight.value;
-          if (/^(fa\b|formative)/i.test(key)) course.weights.formative = weight.value;
-          if (/^(sa\b|summative)/i.test(key)) course.weights.summative = weight.value;
+          const kind = /^(fa\\b|formative)/i.test(key) ? "formative"
+            : /^(sa\\b|summative)/i.test(key) ? "summative" : "";
+          if (!kind) continue;
+          const summary = {
+            average: measure(percentIndex >= 0 ? summaryCells[percentIndex]?.text ?? "" : ""),
+            weight: measure(summaryCells[weightIndex]?.text ?? ""),
+            studentPoints: measure(pointsIndex >= 0 ? summaryCells[pointsIndex]?.text ?? "" : ""),
+            maximumPoints: measure(maxIndex >= 0 ? summaryCells[maxIndex]?.text ?? "" : ""),
+            categoryPoints: measure(categoryPointsIndex >= 0 ? summaryCells[categoryPointsIndex]?.text ?? "" : ""),
+          };
+          course.categorySummary[kind] = summary;
+          if (summary.weight.value !== null) course.weights[kind] = summary.weight.value;
         }
         activeHeaders = [];
         continue;
@@ -643,6 +722,8 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       assignmentCount: sorted.length,
       assignments: sorted.slice(0, Math.max(1, recentLimit)),
       weights: course.weights,
+      categorySummary: course.categorySummary,
+      gradeBreakdown: calculateGradeBreakdown(sorted, course.average, course.weights),
     };
   });
 

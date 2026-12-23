@@ -368,7 +368,11 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
    const qitems=simulationItems.filter(a=>quarterOf(a)===selectedQuarter).sort((a,b)=>String(dateValue(b)).localeCompare(String(dateValue(a))));
    const totals={summative:{earned:0,possible:0},formative:{earned:0,possible:0}};
    qitems.forEach(a=>{const kind=classify(a),g=gradeData(a);if((kind==='summative'||kind==='formative')&&g.pct!=null){totals[kind].earned+=g.earned;totals[kind].possible+=g.possible;}});
-   const categoryValue=kind=>totals[kind].possible>0?100*totals[kind].earned/totals[kind].possible:null;
+   const categoryValue=kind=>{
+    const official=selectedQuarter===currentQuarter()?val(c.categorySummary?.[kind]?.average):null;
+    return official!=null&&Number.isFinite(Number(official))?Number(official):
+      totals[kind].possible>0?100*totals[kind].earned/totals[kind].possible:null;
+   };
    const categoryGrade=kind=>categoryValue(kind)==null?'—':formatGrade(categoryValue(kind));
    const summativeValue=categoryValue('summative'),formativeValue=categoryValue('formative');
    // If both categories have grades, apply HAC's 70/30 weighting. If only one
