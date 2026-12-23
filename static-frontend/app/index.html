@@ -19,6 +19,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    /* Keep per-grade colors in course detail instead of flattening every score to the theme accent. */
+    html[data-hac-theme] .hac-detail-assignment .hac-detail-score {
+      background: color-mix(in srgb, var(--grade-color, var(--hac-app-a)) 24%, var(--hac-panel-raised)) !important;
+      color: var(--grade-color, var(--hac-text)) !important;
+    }
+  </style>
 </head>
 <body>
   <div id="app"></div>
