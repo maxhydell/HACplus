@@ -232,8 +232,8 @@ function calculateGradeBreakdown(assignments: Assignment[], sourceAverage: Measu
   const summative: GradeBucket = { earned: 0, possible: 0, count: 0 };
   for (const assignment of assignments) {
     const category = normalizeCategory(assignment.category);
-    const bucket = /^(fa\\b|formative)/i.test(category) ? formative
-      : /^(sa\\b|summative)/i.test(category) ? summative
+    const bucket = (category === "fa" || category.startsWith("formative")) ? formative
+      : (category === "sa" || category.startsWith("summative")) ? summative
       : null;
     if (!bucket) continue;
     const multiplier = assignment.weight?.value ?? 1;
@@ -652,8 +652,8 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
           if (!course || summaryCells.length <= Math.max(categoryIndex, weightIndex, percentIndex)) continue;
           const label = clean(summaryCells[categoryIndex]?.text);
           const key = normalize(label);
-          const kind = /^(fa\\b|formative)/i.test(key) ? "formative"
-            : /^(sa\\b|summative)/i.test(key) ? "summative" : "";
+          const kind = (key === "fa" || key.startsWith("formative")) ? "formative"
+            : (key === "sa" || key.startsWith("summative")) ? "summative" : "";
           if (!kind) continue;
           const summary = {
             average: measure(percentIndex >= 0 ? summaryCells[percentIndex]?.text ?? "" : ""),
