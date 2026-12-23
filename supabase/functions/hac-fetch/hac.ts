@@ -211,6 +211,15 @@ export type Course = {
   assignmentCount: number;
   assignments: Assignment[];
   weights?: Record<string, number>;
+  categoryAverages?: Array<{
+    category: string;
+    studentPoints: Measure;
+    maximumPoints: Measure;
+    percentage: Measure;
+    categoryWeight: Measure;
+    categoryPoints: Measure;
+  }>;
+  categoryTotal?: Measure;
 };
 
 
@@ -384,13 +393,13 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
     attendance = await fetchAttendanceHistory(s);
     if (!attendance.length) warnings.push("ATTENDANCE_RECORDS_NOT_FOUND");
   } catch { warnings.push("ATTENDANCE_UNAVAILABLE"); }
-  const coursesByName = new Map<string, { name: string; average: Measure; assignments: Assignment[]; weights: Record<string, number> }>();
+  const coursesByName = new Map<string, { name: string; average: Measure; assignments: Assignment[]; weights: Record<string, number>; categoryAverages: Array<{ category: string; studentPoints: Measure; maximumPoints: Measure; percentage: Measure; categoryWeight: Measure; categoryPoints: Measure }>; categoryTotal: Measure }>();
   const courseKey = (name: string) => clean(name).match(/^(\d{5,})/)?.[1] ?? clean(name).toLowerCase();
   for (const div of root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]")) {
     const name = clean(div.querySelector("a.sg-header-heading")?.text ?? div.querySelector(".sg-header-heading")?.text);
     if (!name) continue;
     const average = measure(div.querySelector("span[id*='lblOverallAverage']")?.text ?? "");
-    coursesByName.set(courseKey(name), { name, average, assignments: [], weights: {} });
+    coursesByName.set(courseKey(name), { name, average, assignments: [], weights: {}, categoryAverages: [], categoryTotal: measure("") });
   }
   console.info("[HACplus assignments] existing course grades", { courses: coursesByName.size, names: [...coursesByName.values()].map(c => c.name) });
   let activeCourse = "";
@@ -434,7 +443,7 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       if (heading) {
         activeCourse = heading;
         if (!coursesByName.has(courseKey(activeCourse))) {
-          coursesByName.set(courseKey(activeCourse), { name: activeCourse, average: measure(""), assignments: [], weights: {} });
+          coursesByName.set(courseKey(activeCourse), { name: activeCourse, average: measure(""), assignments: [], weights: {}, categoryAverages: [], categoryTotal: measure("") });
         }
       }
     }
@@ -479,6 +488,53 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       });
     }
   }
+  // HAC's Classwork popup exposes its authoritative category calculations
+  // in a separate Categories table, plus a separate overall-average table.
+  // Preserve these values verbatim; do not reconstruct them from assignments.
+  for (const summaryTable of tables) {
+    const id = summaryTable.getAttribute("id") ?? "";
+    const suffix = id.match(/_(\\d+)$/)?.[1];
+    if (!suffix) continue;
+    const matchingCourse = [...coursesByName.values()].find(course => {
+      const courseDiv = root.querySelectorAll("div.AssignmentClass, div.assignmentClass, div.assignment-class, [id*=AssignmentClass]")
+        .find(div => clean(div.querySelector("a.sg-header-heading")?.text ?? div.querySelector(".sg-header-heading")?.text) === course.name);
+      return courseDiv?.getAttribute("id")?.endsWith("_" + suffix);
+    });
+    if (!matchingCourse) continue;
+    const rows = summaryTable.querySelectorAll("tr");
+    const headers = rows[0]?.querySelectorAll("th,td").map(cell => normalize(cell.text)) ?? [];
+    if (headers.some(h => h.includes("student's points")) && headers.some(h => h.includes("maximum points"))) {
+      const idx = (...aliases: string[]) => columns(headers, ...aliases);
+      matchingCourse.categoryAverages = rows.slice(1).map(row => {
+        const cells = row.querySelectorAll("th,td");
+        const value = (...aliases: string[]) => {
+          const i = idx(...aliases);
+          return i >= 0 ? measure(clean(cells[i]?.text)) : measure("");
+        };
+        const category = clean(cells[0]?.text);
+        if (!category || /^totals?:?$/i.test(category)) return null;
+        return {
+          category,
+          studentPoints: value("student's points"),
+          maximumPoints: value("maximum points"),
+          percentage: value("percent"),
+          categoryWeight: value("category weight"),
+          categoryPoints: value("category points"),
+        };
+      }).filter((row): row is NonNullable<typeof row> => row !== null);
+      const totalRow = rows.slice(1).find(row => /^totals?:?$/i.test(clean(row.querySelectorAll("th,td")[0]?.text ?? "")));
+      if (totalRow) {
+        const cells = totalRow.querySelectorAll("th,td");
+        matchingCourse.categoryTotal = measure(clean(cells[cells.length - 1]?.text ?? ""));
+      }
+    }
+    if (id.includes("tblAverage")) {
+      const text = clean(summaryTable.text);
+      const match = text.match(/Course overall average is:\\s*([\\d.]+)/i);
+      if (match) matchingCourse.average = measure(match[1]);
+    }
+  }
+
   const unassignedTables = tables.length - tables.filter(table => {
     const index = allElements.indexOf(table);
     return allElements.slice(0, index).some(el => courseHeading(clean(el.text)) && !el.querySelector("table"));
@@ -499,6 +555,8 @@ export async function fetchGrades(s: HacSession, recentLimit = 500) {
       average: course.average,
       assignmentCount: sorted.length,
       assignments: sorted.slice(0, Math.max(1, recentLimit)),
+      categoryAverages: course.categoryAverages,
+      categoryTotal: course.categoryTotal,
     };
   });
 
