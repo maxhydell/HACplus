@@ -102,16 +102,25 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
   const items=all.filter(a=>a.course===course.name&&quarterOf(a)===q);
   const totals={summative:{earned:0,possible:0},formative:{earned:0,possible:0}};
   items.forEach(a=>{
-   const kind=classify(a),earned=Number(val(a.score?.earned??a.earned)),possible=Number(val(a.score?.possible??a.possible)),pct=assignmentPercent(a);
-   if((kind==='summative'||kind==='formative')&&pct!=null){
-    const p=Number.isFinite(possible)&&possible>0?possible:100;
-    const e=Number.isFinite(earned)&&Number.isFinite(possible)&&possible>0?earned:p*pct/100;
-    totals[kind].earned+=e;totals[kind].possible+=p;
-   }
+   const kind=classify(a);
+   if(kind!=='summative'&&kind!=='formative')return;
+   const weightRaw=val(a.weight),weight=weightRaw==null?1:Number(weightRaw);
+   if(!Number.isFinite(weight)||weight<=0)return; // HAC zero-weight/exempt work is excluded.
+   const rawEarned=Number(val(a.score?.earned??a.score??a.earned));
+   const rawPossible=Number(val(a.score?.possible??a.totalPoints??a.possible));
+   const hacEarned=Number(val(a.weightedScore)),hacPossible=Number(val(a.weightedTotalPoints));
+   const pct=assignmentPercent(a);
+   let earned=Number.isFinite(hacEarned)?hacEarned:Number.isFinite(rawEarned)?rawEarned*weight:NaN;
+   let possible=Number.isFinite(hacPossible)?hacPossible:Number.isFinite(rawPossible)&&rawPossible>0?rawPossible*weight:NaN;
+   if((!Number.isFinite(earned)||!Number.isFinite(possible)||possible<=0)&&pct!=null){possible=100*weight;earned=pct*weight;}
+   if(Number.isFinite(earned)&&Number.isFinite(possible)&&possible>0){totals[kind].earned+=earned;totals[kind].possible+=possible;}
   });
   const sum=totals.summative.possible?100*totals.summative.earned/totals.summative.possible:null;
   const form=totals.formative.possible?100*totals.formative.earned/totals.formative.possible:null;
-  return sum!=null&&form!=null?sum*.7+form*.3:sum??form;
+  const sumWeight=Number(val(course.weights?.summative)),formWeight=Number(val(course.weights?.formative));
+  return sum!=null&&form!=null&&Number.isFinite(sumWeight)&&Number.isFinite(formWeight)
+   ?(sum*sumWeight+form*formWeight)/(sumWeight+formWeight)
+   :sum??form;
  };
  const semesterGradeForCourse=course=>{
   const grades=semesterQuarterPair.map(q=>semesterGradeFor(course,q));
@@ -341,7 +350,7 @@ export function mountAcademicWorkspace(root,snapshot,config={}){
     const multiplier=Number.isFinite(weight)?Math.max(0,weight):1;
     const pctRaw=val(a.percentage??a.percent);
     const pct=pctRaw==null||pctRaw===''?NaN:Number(pctRaw);
-    const rawEarnedValue=val(a.score?.earned??a.earned),rawPossibleValue=val(a.score?.possible??a.possible);
+    const rawEarnedValue=val(a.score?.earned??a.score??a.earned),rawPossibleValue=val(a.score?.possible??a.totalPoints??a.possible);
     const rawEarned=rawEarnedValue==null||rawEarnedValue===''?NaN:Number(rawEarnedValue);
     const rawPossible=rawPossibleValue==null||rawPossibleValue===''?NaN:Number(rawPossibleValue);
     const weightedEarnedValue=val(a.weightedScore),weightedPossibleValue=val(a.weightedTotalPoints);
