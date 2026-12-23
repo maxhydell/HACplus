@@ -239,6 +239,11 @@ function Com({ params }) {
   const [assignmentsAdded, setAssignmentsAdded] = useState(0);
 
   useEffect(() => {
+    if (!whatIFStatus) {
+      setPer(data?.studentGrade ?? 0);
+      return;
+    }
+
     function calculateOverAllAndUpdate() {
       let studentOverallGrade;
       try {
@@ -292,7 +297,7 @@ function Com({ params }) {
         console.log(allData);
         studentOverallGrade = 0;
       }
-      setPer(whatIFStatus ? studentOverallGrade : (data?.studentGrade ?? 0));
+      setPer(studentOverallGrade);
     }
     calculateOverAllAndUpdate();
   }, [allData, whatIFStatus, data]);
