@@ -81,7 +81,7 @@ function AssignmentItem({
 
   return (
     <div
-      className="grid grid-cols-1 items-center justify-items-center xl:justify-items-start xl:grid-cols-[30%_1fr_1fr] p-4 gap-y-4 cursor-pointer font-bold rounded-xl text-slate-800 dark:text-slate-200 border-4"
+      className={`grid grid-cols-1 items-center justify-items-center xl:justify-items-start xl:grid-cols-[30%_1fr_1fr] p-4 gap-y-4 cursor-pointer font-bold rounded-xl text-slate-800 dark:text-slate-200 border-4 ${data.__predictedEdit ? "outline outline-2 outline-offset-2 outline-amber-400" : ""}`}
       style={{
         borderColor: `${
           data[3] === "Progress Check for Learning"
@@ -232,7 +232,9 @@ function Com({ params }) {
     return studentOverallGrade;
   }
 
-  const [per, setPer] = useState(calculateOverAll());
+  // HAC's studentGrade is the source of truth in normal mode.
+  // Only calculate a grade while What If is enabled.
+  const [per, setPer] = useState(data?.studentGrade ?? 0);
 
   const [assignmentsAdded, setAssignmentsAdded] = useState(0);
 
@@ -290,10 +292,10 @@ function Com({ params }) {
         console.log(allData);
         studentOverallGrade = 0;
       }
-      setPer(studentOverallGrade);
+      setPer(whatIFStatus ? studentOverallGrade : (data?.studentGrade ?? 0));
     }
     calculateOverAllAndUpdate();
-  }, [allData]);
+  }, [allData, whatIFStatus, data]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -623,9 +625,13 @@ function Com({ params }) {
             {allData?.assignmentData?.length
               ? allData.assignmentData
                   .slice(1)
-                  .map((e, i) => (
+                  .map((e, i) => {
+                    const original = data?.assignmentData?.[i + 1];
+                    const isNew = !original || (e[10] && original[10] !== e[10]);
+                    const isEdited = isNew || (original && (e[4] !== original[4] || e[2] !== original[2]));
+                    return (
                     <AssignmentItem
-                      data={e}
+                      data={isEdited ? Object.assign([...e], { __predictedEdit: true }) : e}
                       allData={allData}
                       setAllData={setAllData}
                       key={e[10] ? e[10] : i - assignmentsAdded}
@@ -633,7 +639,8 @@ function Com({ params }) {
                       id={i}
                       whatIF={whatIFStatus}
                     />
-                  ))
+                    );
+                  })
               : "There are no assignments to show at this time."}
           </div>
         </section>
