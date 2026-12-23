@@ -7,6 +7,7 @@ const ALLOWED_ORIGINS = [
   ...new Set([
     "https://hacplus-private-access.pages.dev",
     "https://maxhydell.github.io",
+    "https://hacplus.app",
     ...(Deno.env.get("ALLOWED_ORIGIN") ?? "").split(",").map((o) => o.trim()).filter(Boolean),
   ]),
 ];
