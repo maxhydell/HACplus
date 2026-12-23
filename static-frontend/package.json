@@ -1,0 +1,9 @@
+{
+  "name": "grademate-static-owner-frontend",
+  "private": true,
+  "version": "2.3.0",
+  "type": "module",
+  "scripts": {"dev":"vite --host 127.0.0.1", "build":"vite build", "preview":"vite preview --host 127.0.0.1", "test":"node --test ../tests/static-frontend/*.test.mjs"},
+  "dependencies": {"@supabase/supabase-js":"2.57.0"},
+  "devDependencies": {"vite":"6.4.6"}
+}

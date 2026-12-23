@@ -14,6 +14,7 @@ const inter = Inter({ subsets: ["latin"] });
 
 export default function RootLayout({ children }) {
   const pathname = usePathname();
+  const isPrototypeRoute = pathname === "/prototype" || pathname.startsWith("/prototype/");
 
   return (
     <html suppressHydrationWarning lang="en">
@@ -22,10 +23,10 @@ export default function RootLayout({ children }) {
       <body className={`bg-[#FCFCFC] dark:bg-black ${inter.className}`}>
         <Providers>
           <Suspense fallback={<Loader />}>
-            {!pathname.includes("/dashboard") ? <Header /> : null}
+            {!isPrototypeRoute && !pathname.includes("/dashboard") ? <Header /> : null}
             {children}
-            {!pathname.includes("/dashboard") ? <Footer /> : null}
-            <ScrollToTop />
+            {!isPrototypeRoute && !pathname.includes("/dashboard") ? <Footer /> : null}
+            {!isPrototypeRoute ? <ScrollToTop /> : null}
           </Suspense>
         </Providers>
       </body>

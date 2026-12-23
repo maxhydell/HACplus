@@ -91,16 +91,14 @@ function Dashboard() {
               </button>
               <Link href="/" className="flex ms-2 md:me-24">
                 <Image
-                  src="images/logo/logo.svg"
+                  src="/images/logo/hacplus-mark.svg"
                   className=" h-12"
-                  alt="GradeMate Logo"
+                  alt="HAC+ logo"
                   height={64.667}
                   width={165.26}
                   priority={true}
                 />
-                <span className="self-center text-xl font-semibold sm:text-2xl whitespace-nowrap dark:text-white -ml-20">
-                  GradeMate
-                </span>
+                <span className="self-center ml-3 text-xl font-semibold sm:text-2xl whitespace-nowrap dark:text-white">HAC+</span>
               </Link>
             </div>
             <div className="flex items-center">

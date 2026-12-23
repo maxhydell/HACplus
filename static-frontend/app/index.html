@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07101d">
+  <meta name="google-adsense-account" content="ca-pub-2182067513341841">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2182067513341841" crossorigin="anonymous"></script>
+  <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png">
+  <meta name="description" content="HAC+ brings your school grades, course averages, GPA and grade predictions into one clear dashboard.">
+  <title>HAC+ — Your school, in one place</title>
+  <link rel="canonical" href="https://hacplus.app/app/">
+  <meta property="og:url" content="https://hacplus.app/app/">
+  <meta property="og:title" content="HAC+ — Your school, in one place">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="%BASE_URL%hacplus-bridge-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./app.css">
+  <link rel="manifest" href="%BASE_URL%site.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    /* Keep per-grade colors in course detail instead of flattening every score to the theme accent. */
+    html[data-hac-theme] .hac-detail-assignment .hac-detail-score {
+      background: color-mix(in srgb, var(--grade-color, var(--hac-app-a)) 24%, var(--hac-panel-raised)) !important;
+      color: var(--grade-color, var(--hac-text)) !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="../route-boot.js"></script>
+</body>
+</html>
