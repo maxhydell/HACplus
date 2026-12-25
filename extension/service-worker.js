@@ -2,6 +2,7 @@ const MAX_TEXT = 12000;
 const ALLOWED_ORIGINS = new Set([
   "https://hacplus.app",
   "https://www.hacplus.app",
+  "https://maxhydell.github.io",
   "http://localhost:3000"
 ]);
 
