@@ -330,6 +330,21 @@ export default function AIWorkspace() {
               </div>
             </section>
 
+            <section className="rounded-2xl border border-white/10 bg-[#101827] p-5">
+              <h2 className="font-semibold">Browser companion</h2>
+              <p className="mt-2 text-xs leading-5 text-slate-400">Install the development extension to let HAC+ AI inspect a browser tab you explicitly authorize. Chrome Web Store publishing comes after testing and review.</p>
+              <a href="https://github.com/maxhydell/HACplus/tree/hacplus-ai/extension" target="_blank" rel="noreferrer" className="mt-4 block rounded-lg bg-blue-500 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-blue-400">Get extension files on GitHub ↗</a>
+              <ol className="mt-4 list-decimal space-y-2 pl-4 text-xs leading-5 text-slate-400">
+                <li>Open the extension folder link and download the HACplus repository branch as a ZIP.</li>
+                <li>Unzip it, then open <span className="text-slate-200">chrome://extensions</span> in Chrome.</li>
+                <li>Enable Developer mode and choose Load unpacked.</li>
+                <li>Select the repository's <span className="text-slate-200">extension</span> folder.</li>
+                <li>On the tab you want the AI to inspect, click the HAC+ AI extension icon and authorize that tab.</li>
+                <li>Return here and click Inspect authorized browser tab.</li>
+              </ol>
+              <p className="mt-3 text-[11px] leading-5 text-amber-200">Development build only. Do not use with sensitive accounts yet. Browser actions are experimental.</p>
+            </section>
+
             <section className="rounded-2xl border border-blue-400/20 bg-blue-400/5 p-5">
               <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-blue-200">
                 <span>🔒</span> Permission-first design
