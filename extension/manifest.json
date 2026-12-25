@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "HAC+ AI Browser Companion",
+  "version": "0.1.0",
+  "description": "Connects HAC+ AI to the browser tabs you explicitly authorize.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": { "service_worker": "service-worker.js" },
+  "action": {
+    "default_title": "Authorize this tab for HAC+ AI",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://hacplus.app/*",
+        "https://www.hacplus.app/*",
+        "http://localhost:3000/*"
+      ],
+      "js": ["website-bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "host_permissions": [],
+  "web_accessible_resources": [],
+  "minimum_chrome_version": "116"
+}
