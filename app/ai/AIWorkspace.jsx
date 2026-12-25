@@ -339,7 +339,7 @@ export default function AIWorkspace() {
                 <li>Download and unzip the HACplus AI branch. The extension files are in its extension folder.</li>
                 <li>Unzip it, then open <span className="text-slate-200">chrome://extensions</span> in Chrome.</li>
                 <li>Enable Developer mode and choose Load unpacked.</li>
-                <li>Select the repository's <span className="text-slate-200">extension</span> folder.</li>
+                <li>Select the repository&apos;s <span className="text-slate-200">extension</span> folder.</li>
                 <li>On the tab you want the AI to inspect, click the HAC+ AI extension icon and authorize that tab.</li>
                 <li>Return here and click Inspect authorized browser tab.</li>
               </ol>
