@@ -1,0 +1,23 @@
+name: HAC+ AI preview build
+on:
+  push:
+    branches: [ai-workspace-redesign]
+  pull_request:
+    branches: [synthetic-prototype]
+    paths:
+      - "app/ai/**"
+      - "app/ai-extension-privacy/**"
+      - "extension/**"
+      - "package.json"
+      - "package-lock.json"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build

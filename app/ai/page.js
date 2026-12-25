@@ -1,4 +1,4 @@
-import AIWorkspace from "./AIWorkspace";
+import AIWorkspace from "./AIWorkspaceRedesign";
 
 export const metadata = {
   title: "HAC+ AI | HAC+",
