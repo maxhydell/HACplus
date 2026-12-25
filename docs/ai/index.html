@@ -18,7 +18,7 @@
 <section class="panel side"><h2>Starter workflows</h2><button class="workflow" data-prompt="Summarize the page I have authorized. If no page context is available, ask me to connect the browser companion."><strong>Summarize this page</strong><span class="muted">Explain the important information on a page.</span></button><button class="workflow" data-prompt="Help me research a topic using pages I choose. Ask what I want to find."><strong>Find information</strong><span class="muted">Research a topic using pages I choose.</span></button><button class="workflow" data-prompt="Help me prepare a form, but ask me to review all information before submitting it."><strong>Fill out a form</strong><span class="muted">Prepare a form for my review.</span></button></section>
 <section class="panel side"><h2>Browser companion</h2><p class="hint">Install the development extension from the repository. Open chrome://extensions, enable Developer mode, choose Load unpacked, and select the extension folder. On a tab you choose, click the extension and authorize that tab.</p><a href="https://github.com/maxhydell/HACplus/tree/synthetic-prototype/extension" style="color:#93c5fd;font-size:12px">View extension files ↗</a><p class="hint" style="color:#fcd34d">Development build only. Read-only page inspection. Avoid sensitive accounts.</p></section></aside></div></main>
 <script type="module">
-const MODEL="SmolLM2-360M-Instruct-q4f16_1-MLC";
+const MODEL="SmolLM2-360M-Instruct-q4f32_1-MLC";
 let engine=null,busy=false,pageContext="";
 const $=id=>document.getElementById(id);
 const add=(role,content)=>{const d=document.createElement("div");d.className="msg"+(role==="user"?" user":"");d.textContent=content;$("messages").append(d);d.scrollIntoView({block:"nearest"});};
