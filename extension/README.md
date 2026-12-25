@@ -1,33 +1,32 @@
-# HAC+ AI Browser Companion (development)
+# HAC+ AI Browser Companion
 
-This is an early Chrome Manifest V3 companion for the HAC+ AI website.
+A permission-first Chrome extension for HAC+ AI. It reads only the browser tab you explicitly authorize. It does not read cookies, passwords, browsing history, or background tabs.
 
-## Load unpacked
+## Easy install (development preview)
 
-1. Open Chrome and visit `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Select **Load unpacked**.
-4. Select this `extension/` folder.
-5. Open HAC+ AI in another tab.
-6. On a normal website tab you want to authorize, click the HAC+ AI extension icon and choose **Authorize this tab**.
+1. Download the [latest HAC+ AI preview ZIP](https://github.com/maxhydell/HACplus/archive/refs/heads/ai-workspace-redesign.zip).
+2. Unzip the file.
+3. In Chrome or Microsoft Edge, open `chrome://extensions` (Edge: `edge://extensions`).
+4. Turn on **Developer mode**.
+5. Select **Load unpacked**.
+6. Open the unzipped project and select its **extension** folder.
+7. Open the webpage you want HAC+ AI to inspect.
+8. Click the HAC+ AI puzzle-piece extension icon and select **Authorize this tab**.
+9. Return to HAC+ AI and click **Attach authorized tab**.
 
-The first version supports read-only page inspection only. It does not click, fill, submit forms, send messages, purchase, delete, or access cookies. Interactive actions will be added only after an explicit per-action approval UI and safety checks are in place.
+## Permissions
 
-## Website bridge protocol
+- `activeTab`: temporary access to the tab the user explicitly authorizes.
+- `scripting`: read visible page text and links from that authorized tab.
+- `storage`: keep the selected tab authorization for the current browser session.
+- No host-wide browsing access, cookies, history, or webRequest permission.
 
-The HAC+ AI page can post same-window messages with:
-- `channel: "HACPLUS_AI"`
-- `type: "HACPLUS_GET_STATUS"` or `"HACPLUS_RUN_ACTION"`
-- unique `requestId`
-- for actions, `action: { type: "inspect" | "clickText" | "fillLabel", ... }`
+## Privacy
 
-Responses arrive as `HACPLUS_AI_RESPONSE` messages. The service worker accepts requests only from the HAC+ AI production origins or localhost development origin.
+Page text is passed to the HAC+ AI page only after a user authorizes a tab. The current local-model mode processes prompts on the user's device. The extension does not send page content to a server. Model files are downloaded from the WebLLM model host.
 
-## Before Chrome Web Store submission
+Privacy policy: https://hacplus.app/ai-extension-privacy
 
-- Replace temporary development origins with the exact production origin(s).
-- Add a privacy policy and accurate single-purpose listing.
-- Test on clean Chrome profiles, macOS and Windows.
-- Verify every permission is necessary and explain the optional tab authorization clearly.
-- Package the extension directory as a ZIP and submit it through the Chrome Web Store developer dashboard.
-- Chrome Web Store developer registration currently has a one-time $5 fee.
+## Chrome Web Store
+
+This source build is for testing. Public release requires a developer account, a privacy policy, store listing assets, permission review, and Chrome Web Store approval. Do not claim store approval until Google approves the listing.
