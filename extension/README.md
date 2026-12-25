@@ -11,7 +11,7 @@ This is an early Chrome Manifest V3 companion for the HAC+ AI website.
 5. Open HAC+ AI in another tab.
 6. On a normal website tab you want to authorize, click the HAC+ AI extension icon and choose **Authorize this tab**.
 
-The first version supports only page inspection, exact-text button/link clicks, and filling a field associated with an exact visible label. It intentionally does not submit forms, send messages, purchase, delete, or access cookies.
+The first version supports read-only page inspection only. It does not click, fill, submit forms, send messages, purchase, delete, or access cookies. Interactive actions will be added only after an explicit per-action approval UI and safety checks are in place.
 
 ## Website bridge protocol
 
