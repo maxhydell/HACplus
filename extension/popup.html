@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HAC+ AI Companion</title>
+  <style>
+    body{font:14px system-ui;width:280px;margin:0;padding:18px;background:#0b1220;color:#f8fafc}
+    h1{font-size:16px;margin:0 0 8px}p{color:#a8b4c7;line-height:1.5}
+    button{width:100%;padding:11px;border:0;border-radius:9px;background:#3478f6;color:white;font-weight:650;cursor:pointer}
+    #status{font-size:12px;margin:12px 0}
+  </style>
+</head>
+<body>
+  <h1>HAC+ AI Browser Companion</h1>
+  <p>Authorize only the current tab. HAC+ AI can then inspect this tab and perform the actions you approve on the HAC+ website.</p>
+  <button id="authorize">Authorize this tab</button>
+  <div id="status">Not connected</div>
+  <script src="popup.js"></script>
+</body>
+</html>
