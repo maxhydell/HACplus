@@ -1,6 +1,6 @@
 # HAC+ AI Browser Companion
 
-A permission-first Chrome extension for HAC+ AI. It reads only the browser tab you explicitly authorize. It does not read cookies, passwords, browsing history, or background tabs.
+A permission-first Chrome extension for HAC+ AI. It can inspect only the browser tab you explicitly authorize. It does not read cookies, browsing history, or background tabs. If you use the separate sign-in dialog, credentials are sent only to that authorized tab for one sign-in attempt and are not saved in chat history.
 
 ## Easy install (development preview)
 
