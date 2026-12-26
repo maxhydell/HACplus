@@ -40,7 +40,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const tab = await chrome.tabs.get(tabId);
     if (!tab?.url || !/^https?:/.test(tab.url)) throw new Error("Authorized tab is unavailable.");
     const action = message.action;
-    if (!action || action.type !== "inspect") {
+    if (!action || !["inspect", "login"].includes(action.type)) {
       throw new Error("Unsupported action.");
     }
     const [result] = await chrome.scripting.executeScript({
