@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090d18">
-<title>About HAC+ AI | HAC+ AI</title>
+<title>About HAC+ | HAC+</title>
 <style>
 :root{color-scheme:dark;--bg:#090d18;--panel:#111827;--panel2:#151f31;--text:#eef2ff;--muted:#a6b1c5;--line:#29364d;--accent:#8ab4ff;--accent2:#b7d0ff}
 *{box-sizing:border-box}
@@ -37,9 +37,10 @@ footer a{margin:0 7px;color:var(--muted)}
 <body>
 <div class="wrap">
 <header>
-<a class="brand" href="/ai/" aria-label="HAC+ AI Workspace"><span class="mark">H+</span><span>HAC+ AI</span></a>
+<a class="brand" href="/" aria-label="HAC+ Home"><span class="mark">H+</span><span>HAC+</span></a>
 <nav aria-label="Main navigation">
-<a href="/ai/">Open workspace</a>
+<a href="/">Home</a>
+<a href="/app/">Open HAC+</a>
 <a href="/about/">About</a>
 <a href="/privacy/">Privacy</a>
 <a href="/contact/">Contact</a>
@@ -47,29 +48,23 @@ footer a{margin:0 7px;color:var(--muted)}
 </header>
 <main>
 <p class="eyebrow">About the project</p>
-<h1>About HAC+ AI</h1>
-<p class="lead">A browser-based workspace for chatting with an AI model that runs locally on your device.</p>
+<h1>About HAC+</h1>
+<p class="lead">A clearer view of your school grades, assignments, and academic progress in one dashboard.</p>
 
-<h2>What it does</h2>
-<p>HAC+ AI provides a place to chat with an AI model in your browser. It includes saved memories and an optional browser companion extension. HAC+ AI is an independent personal project, not an official school or district service.</p>
-<h2>How local AI works</h2>
-<p>Instead of sending your chats to a HAC+ server, the selected model runs on your own device through WebGPU, a browser technology for using supported graphics hardware. Your chats and memories stay in your browser. They are stored locally and do not sync between devices.</p>
-<p>The browser needs to download the model before you can use it. The first model download is large, roughly 2.5 to 4.6 GB, depending on the model you choose. Downloading and running a model requires a compatible device and a WebGPU-capable browser.</p>
-<h2>Available models</h2>
-<ul>
-<li>Qwen 3.5 4B</li>
-<li>Qwen 3.5 2B</li>
-<li>SmolLM 3 3B</li>
-</ul>
-<h2>Get started</h2>
-<p>Open the <a href="/ai/">HAC+ AI Workspace</a> in a WebGPU-capable browser. Choose one of the available models and allow the initial model files to download. Once the model is ready, start a chat. You can manage or delete saved memories from within the app.</p>
-<p>The optional browser companion extension can be used when you want to authorize a specific browser tab for supported actions. It is separate from the core chat workspace.</p>
-<h2>Privacy and contact</h2>
-<p>Chats and memories are stored in your browser, and the site does not use analytics. Read the <a href="/privacy/">Privacy Policy</a> for details about local storage, model downloads, and the optional extension. Questions can be sent through the <a href="/contact/">Contact page</a>.</p>
+<h2>What HAC+ does</h2>
+<p>HAC+ is an independent student-built project that brings St. Johns County Home Access Center grades, assignments, course averages, GPA insights, and grade estimates into one dashboard. It is read-only and is not affiliated with or endorsed by any school district, PowerSchool, or Google.</p>
+<h2>How it works</h2>
+<p>Sign in with your HAC username (S#) and school password. HAC+ sends those details over HTTPS to its server, hosted on Supabase, which signs in to Home Access Center for you. The saved password is encrypted in Supabase Vault so grades can refresh hourly. Your browser keeps a sign-in token, a copy of your latest grades, and settings on your device.</p>
+<h2>Your account controls</h2>
+<p><strong>Sign out</strong> signs out on the current device, but hourly checks continue. Use <strong>Forget this account</strong> to delete the saved password, stored grade snapshots, and account access record.</p>
+<h2>Optional AI workspace</h2>
+<p>The <a href="/ai/">HAC+ AI workspace</a> is a separate work in progress. Its model runs on your device, chats and memories stay in your browser, model files download from esm.run and Hugging Face, and its optional extension only reads the tab you authorize.</p>
+<h2>Contact</h2>
+<p>Questions can be sent through the <a href="/contact/">Contact page</a>. Please do not share passwords, grades, or personal information in public issues.</p>
 
 
 </main>
-<footer>HAC+ AI <span aria-hidden="true">·</span> <a href="/ai/">Workspace</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a></footer>
+<footer>HAC+ <span aria-hidden="true">·</span> <a href="/">Home</a><a href="/app/">Open HAC+</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a></footer>
 </div>
 </body>
 </html>
