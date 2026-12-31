@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<title>About HAC+ AI | HAC+ AI</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111827;--panel2:#151f31;--text:#eef2ff;--muted:#a6b1c5;--line:#29364d;--accent:#8ab4ff;--accent2:#b7d0ff}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg)}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#182944 0%,var(--bg) 58%);color:var(--text);font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{width:min(860px,calc(100% - 36px));margin:0 auto;padding:44px 0 32px}
+header{margin-bottom:28px}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:750;letter-spacing:.02em;text-decoration:none}
+.mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #37527b;border-radius:11px;background:#172740;color:var(--accent2);font-weight:800}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+nav a,.action{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:14px;text-decoration:none}
+nav a:hover,.action:hover{border-color:#638ac4;color:var(--text)}
+main{padding:30px 34px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(21,31,49,.96),rgba(13,20,33,.98));box-shadow:0 20px 60px #0003}
+.eyebrow{margin:0 0 8px;color:var(--accent);font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+h1{margin:0 0 10px;font-size:clamp(30px,6vw,42px);line-height:1.15;letter-spacing:-.035em}
+.lead{margin:0 0 28px;color:var(--muted);font-size:17px}
+h2{margin:28px 0 8px;font-size:19px;line-height:1.35}
+p{margin:9px 0;color:#d5dced}
+ul{margin:8px 0 14px;padding-left:22px;color:#d5dced}
+li{padding:3px 0}
+a{color:var(--accent2);text-underline-offset:3px}
+a:hover{color:#fff}
+.note{margin:20px 0;padding:14px 16px;border:1px solid #334867;border-radius:12px;background:#101d30;color:#dce7fa}
+.meta{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer{padding:20px 4px 0;color:var(--muted);font-size:13px;text-align:center}
+footer a{margin:0 7px;color:var(--muted)}
+@media(max-width:600px){.wrap{width:min(100% - 24px,860px);padding-top:24px}main{padding:24px 20px;border-radius:14px}.lead{font-size:16px}nav{gap:6px}nav a{padding:6px 9px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<a class="brand" href="/ai/" aria-label="HAC+ AI Workspace"><span class="mark">H+</span><span>HAC+ AI</span></a>
+<nav aria-label="Main navigation">
+<a href="/ai/">Open workspace</a>
+<a href="/about/">About</a>
+<a href="/privacy/">Privacy</a>
+<a href="/contact/">Contact</a>
+</nav>
+</header>
+<main>
+<p class="eyebrow">About the project</p>
+<h1>About HAC+ AI</h1>
+<p class="lead">A browser-based workspace for chatting with an AI model that runs locally on your device.</p>
+
+<h2>What it does</h2>
+<p>HAC+ AI provides a place to chat with an AI model in your browser. It includes saved memories and an optional browser companion extension. HAC+ AI is an independent personal project, not an official school or district service.</p>
+<h2>How local AI works</h2>
+<p>Instead of sending your chats to a HAC+ server, the selected model runs on your own device through WebGPU, a browser technology for using supported graphics hardware. Your chats and memories stay in your browser. They are stored locally and do not sync between devices.</p>
+<p>The browser needs to download the model before you can use it. The first model download is large, roughly 2.5 to 4.6 GB, depending on the model you choose. Downloading and running a model requires a compatible device and a WebGPU-capable browser.</p>
+<h2>Available models</h2>
+<ul>
+<li>Qwen 3.5 4B</li>
+<li>Qwen 3.5 2B</li>
+<li>SmolLM 3 3B</li>
+</ul>
+<h2>Get started</h2>
+<p>Open the <a href="/ai/">HAC+ AI Workspace</a> in a WebGPU-capable browser. Choose one of the available models and allow the initial model files to download. Once the model is ready, start a chat. You can manage or delete saved memories from within the app.</p>
+<p>The optional browser companion extension can be used when you want to authorize a specific browser tab for supported actions. It is separate from the core chat workspace.</p>
+<h2>Privacy and contact</h2>
+<p>Chats and memories are stored in your browser, and the site does not use analytics. Read the <a href="/privacy/">Privacy Policy</a> for details about local storage, model downloads, and the optional extension. Questions can be sent through the <a href="/contact/">Contact page</a>.</p>
+
+
+</main>
+<footer>HAC+ AI <span aria-hidden="true">·</span> <a href="/ai/">Workspace</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a></footer>
+</div>
+</body>
+</html>
