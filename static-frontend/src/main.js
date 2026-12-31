@@ -86,6 +86,7 @@ function renderLogin(message = '') {
       </div>
       <p class="status login-status" role="status" aria-live="polite">${safeText(message || (supabase ? 'School account access only.' : 'Sign-in is not configured.'))}</p>
       <p class="login-security">You’ll continue to Microsoft’s official sign-in page. HACplus never asks for your school password here.</p>
+      <p class="login-security-links"><a href="${config.basePath}about/">About</a> · <a href="${config.basePath}privacy/">Privacy</a> · <a href="${config.basePath}contact/">Contact</a></p>
       <p class="login-foot">Private access · Read-only grades</p>
     </section>
   </main>`;
@@ -365,7 +366,7 @@ function renderDashboard(snapshot, stale = false) {
         <p id="dashboard-status" class="hac-grade-status" role="status" aria-live="polite">
           ${stale ? 'Refresh failed. Existing snapshot retained.' : ''}
         </p>
-        <footer class="hac-grade-footer">Private · Read-only · Grades supplied by Home Access Center.</footer>
+        <footer class="hac-grade-footer">Private · Read-only · Grades supplied by Home Access Center.<br><small><a href="${config.basePath}about/">About</a> · <a href="${config.basePath}privacy/">Privacy</a> · <a href="${config.basePath}contact/">Contact</a></small></footer>
       </div>
     </main>`;
 
@@ -508,6 +509,7 @@ function renderPrivateLogin(message = '') {
       </form>
       <p class="status login-status" id="private-login-status" role="status" aria-live="polite">${safeText(message || (supabase ? 'Sign in directly with Home Access Center.' : 'HACplus connection is not configured.'))}</p>
       <p class="login-security">Your password is encrypted in Supabase Vault so HACplus can refresh your grades hourly. Choose “Forget this account” to remove it.</p>
+      <p class="login-security-links"><a href="${config.basePath}about/">About</a> · <a href="${config.basePath}privacy/">Privacy</a> · <a href="${config.basePath}contact/">Contact</a></p>
       <p class="login-foot">St. Johns County · Live read-only grades</p>
     </section>
   </main>`;

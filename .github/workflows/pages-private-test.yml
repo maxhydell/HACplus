@@ -1,8 +1,6 @@
 name: Deploy HAC+ to GitHub Pages
 
 on:
-  push:
-    branches: [hacplus-static-review]
   workflow_dispatch:
 
 permissions:
