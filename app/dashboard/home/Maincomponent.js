@@ -120,116 +120,141 @@ function Maincomponent({ setCurrentView }) {
     window.scrollTo(0, 0);
   }, []);
 
+  const initialLoadStarted = useRef(false);
+
   useEffect(() => {
+    if (initialLoadStarted.current) return;
+    initialLoadStarted.current = true;
+
     async function runThis() {
       if (!hasCookie("token")) {
         router.push("/signin");
-      } else if (!sessionStorage.getItem("data")) {
-        const options = { onlyPeriod: false, periodNumNeeded: null };
+        return;
+      }
+
+      // Reuse the same-tab cache first. A page refresh should not require a
+      // fresh HAC login just to restore the dashboard.
+      try {
+        const cached = sessionStorage.getItem("data");
+        const cachedPeriod = sessionStorage.getItem("currPeriod");
+        if (cached && cachedPeriod) {
+          const parsed = JSON.parse(cached);
+          if (parsed?.[cachedPeriod]) {
+            setCurrentData(parsed[cachedPeriod]);
+            setLoading(false);
+            updateChangeTheHeader(true);
+            return;
+          }
+        }
+      } catch (error) {
+        console.warn("Discarding invalid dashboard cache:", error);
+        sessionStorage.removeItem("data");
+        sessionStorage.removeItem("currPeriod");
+        sessionStorage.removeItem("perCurrPeriod");
+      }
+
+      // If the cache is missing, reload grades. Do not treat an outage,
+      // timeout, or malformed response as an invalid login.
+      try {
         const token = getCookie("token");
-        const dataToSend = { token, options };
+        if (!token) {
+          router.push("/signin");
+          return;
+        }
+
         const res = await fetch("/api/hac/courses", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(dataToSend),
+          body: JSON.stringify({
+            token,
+            options: { onlyPeriod: false, periodNumNeeded: null },
+          }),
         });
+        const data = await res.json().catch(() => null);
 
-        try {
-          let data = await res.json();
-          if (!data.success) {
-            deleteCookie("token");
-            router.push("/signin");
-            return;
-          } else {
-            const perNum = data.periodNumber;
-            const dataToStore = {};
-            dataToStore[`${perNum}`] = data;
-            sessionStorage.setItem(`data`, JSON.stringify(dataToStore));
-            sessionStorage.setItem("currPeriod", perNum);
-            sessionStorage.setItem("perCurrPeriod", perNum);
-            updateChangeTheHeader(true);
-            let initialData = {};
-            let initialPeriod;
-            initialData = JSON.parse(sessionStorage.getItem(`data`));
-            initialPeriod = sessionStorage.getItem("currPeriod");
-            setCurrentData(initialData[initialPeriod]);
-            setLoading(false);
-            if (data.studentName === "Demo User") {
-              toast(
-                "You are using the Demo Account!\nGrades would be same accross marking periods.",
-                {
-                  icon: "😀",
-                  style: {
-                    borderRadius: "10px",
-                    background: "#333",
-                    color: "#fff",
-                  },
-                }
-              );
-            }
-            return;
-          }
-        } catch (e) {
-          console.error(e);
+        if (res.status === 401 || data?.wrongPas === true) {
           deleteCookie("token");
           router.push("/signin");
           return;
         }
-      } else {
-        if (!loading) return;
-        let initialData = {};
-        let initialPeriod;
-        initialData = JSON.parse(sessionStorage.getItem(`data`));
-        initialPeriod = sessionStorage.getItem("currPeriod");
-        setCurrentData(initialData[initialPeriod]);
-        updateUserName(initialData[initialPeriod].studentName);
+
+        if (!res.ok || !data?.success) {
+          console.error("Grade reload failed without invalidating the login:", res.status, data);
+          setLoading(false);
+          toast.error("Grades could not be refreshed. You are still signed in; try again.");
+          return;
+        }
+
+        const perNum = data.periodNumber;
+        const dataToStore = { [String(perNum)]: data };
+        sessionStorage.setItem("data", JSON.stringify(dataToStore));
+        sessionStorage.setItem("currPeriod", String(perNum));
+        sessionStorage.setItem("perCurrPeriod", String(perNum));
+        setCurrentData(data);
         setLoading(false);
+        updateChangeTheHeader(true);
+
+        if (data.studentName === "Demo User") {
+          toast(
+            "You are using the Demo Account! Grades would be the same across marking periods.",
+            { icon: "😀" }
+          );
+        }
+      } catch (error) {
+        console.error("Grade reload failed; keeping the saved login:", error);
+        setLoading(false);
+        toast.error("Could not load grades right now. You are still signed in; try again.");
       }
     }
+
     runThis();
-  }, [router, loading, updateChangeTheHeader]);
+  }, []);
 
   async function mainRefetch() {
     if (mainReloadBtn) return;
-    if (!isLoading) setIsLoading(true);
-    const options = { onlyPeriod: false, periodNumNeeded: null };
-    const token = getCookie("token");
-    const dataToSend = { token, options };
-    const res = await fetch("/api/hac/courses", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(dataToSend),
-    });
+    setIsLoading(true);
 
     try {
-      let data = await res.json();
-      if (!data.success) {
-        deleteCookie("token");
-        console.error("API server down!");
+      const token = getCookie("token");
+      if (!token) {
         router.push("/signin");
         return;
-      } else {
-        const perNum = data.periodNumber;
-        const dataToStore = {};
-        dataToStore[`${perNum}`] = data;
-        sessionStorage.setItem(`data`, JSON.stringify(dataToStore));
-        sessionStorage.setItem("currPeriod", perNum);
-        sessionStorage.setItem("perCurrPeriod", perNum);
-        updateChangeTheHeader(true);
-        let initialData = {};
-        let initialPeriod;
-        initialData = JSON.parse(sessionStorage.getItem(`data`));
-        initialPeriod = sessionStorage.getItem("currPeriod");
-        setCurrentData(initialData[initialPeriod]);
-        setIsLoading(false);
-        setMainReloadBtn(false);
+      }
+
+      const res = await fetch("/api/hac/courses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token,
+          options: { onlyPeriod: false, periodNumNeeded: null },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+
+      if (res.status === 401 || data?.wrongPas === true) {
+        deleteCookie("token");
+        router.push("/signin");
         return;
       }
-    } catch (e) {
-      console.error(e);
-      deleteCookie("token");
-      router.push("/signin");
-      return;
+
+      if (!res.ok || !data?.success) {
+        toast.error("Grades could not be refreshed. You are still signed in.");
+        return;
+      }
+
+      const perNum = data.periodNumber;
+      const dataToStore = { [String(perNum)]: data };
+      sessionStorage.setItem("data", JSON.stringify(dataToStore));
+      sessionStorage.setItem("currPeriod", String(perNum));
+      sessionStorage.setItem("perCurrPeriod", String(perNum));
+      setCurrentData(data);
+      updateChangeTheHeader(true);
+    } catch (error) {
+      console.error("Manual grade refresh failed:", error);
+      toast.error("Refresh failed. Your login is still saved.");
+    } finally {
+      setIsLoading(false);
+      setMainReloadBtn(false);
     }
   }
 
