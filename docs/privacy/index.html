@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090d18">
-<title>Privacy Policy | HAC+ AI</title>
+<title>Privacy Policy | HAC+</title>
 <style>
 :root{color-scheme:dark;--bg:#090d18;--panel:#111827;--panel2:#151f31;--text:#eef2ff;--muted:#a6b1c5;--line:#29364d;--accent:#8ab4ff;--accent2:#b7d0ff}
 *{box-sizing:border-box}
@@ -37,9 +37,10 @@ footer a{margin:0 7px;color:var(--muted)}
 <body>
 <div class="wrap">
 <header>
-<a class="brand" href="/ai/" aria-label="HAC+ AI Workspace"><span class="mark">H+</span><span>HAC+ AI</span></a>
+<a class="brand" href="/" aria-label="HAC+ Home"><span class="mark">H+</span><span>HAC+</span></a>
 <nav aria-label="Main navigation">
-<a href="/ai/">Open workspace</a>
+<a href="/">Home</a>
+<a href="/app/">Open HAC+</a>
 <a href="/about/">About</a>
 <a href="/privacy/">Privacy</a>
 <a href="/contact/">Contact</a>
@@ -48,32 +49,31 @@ footer a{margin:0 7px;color:var(--muted)}
 <main>
 <p class="eyebrow">Privacy</p>
 <h1>Privacy Policy</h1>
-<p class="lead">This page explains what HAC+ AI stores in your browser, what happens when models are downloaded, and how the optional browser companion works.</p>
+<p class="lead">This policy explains how HAC+ handles school account access, grade information, dashboard preferences, and technical data.</p>
 
-<h2>What HAC+ AI is</h2>
-<p>HAC+ AI is an independent personal project. It is a browser workspace for chatting with an AI model that runs on your own device using WebGPU. It includes saved memories and an optional browser companion extension.</p>
-<h2>Chats, memories, and settings</h2>
-<p>HAC+ AI does not have an account system, and there is no HAC+ server that receives your chats. Chats and memories are stored in your browser using IndexedDB. The selected model is stored in localStorage. This information does not sync between browsers or devices.</p>
-<p>You can delete saved memories in the app. Clearing this site's browser data removes the locally stored chats, memories, and model selection.</p>
-<h2>Model downloads and hosting</h2>
-<p>The site is hosted on GitHub Pages. To load a model, your browser downloads the model library from esm.run (jsDelivr) and model files from third-party hosts such as Hugging Face. Those providers receive ordinary request data, such as your IP address, when your browser makes requests to them.</p>
-<p>The site itself does not use analytics.</p>
-<h2>Optional browser companion extension</h2>
-<p>The optional extension only reads the one tab you authorize. This can include the tab's title, URL, visible text, and some links. It does not read cookies, saved passwords, browsing history, or other tabs.</p>
-<p>The extension keeps the authorized tab ID and origin in the browser's session storage. It does not upload page content to HAC+ or to any AI provider.</p>
-<h2>Sign in to tab</h2>
-<p>When you use the extension's "Sign in to tab" feature, the username and password you type are passed by the extension into the sign-in form on the tab you authorized, and submitted to that website. HAC+ AI does not add those credentials to chat history or save them.</p>
+<h2>About HAC+</h2>
+<p>HAC+ is an independent student-built project that shows St. Johns County Home Access Center grades, assignments, course averages, GPA insights and grade estimates in one dashboard. It is read-only and is not affiliated with or endorsed by any school district, PowerSchool, or Google.</p>
+<h2>School sign-in and password</h2>
+<p>To use HAC+, you enter your HAC username (S#) and school password. They are sent over HTTPS to HAC+'s server, hosted on Supabase, which signs in to Home Access Center for you. The password is stored encrypted in Supabase Vault so grades can refresh hourly. It is not stored in your browser.</p>
+<h2>Information stored by HAC+</h2>
+<p>The server stores your username, first name, grade snapshots, which grades you have seen, and your dashboard preferences. Your browser stores a sign-in token, a copy of your latest grades, and settings on your device.</p>
+<h2>Sign out and account deletion</h2>
+<p><strong>Sign out</strong> signs out on this device, but hourly checks continue. <strong>Forget this account</strong> deletes the saved password, stored grade snapshots, and the account access record.</p>
+<h2>Technical data and access</h2>
+<p>Technical data such as IP address, browser type, pages visited, and referrer is logged to prevent abuse, diagnose problems, and understand usage. The site administrator can see basic account and usage information.</p>
+<h2>Premium, referrals, and payments</h2>
+<p>Paid Premium, referrals, and invitation links may be offered. Payments are processed by Stripe. HAC+ does not receive your full card number.</p>
 <h2>Advertising</h2>
-<p>The site shows no ads today. If ads are added through Google AdSense, Google and its partners may use cookies to serve ads based on visits to this and other sites. You can opt out of personalized ads at <a href="https://adssettings.google.com">Google's Ads Settings</a>.</p>
-<p>For more information about how Google uses information from sites or apps that use its services, see <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a>. This policy will be updated before anything else about data handling changes.</p>
-<h2>Third-party services and affiliation</h2>
-<p>HAC+ AI is not affiliated with, or endorsed by, any school district, PowerSchool, or Google.</p>
+<p>The site includes Google AdSense code. Google and its partners may use cookies to serve ads based on visits to this and other sites. You can opt out of personalized ads at <a href="https://adssettings.google.com">Google Ads Settings</a>.</p>
+<p>For more information, see <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a>.</p>
+<h2>Separate AI workspace</h2>
+<p>The optional <a href="/ai/">HAC+ AI workspace</a> is a work in progress. Its model runs on your device, chats and memories stay in your browser, model files download from esm.run and Hugging Face, and its optional extension only reads the browser tab you authorize.</p>
 <h2>Questions and privacy requests</h2>
-<p>Questions and privacy requests can be submitted through the <a href="https://github.com/maxhydell/HACplus/issues">project's GitHub issues page</a>. Issues there are public. Do not post passwords, grades, or other personal information.</p>
+<p>Questions and privacy requests can be submitted through the <a href="https://github.com/maxhydell/HACplus/issues">HAC+ GitHub issue tracker</a>. Issues are public, so never post passwords, grades, or personal information.</p>
 
 <div class="meta">Last updated: December 31, 2026</div>
 </main>
-<footer>HAC+ AI <span aria-hidden="true">·</span> <a href="/ai/">Workspace</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a></footer>
+<footer>HAC+ <span aria-hidden="true">·</span> <a href="/">Home</a><a href="/app/">Open HAC+</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a></footer>
 </div>
 </body>
 </html>
